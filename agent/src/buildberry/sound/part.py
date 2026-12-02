@@ -8,15 +8,17 @@ import asyncio
 import logging
 import uuid
 from collections.abc import Callable, Mapping
+from functools import partial
 from pathlib import Path
 
 from ..bus import Bus
 from ..contracts.events import EndMeeting, Feature, Meeting, StartMeeting
 from ..contracts.inside import MeetingEnded, MeetingStarted
 from ..hearing.base import Hearing
-from ..hearing.dialogue import lines_of, sound_of, version_of
-from ..hearing.script import ScriptedHearing
+from ..hearing.choose import hearing_for
+from ..hearing.dialogue import sound_of, version_of
 from ..places import data_folder
+from ..settings import SettingsError
 from .ready import tell_money
 from .recording import NotSound, Recording
 from .saver import Saver
@@ -44,17 +46,14 @@ def recordings() -> dict[str, Path]:
     return found | {path.name: path for path in private if path.is_file() and not path.name.startswith(".")}
 
 
-def hearing_for(meeting: Meeting) -> Hearing:
-    """What turns a live meeting's sound into text. This one knows no words, so the sound is only saved."""
-    return ScriptedHearing(())
-
-
 async def run(
     bus: Bus,
     find: Callable[[], Mapping[str, Path]] = recordings,
     speed: float = 1,
-    hearing: Callable[[Meeting], Hearing] = hearing_for,
+    hearing: Callable[[Meeting], Hearing] | None = None,
 ) -> None:
+    """`hearing` is what turns a live meeting's sound into text, if it isn't what the settings say."""
+    live_hearing = hearing or partial(hearing_for, tell=bus.publish)
     line = line_of(bus)
     asked: StartMeeting | None = None
     listening: asyncio.Task[None] | None = None
@@ -72,7 +71,7 @@ async def run(
                     case MeetingStarted(meeting=meeting) if meeting.mode == "table":
                         saver = Saver(meeting.id)
                         live = line.begin(saver.reached)
-                        listening = asyncio.create_task(_listen(bus, meeting, live, saver, hearing))
+                        listening = asyncio.create_task(_listen(bus, meeting, live, saver, live_hearing))
                     case EndMeeting():
                         line.finish()
                     case MeetingEnded():
@@ -103,12 +102,11 @@ async def _play(bus: Bus, meeting: Meeting, path: Path | None, speed: float) -> 
         if path is None:  # also when the program was stopped in the middle of it: the rest isn't played
             log.warning("there's no recording to play for %s, so it ends", meeting.id)
         else:
-            version = version_of(path)
-            hearing = ScriptedHearing(lines_of(version) if version else ())
+            hearing = hearing_for(meeting, bus.publish, version_of(path))
             recording = Recording(path, min(speed, hearing.fastest))
             with Saver(meeting.id) as saver:
                 await listen(recording, hearing, saver, bus)
-    except NotSound as problem:
+    except (NotSound, SettingsError) as problem:
         log.warning("%s", problem)
     except Exception:
         log.exception("playing the recording for %s went wrong", meeting.id)

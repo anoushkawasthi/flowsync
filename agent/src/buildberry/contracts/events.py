@@ -73,7 +73,10 @@ class Line(Pattern):
 
     id: LineId
     speaker: SpeakerId | None = Field(description="Null if the hearing service can't tell voices apart.")
-    text: str = Field(description="What was heard, in the language and letters it was heard in.")
+    text: str = Field(
+        description="What was heard, always in English letters. Hindi is spelled the way people type it, such as "
+        "`Haan, woh karna zaroori hai`."
+    )
     start: Ms
     end: Ms = Field(description="When it ended, or how far it has been heard while it isn't settled.")
     settled: bool = Field(

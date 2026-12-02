@@ -1,0 +1,64 @@
+# Words of software work that everyday English lacks, and how they're said, with the same signs as in `english.txt`.
+frontend F R AH N T EH N D
+frontends F R AH N T EH N D Z
+endpoint EH N D P OY N T
+endpoints EH N D P OY N T S
+middleware M IH D AH0 L W EH R
+codebase K OW D B EY S
+dropdown D R AA P D AW N
+rollback R OW L B AE K
+rollout R OW L AW T
+runtime R AH N T AY M
+standup S T AE N D AH P
+overkill OW V ER0 K IH L
+signup S AY N AH P
+webhook W EH B HH UH K
+webhooks W EH B HH UH K S
+timestamp T AY M S T AE M P
+localhost L OW K AH0 L HH OW S T
+hardcode HH AA R D K OW D
+username Y UW Z ER0 N EY M
+refactor R IY F AE K T ER0
+refactoring R IY F AE K T ER0 IH NG
+changelog CH EY N JH L AA G
+microservice M AY K R OW S ER V AH0 S
+microservices M AY K R OW S ER V AH0 S AH0 Z
+serverless S ER V ER0 L EH S
+config K AA N F IH G
+async EY S IH NG K
+timeout T AY M AW T
+schema S K IY M AH0
+query K W IH R IY
+cache K AE SH
+caching K AE SH IH NG
+auth AO TH
+JSON JH EY S AA N
+Redis R EH D IH S
+Postgres P OW S T G R EH S
+Docker D AA K ER0
+GitHub G IH T HH AH B
+Kubernetes K UW B ER0 N EH T IY Z
+TypeScript T AY P S K R IH P T
+JavaScript JH AA V AH0 S K R IH P T
+React R IY AE K T
+MongoDB M AA NG G OW D IY B IY
+Slack S L AE K
+Figma F IH G M AH0
+Jira JH IY R AH0
+Facebook F EY S B UH K
+WhatsApp W AA T S AE P
+Instagram IH N S T AH0 G R AE M
+YouTube Y UW T UW B
+Gmail JH IY M EY L
+LinkedIn L IH NG K T IH N
+Firebase F AY ER0 B EY S
+Vercel V ER0 S EH L
+GraphQL G R AE F K Y UW EH L
+Stripe S T R AY P
+analytics AE N AH0 L IH T IH K S
+OAuth OW AO TH
+Excel IH K S EH L
+metadata M EH T AH0 D EY T AH0
+latency L EY T AH0 N S IY
+onboarding AA N B AO R D IH NG
+rollouts R OW L AW T S
