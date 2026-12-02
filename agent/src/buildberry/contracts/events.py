@@ -268,7 +268,7 @@ class Snapshot(ToPageEvent):
     final_questions: tuple[FinalQuestion, ...] = Field(description="The open ones.")
     hand: Hand | None = Field(description="The raised hand, or null if it's down.")
     answers: tuple[Answer, ...] = Field(description="All of this meeting's, oldest first.")
-    mulberry: AgentState
+    agent: AgentState
     health: "Health"
 
 
@@ -312,7 +312,7 @@ class SoundLost(ToPageEvent):
 class AgentChanged(ToPageEvent):
     """What the agent is doing now. Its hand is separate: see `hand_up`."""
 
-    type: Literal["mulberry"] = "mulberry"
+    type: Literal["agent"] = "agent"
     state: AgentState
 
 

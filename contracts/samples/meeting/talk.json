@@ -42,7 +42,7 @@
   {
     "id": "line-6",
     "speaker": "speaker-3",
-    "text": "ठीक है। जब तक दो सौ से कम लोग हैं, तब तक चलेगा।",
+    "text": "Theek hai. Jab tak do sau se kam log hain, tab tak chalega.",
     "start": 29900,
     "end": 33800,
     "settled": true
@@ -82,7 +82,7 @@
   {
     "id": "line-11",
     "speaker": "speaker-3",
-    "text": "Hey Mulberry, API ke liye humne kya decide kiya tha?",
+    "text": "Hey Nova, API ke liye humne kya decide kiya tha?",
     "start": 63400,
     "end": 67200,
     "settled": true
@@ -90,7 +90,7 @@
   {
     "id": "line-12",
     "speaker": "speaker-3",
-    "text": "Mulberry, ruko, yaad aa gaya.",
+    "text": "Nova, ruko, yaad aa gaya.",
     "start": 73300,
     "end": 75000,
     "settled": true
@@ -122,7 +122,7 @@
   {
     "id": "line-16",
     "speaker": "speaker-1",
-    "text": "Yes, Mulberry?",
+    "text": "Yes, Nova?",
     "start": 96800,
     "end": 98100,
     "settled": true

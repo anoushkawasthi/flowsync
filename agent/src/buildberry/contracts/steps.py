@@ -58,14 +58,14 @@ STATUSES: dict[str, tuple[str, ...]] = {
 class Author(Pattern):
     """Who made a step. A step a person orders aloud is that person's, even though the agent carries it out."""
 
-    kind: Literal["mulberry", "person"]
+    kind: Literal["agent", "person"]
     name: str | None = Field(
         default=None, description="The person's name, or null for the agent and for a person nobody named."
     )
 
     @model_validator(mode="after")
     def _only_people_have_names(self) -> Self:
-        if self.kind == "mulberry" and self.name is not None:
+        if self.kind == "agent" and self.name is not None:
             raise ValueError("only a person has a name here")
         return self
 
