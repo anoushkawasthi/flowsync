@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 
 import pytest
 
+from buildberry.brand import brand
 from buildberry.contracts.events import Meeting, ServiceHealth
 from buildberry.hearing.choose import hearing_for
 from buildberry.hearing.sarvam import Sarvam
@@ -44,7 +45,7 @@ def test_the_dialogue_keeps_its_known_text_unless_a_setting_says_otherwise(monke
 def test_the_words_come_from_the_meeting_the_names_and_the_file() -> None:
     words = words_of(MEETING, hearing_settings())
     assert words[:2] == ("Asha", "Kafka")
-    assert {"Redis", "Postgres", "JWT", "Nova", "BuildBerry"} <= set(words)
+    assert {"Redis", "Postgres", "JWT", brand().agent.name, brand().product.name} <= set(words)
 
 
 def test_without_a_key_the_meeting_goes_on_without_text(monkeypatch: pytest.MonkeyPatch) -> None:

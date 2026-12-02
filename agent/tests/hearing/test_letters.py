@@ -4,7 +4,6 @@ import re
 
 import pytest
 
-from buildberry.brand import brand
 from buildberry.hearing.dialogue import dialogue
 from buildberry.hearing.letters import SPELLING, EnglishLetters
 
@@ -26,7 +25,7 @@ HEARD = [
     ),
     ("एंडपॉइंट्स की डॉक्यूमेंटेशन कौन लिखेगा?", "Endpoints ki documentation kaun likhega?"),
     ("रोहन लिख देगा, फ्राइडे तक।", "Rohan likh dega, Friday tak."),
-    ("नोवा, ये नोट कर लो: CI पाइपलाइन मीरा देखेगी।", "Nova, yeh note kar lo: CI pipeline Meera dekhegi."),
+    ("रोहन, ये नोट कर लो: CI पाइपलाइन मीरा देखेगी।", "Rohan, yeh note kar lo: CI pipeline Meera dekhegi."),
     ("एपीआई का सेटअप और बैकअप", "API ka setup aur backup"),
     ("कस्टमर का फीडबैक आया है कि चेकआउट पेज स्लो है", "Customer ka feedback aaya hai ki checkout page slow hai"),
     ("१०० रिक्वेस्ट", "100 request"),
@@ -36,7 +35,7 @@ HEARD = [
 @pytest.fixture(scope="module")
 def letters() -> EnglishLetters:
     known = dialogue("corrected")
-    return EnglishLetters([*known.people, *known.words, "Nova", "Redis", "Postgres", "JWT"])
+    return EnglishLetters([*known.people, *known.words, "Redis", "Postgres", "JWT"])
 
 
 @pytest.mark.parametrize(("heard", "shown"), HEARD)
@@ -51,8 +50,8 @@ def test_it_reads_the_way_people_type(letters: EnglishLetters, heard: str, shown
         ("पोस्टग्रेस", "Postgres"),
         ("रेडिस", "Redis"),
         ("जेडब्ल्यूटी", "JWT"),
-        ("नौवा", "Nova"),
-        ("Nauva", "Nova"),
+        ("रौहन", "Rohan"),
+        ("Rauhan", "Rohan"),
         ("मीरा", "Meera"),
         ("postgres", "Postgres"),
         ("docker compose", "Docker Compose"),
@@ -83,7 +82,6 @@ def test_every_word_list_can_be_read(letters: EnglishLetters) -> None:
     words = [line.split()[0] for line in by_hand if line and not line.startswith("#")]
     assert len(words) == len(set(words))
     assert re.fullmatch(r"[A-Za-z ]+", letters(" ".join(words)))
-    assert brand().agent.name in EnglishLetters([brand().agent.name])("नोवा")
 
 
 def test_per_is_told_from_on(letters: EnglishLetters) -> None:
