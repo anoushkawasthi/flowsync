@@ -1,0 +1,349 @@
+[
+  {
+    "input": {
+      "repo": "example/canteen",
+      "number": 12,
+      "title": "Faster order updates",
+      "body": "Orders now show up the moment the kitchen marks them.",
+      "base": "3f1c9a0d5b7e42868c1d0a9be4f7723a51c6d8e0",
+      "head": "b80e6f2a94d31c57e0a2f86d1b3c4975ae60d213",
+      "files": [
+        {
+          "path": "web/orders/updates.ts",
+          "old_path": null,
+          "change": "changed",
+          "lines": [
+            {
+              "kind": "same",
+              "number": 3,
+              "text": "export function watchOrder(id: string, show: (order: Order) => void) {"
+            },
+            {
+              "kind": "removed",
+              "number": 4,
+              "text": "  setInterval(async () => show(await getOrder(id)), 5000);"
+            },
+            {
+              "kind": "added",
+              "number": 4,
+              "text": "  const socket = new WebSocket(`/orders/${id}/live`);"
+            },
+            {
+              "kind": "added",
+              "number": 5,
+              "text": "  socket.onmessage = (event) => show(JSON.parse(event.data));"
+            },
+            {
+              "kind": "same",
+              "number": 6,
+              "text": "}"
+            }
+          ],
+          "complete": true
+        },
+        {
+          "path": "web/orders/sound.mp3",
+          "old_path": null,
+          "change": "added",
+          "lines": [],
+          "complete": false
+        }
+      ],
+      "decisions": [
+        {
+          "id": "decision-photos-in-object-storage",
+          "title": "Dish photos in object storage",
+          "choice": "Photos of dishes are saved in object storage.",
+          "why": "They were filling up the server's disk.",
+          "rejected": [
+            {
+              "option": "The server's disk",
+              "why": "It's filling up."
+            }
+          ],
+          "status": "final",
+          "conditions": [],
+          "covers": {
+            "files": [
+              "server/photos/**"
+            ],
+            "areas": [
+              "dish photos"
+            ]
+          },
+          "replaces": [
+            "decision-photos-on-disk"
+          ],
+          "replaced_by": null,
+          "depends_on": [],
+          "conflicts_with": [],
+          "decided_at": "2026-11-30T15:02:00.400000+05:30",
+          "meeting_id": "meeting-2026-11-30-order-tracking"
+        },
+        {
+          "id": "decision-photos-on-disk",
+          "title": "Dish photos on the server's disk",
+          "choice": "Photos of dishes are saved on the server's own disk.",
+          "why": "There were only a few photos, and the disk was already there.",
+          "rejected": [],
+          "status": "replaced",
+          "conditions": [],
+          "covers": {
+            "files": [
+              "server/photos/**"
+            ],
+            "areas": [
+              "dish photos"
+            ]
+          },
+          "replaces": [],
+          "replaced_by": "decision-photos-in-object-storage",
+          "depends_on": [],
+          "conflicts_with": [],
+          "decided_at": "2026-11-16T15:20:00+05:30",
+          "meeting_id": "meeting-2026-11-16-menu"
+        },
+        {
+          "id": "decision-poll-for-orders",
+          "title": "Polling for order updates",
+          "choice": "The order page asks the server for news every five seconds.",
+          "why": "The canteen never has more than 200 people at once, so it's enough, and a server restart breaks nothing.",
+          "rejected": [
+            {
+              "option": "WebSocket",
+              "why": "Every connection drops when the server restarts."
+            }
+          ],
+          "status": "final",
+          "conditions": [
+            {
+              "text": "While there are fewer than 200 people at once.",
+              "check": {
+                "kind": "number",
+                "what": "people at once",
+                "comparison": "below",
+                "value": 200.0
+              }
+            }
+          ],
+          "covers": {
+            "files": [
+              "web/orders/**",
+              "server/api/orders.ts"
+            ],
+            "areas": [
+              "order tracking"
+            ]
+          },
+          "replaces": [],
+          "replaced_by": null,
+          "depends_on": [
+            "decision-rest-api"
+          ],
+          "conflicts_with": [],
+          "decided_at": "2026-11-30T15:00:29.200000+05:30",
+          "meeting_id": "meeting-2026-11-30-order-tracking"
+        },
+        {
+          "id": "decision-rest-api",
+          "title": "REST for the API",
+          "choice": "The API is REST.",
+          "why": "The app has three screens, and REST is quick to build for them.",
+          "rejected": [
+            {
+              "option": "GraphQL",
+              "why": "Too much work for three screens."
+            }
+          ],
+          "status": "final",
+          "conditions": [],
+          "covers": {
+            "files": [
+              "server/api/**"
+            ],
+            "areas": [
+              "API"
+            ]
+          },
+          "replaces": [],
+          "replaced_by": null,
+          "depends_on": [],
+          "conflicts_with": [],
+          "decided_at": "2026-11-23T15:12:30+05:30",
+          "meeting_id": "meeting-2026-11-23-api"
+        }
+      ]
+    },
+    "output": {
+      "verdict": "conflict",
+      "conflicts": [
+        {
+          "decision": "decision-poll-for-orders",
+          "decision_words": "The order page asks the server for news every five seconds.",
+          "file": "web/orders/updates.ts",
+          "line": 4,
+          "code_words": "new WebSocket(`/orders/${id}/live`)",
+          "reason": "This opens a WebSocket for order updates. The team turned WebSocket down because every connection drops when the server restarts."
+        }
+      ]
+    }
+  },
+  {
+    "input": {
+      "repo": "example/canteen",
+      "number": 13,
+      "title": "Show the order number in bold",
+      "body": "",
+      "base": "3f1c9a0d5b7e42868c1d0a9be4f7723a51c6d8e0",
+      "head": "c41d7e9b02f5a8663d1e7b90f4c2a85d6e3b1f07",
+      "files": [
+        {
+          "path": "web/orders/order-title.tsx",
+          "old_path": "web/orders/title.tsx",
+          "change": "renamed",
+          "lines": [
+            {
+              "kind": "removed",
+              "number": 8,
+              "text": "  return <p>Order {order.number}</p>;"
+            },
+            {
+              "kind": "added",
+              "number": 8,
+              "text": "  return <p>Order <b>{order.number}</b></p>;"
+            }
+          ],
+          "complete": true
+        }
+      ],
+      "decisions": [
+        {
+          "id": "decision-photos-in-object-storage",
+          "title": "Dish photos in object storage",
+          "choice": "Photos of dishes are saved in object storage.",
+          "why": "They were filling up the server's disk.",
+          "rejected": [
+            {
+              "option": "The server's disk",
+              "why": "It's filling up."
+            }
+          ],
+          "status": "final",
+          "conditions": [],
+          "covers": {
+            "files": [
+              "server/photos/**"
+            ],
+            "areas": [
+              "dish photos"
+            ]
+          },
+          "replaces": [
+            "decision-photos-on-disk"
+          ],
+          "replaced_by": null,
+          "depends_on": [],
+          "conflicts_with": [],
+          "decided_at": "2026-11-30T15:02:00.400000+05:30",
+          "meeting_id": "meeting-2026-11-30-order-tracking"
+        },
+        {
+          "id": "decision-photos-on-disk",
+          "title": "Dish photos on the server's disk",
+          "choice": "Photos of dishes are saved on the server's own disk.",
+          "why": "There were only a few photos, and the disk was already there.",
+          "rejected": [],
+          "status": "replaced",
+          "conditions": [],
+          "covers": {
+            "files": [
+              "server/photos/**"
+            ],
+            "areas": [
+              "dish photos"
+            ]
+          },
+          "replaces": [],
+          "replaced_by": "decision-photos-in-object-storage",
+          "depends_on": [],
+          "conflicts_with": [],
+          "decided_at": "2026-11-16T15:20:00+05:30",
+          "meeting_id": "meeting-2026-11-16-menu"
+        },
+        {
+          "id": "decision-poll-for-orders",
+          "title": "Polling for order updates",
+          "choice": "The order page asks the server for news every five seconds.",
+          "why": "The canteen never has more than 200 people at once, so it's enough, and a server restart breaks nothing.",
+          "rejected": [
+            {
+              "option": "WebSocket",
+              "why": "Every connection drops when the server restarts."
+            }
+          ],
+          "status": "final",
+          "conditions": [
+            {
+              "text": "While there are fewer than 200 people at once.",
+              "check": {
+                "kind": "number",
+                "what": "people at once",
+                "comparison": "below",
+                "value": 200.0
+              }
+            }
+          ],
+          "covers": {
+            "files": [
+              "web/orders/**",
+              "server/api/orders.ts"
+            ],
+            "areas": [
+              "order tracking"
+            ]
+          },
+          "replaces": [],
+          "replaced_by": null,
+          "depends_on": [
+            "decision-rest-api"
+          ],
+          "conflicts_with": [],
+          "decided_at": "2026-11-30T15:00:29.200000+05:30",
+          "meeting_id": "meeting-2026-11-30-order-tracking"
+        },
+        {
+          "id": "decision-rest-api",
+          "title": "REST for the API",
+          "choice": "The API is REST.",
+          "why": "The app has three screens, and REST is quick to build for them.",
+          "rejected": [
+            {
+              "option": "GraphQL",
+              "why": "Too much work for three screens."
+            }
+          ],
+          "status": "final",
+          "conditions": [],
+          "covers": {
+            "files": [
+              "server/api/**"
+            ],
+            "areas": [
+              "API"
+            ]
+          },
+          "replaces": [],
+          "replaced_by": null,
+          "depends_on": [],
+          "conflicts_with": [],
+          "decided_at": "2026-11-23T15:12:30+05:30",
+          "meeting_id": "meeting-2026-11-23-api"
+        }
+      ]
+    },
+    "output": {
+      "verdict": "fine",
+      "conflicts": []
+    }
+  }
+]

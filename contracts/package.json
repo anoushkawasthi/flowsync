@@ -1,0 +1,18 @@
+{
+  "name": "@buildberry/contracts",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./ts/index.ts",
+    "./brand.json": "./brand.json",
+    "./samples/*": "./samples/*"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "json-schema-to-typescript": "^16.0.0",
+    "typescript": "^7.0.2"
+  }
+}

@@ -1,0 +1,682 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Made from agent/src/buildberry/contracts/steps.py by `uv run buildberry contracts`.",
+  "$defs": {
+    "AddCard": {
+      "additionalProperties": false,
+      "description": "Puts a new card on the board. A question or job starts as `open` and a decision as `final`.",
+      "properties": {
+        "op": {
+          "const": "add",
+          "default": "add",
+          "type": "string"
+        },
+        "card": {
+          "$ref": "#/$defs/CardId",
+          "description": "A new ID, made up by whoever asks for the step."
+        },
+        "kind": {
+          "$ref": "#/$defs/CardKind"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Place"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "op",
+        "card",
+        "kind",
+        "text",
+        "parent",
+        "owner",
+        "due",
+        "place",
+        "record"
+      ],
+      "title": "AddCard",
+      "type": "object"
+    },
+    "Author": {
+      "additionalProperties": false,
+      "description": "Who made a step. A step a person orders aloud is that person's, even though the agent carries it out.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "mulberry",
+            "person"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The person's name, or null for the agent and for a person nobody named."
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "title": "Author",
+      "type": "object"
+    },
+    "Board": {
+      "additionalProperties": false,
+      "description": "The whole board after its last step.",
+      "properties": {
+        "last_step": {
+          "description": "The number of the last step in it. 0 is the empty board.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cards": {
+          "default": [],
+          "description": "In the order they were added.",
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "type": "array"
+        },
+        "links": {
+          "default": [],
+          "description": "In the order they were added.",
+          "items": {
+            "$ref": "#/$defs/CardLink"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "last_step",
+        "cards",
+        "links"
+      ],
+      "title": "Board",
+      "type": "object"
+    },
+    "Card": {
+      "additionalProperties": false,
+      "description": "One card as the board shows it now.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/CardId"
+        },
+        "kind": {
+          "$ref": "#/$defs/CardKind"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The card this one belongs under, or null."
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who looks after it."
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The day a job should be done by."
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Place"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null until somebody puts it somewhere. The board then finds it a free spot, and no other card moves."
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The decision record this card stands for. It also brings a decision from an earlier meeting onto the board."
+        },
+        "author": {
+          "$ref": "#/$defs/Author",
+          "description": "Who added it."
+        },
+        "added_at": {
+          "$ref": "#/$defs/Ms"
+        },
+        "lines": {
+          "description": "The lines of talk it came from, oldest first.",
+          "items": {
+            "$ref": "#/$defs/LineId"
+          },
+          "type": "array"
+        },
+        "locked": {
+          "description": "True once a person has added it, edited it, withdrawn it or undone a step on it. Moving it doesn't count. The agent's changes to a locked card become suggestions.",
+          "type": "boolean"
+        },
+        "withdrawn": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it was withdrawn, or null while it counts. A withdrawn card is struck through and stays on the board."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "text",
+        "status",
+        "parent",
+        "owner",
+        "due",
+        "place",
+        "record",
+        "author",
+        "added_at",
+        "lines",
+        "locked",
+        "withdrawn"
+      ],
+      "title": "Card",
+      "type": "object"
+    },
+    "CardChanges": {
+      "additionalProperties": false,
+      "description": "The fields of a card that change. A missing field stays as it is, and `null` empties it.",
+      "minProperties": 1,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/CardKind"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Place"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "title": "CardChanges",
+      "type": "object"
+    },
+    "CardId": {
+      "description": "Names one card on one meeting's board: `card-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^card-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "CardKind": {
+      "description": "`idea`: suggested, not settled. `question`: something to answer. `option`: one possible answer. `reason`: why or why not. `decision`: settled by a person. `job`: something somebody has to do. When a person settles an idea or an option, its kind changes to `decision`.",
+      "enum": [
+        "idea",
+        "question",
+        "option",
+        "reason",
+        "decision",
+        "job"
+      ],
+      "type": "string"
+    },
+    "CardLink": {
+      "additionalProperties": false,
+      "description": "One link between two cards as the board shows it now.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LinkId"
+        },
+        "kind": {
+          "$ref": "#/$defs/LinkKind"
+        },
+        "source": {
+          "$ref": "#/$defs/CardId"
+        },
+        "target": {
+          "$ref": "#/$defs/CardId"
+        },
+        "author": {
+          "$ref": "#/$defs/Author"
+        },
+        "withdrawn": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it was withdrawn, or null while it counts."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "source",
+        "target",
+        "author",
+        "withdrawn"
+      ],
+      "title": "CardLink",
+      "type": "object"
+    },
+    "CardStatus": {
+      "description": "Questions and jobs are `open` or `done`. Decisions are `final`, `replaced` or `needs_another_look`. Ideas, options and reasons have no status.",
+      "enum": [
+        "open",
+        "done",
+        "final",
+        "replaced",
+        "needs_another_look"
+      ],
+      "type": "string"
+    },
+    "ChangeCard": {
+      "additionalProperties": false,
+      "description": "Changes some fields of one card.",
+      "properties": {
+        "op": {
+          "const": "change",
+          "default": "change",
+          "type": "string"
+        },
+        "card": {
+          "$ref": "#/$defs/CardId"
+        },
+        "changes": {
+          "$ref": "#/$defs/CardChanges"
+        }
+      },
+      "required": [
+        "op",
+        "card",
+        "changes"
+      ],
+      "title": "ChangeCard",
+      "type": "object"
+    },
+    "DecisionId": {
+      "description": "Names a decision record, the same in every meeting and in the project's repo: `decision-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^decision-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "LineId": {
+      "description": "Names one line of talk in one meeting: `line-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^line-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "LinkCards": {
+      "additionalProperties": false,
+      "description": "Links two cards.",
+      "properties": {
+        "op": {
+          "const": "link",
+          "default": "link",
+          "type": "string"
+        },
+        "link": {
+          "$ref": "#/$defs/LinkId",
+          "description": "A new ID, made up by whoever asks for the step."
+        },
+        "kind": {
+          "$ref": "#/$defs/LinkKind"
+        },
+        "source": {
+          "$ref": "#/$defs/CardId"
+        },
+        "target": {
+          "$ref": "#/$defs/CardId"
+        }
+      },
+      "required": [
+        "op",
+        "link",
+        "kind",
+        "source",
+        "target"
+      ],
+      "title": "LinkCards",
+      "type": "object"
+    },
+    "LinkId": {
+      "description": "Names one link on one meeting's board: `link-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^link-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "LinkKind": {
+      "description": "Read it as a sentence: the `source` card replaces, answers or rejects the `target`.",
+      "enum": [
+        "replaces",
+        "depends_on",
+        "conflicts_with",
+        "answers",
+        "supports",
+        "rejects"
+      ],
+      "type": "string"
+    },
+    "Ms": {
+      "description": "Milliseconds of sound since the meeting began, counted from the sound that arrived and never from a clock on the wall.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "Place": {
+      "additionalProperties": false,
+      "description": "Where a card's top left corner is, in the board's own units, which zooming doesn't change.",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Place",
+      "type": "object"
+    },
+    "RefusedBecause": {
+      "description": "`not_found`: it names something that doesn't exist. `already_there`: that ID is taken. `not_allowed`: only a person may do it. `locked`: a person has edited the card. `changed_since`: a later step has to be undone first. `not_valid`: it doesn't make sense. `not_now`: not at this moment, such as ending a meeting when none is on.",
+      "enum": [
+        "not_found",
+        "already_there",
+        "not_allowed",
+        "locked",
+        "changed_since",
+        "not_valid",
+        "not_now"
+      ],
+      "type": "string"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "description": "One change to the board.",
+      "properties": {
+        "number": {
+          "description": "1 for a meeting's first step, then one more each time, no gaps.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "at": {
+          "$ref": "#/$defs/Ms"
+        },
+        "author": {
+          "$ref": "#/$defs/Author"
+        },
+        "lines": {
+          "default": [],
+          "description": "The lines of talk it came from. Empty for a step made by hand.",
+          "items": {
+            "$ref": "#/$defs/LineId"
+          },
+          "type": "array"
+        },
+        "action": {
+          "$ref": "#/$defs/StepAction"
+        }
+      },
+      "required": [
+        "number",
+        "at",
+        "author",
+        "lines",
+        "action"
+      ],
+      "title": "Step",
+      "type": "object"
+    },
+    "StepAction": {
+      "discriminator": {
+        "mapping": {
+          "add": "#/$defs/AddCard",
+          "change": "#/$defs/ChangeCard",
+          "link": "#/$defs/LinkCards",
+          "undo": "#/$defs/Undo",
+          "withdraw": "#/$defs/Withdraw"
+        },
+        "propertyName": "op"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/AddCard"
+        },
+        {
+          "$ref": "#/$defs/ChangeCard"
+        },
+        {
+          "$ref": "#/$defs/LinkCards"
+        },
+        {
+          "$ref": "#/$defs/Withdraw"
+        },
+        {
+          "$ref": "#/$defs/Undo"
+        }
+      ]
+    },
+    "Text": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "Undo": {
+      "additionalProperties": false,
+      "description": "Reverses one earlier step, which may itself be an undo. The earlier step stays in the list.\n\nAn added card or link is withdrawn, a withdrawn one comes back, and changed fields get their old values.\nIt's refused if a later step has changed the same fields: that one has to be undone first.",
+      "properties": {
+        "op": {
+          "const": "undo",
+          "default": "undo",
+          "type": "string"
+        },
+        "step": {
+          "description": "The number of the step to reverse.",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "op",
+        "step"
+      ],
+      "title": "Undo",
+      "type": "object"
+    },
+    "Withdraw": {
+      "additionalProperties": false,
+      "description": "Strikes through one card or link. Nothing is ever removed.",
+      "properties": {
+        "op": {
+          "const": "withdraw",
+          "default": "withdraw",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardId"
+            },
+            {
+              "$ref": "#/$defs/LinkId"
+            }
+          ]
+        },
+        "why": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "op",
+        "target",
+        "why"
+      ],
+      "title": "Withdraw",
+      "type": "object"
+    }
+  }
+}

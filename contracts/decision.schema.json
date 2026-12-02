@@ -1,0 +1,494 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Made from agent/src/buildberry/contracts/decision.py by `uv run buildberry contracts`.",
+  "$defs": {
+    "ClipId": {
+      "description": "Names a piece of saved voice: `clip-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^clip-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "Comparison": {
+      "description": "For dates and versions, `below` means earlier and `above` means later.",
+      "enum": [
+        "below",
+        "at_most",
+        "exactly",
+        "at_least",
+        "above"
+      ],
+      "type": "string"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "description": "Something that has to stay true for the decision to stay right.",
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/Text",
+          "description": "The condition in words, such as `while we have under 1,000 users`."
+        },
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The same thing for a computer to check, or null if only a person can tell."
+        }
+      },
+      "required": [
+        "text",
+        "check"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "ConditionCheck": {
+      "discriminator": {
+        "mapping": {
+          "date": "#/$defs/DateCheck",
+          "number": "#/$defs/NumberCheck",
+          "version": "#/$defs/VersionCheck"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NumberCheck"
+        },
+        {
+          "$ref": "#/$defs/DateCheck"
+        },
+        {
+          "$ref": "#/$defs/VersionCheck"
+        }
+      ]
+    },
+    "Covers": {
+      "additionalProperties": false,
+      "description": "The part of the project a decision is about.",
+      "properties": {
+        "files": {
+          "default": [],
+          "description": "Paths from the top of the repo. `*` stands for any name and `**` for any folders.",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        },
+        "areas": {
+          "default": [],
+          "description": "Parts in plain words, such as `login`.",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "files",
+        "areas"
+      ],
+      "title": "Covers",
+      "type": "object"
+    },
+    "DateCheck": {
+      "additionalProperties": false,
+      "description": "The condition holds while today's date compares this way.",
+      "properties": {
+        "kind": {
+          "const": "date",
+          "default": "date",
+          "type": "string"
+        },
+        "comparison": {
+          "$ref": "#/$defs/Comparison"
+        },
+        "value": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "comparison",
+        "value"
+      ],
+      "title": "DateCheck",
+      "type": "object"
+    },
+    "DecisionId": {
+      "description": "Names a decision record, the same in every meeting and in the project's repo: `decision-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^decision-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "DecisionMoment": {
+      "additionalProperties": false,
+      "description": "The moment the decision was said, and where to hear it.",
+      "properties": {
+        "words": {
+          "$ref": "#/$defs/Text",
+          "description": "The exact words, in the language and letters they were heard in."
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who said them, or null if the voice has no name."
+        },
+        "start": {
+          "$ref": "#/$defs/Ms",
+          "description": "When the words start in the meeting's sound."
+        },
+        "end": {
+          "$ref": "#/$defs/Ms",
+          "description": "When the words end."
+        },
+        "clip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClipId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The voice clip, which starts a little earlier and ends later."
+        },
+        "no_clip": {
+          "anyOf": [
+            {
+              "enum": [
+                "being_cut",
+                "no_sound",
+                "failed",
+                "deleted"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why there's no clip, so the page can say so. Set exactly when `clip` is null."
+        }
+      },
+      "required": [
+        "words",
+        "speaker",
+        "start",
+        "end",
+        "clip",
+        "no_clip"
+      ],
+      "title": "DecisionMoment",
+      "type": "object"
+    },
+    "DecisionRecord": {
+      "additionalProperties": false,
+      "description": "A whole decision record. Only `shared` is ever written into the project's repo.",
+      "properties": {
+        "shared": {
+          "$ref": "#/$defs/SharedDecision"
+        },
+        "private": {
+          "$ref": "#/$defs/PrivateDecision",
+          "default": {
+            "owner": null,
+            "confirmed_by": null,
+            "moment": null
+          }
+        }
+      },
+      "required": [
+        "shared",
+        "private"
+      ],
+      "title": "DecisionRecord",
+      "type": "object"
+    },
+    "DecisionStatus": {
+      "description": "`idea`: talked about, not settled. `final`: a person settled it. `replaced`: a newer decision took its place. `needs_another_look`: something it rests on has changed. `withdrawn`: it no longer counts, and nothing took its place.",
+      "enum": [
+        "idea",
+        "final",
+        "replaced",
+        "needs_another_look",
+        "withdrawn"
+      ],
+      "type": "string"
+    },
+    "MeetingId": {
+      "description": "Names a meeting: `meeting-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^meeting-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "Ms": {
+      "description": "Milliseconds of sound since the meeting began, counted from the sound that arrived and never from a clock on the wall.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "NumberCheck": {
+      "additionalProperties": false,
+      "description": "The condition holds while a number in the project compares this way.",
+      "properties": {
+        "kind": {
+          "const": "number",
+          "default": "number",
+          "type": "string"
+        },
+        "what": {
+          "$ref": "#/$defs/Text",
+          "description": "What is counted, such as `users`."
+        },
+        "comparison": {
+          "$ref": "#/$defs/Comparison"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "what",
+        "comparison",
+        "value"
+      ],
+      "title": "NumberCheck",
+      "type": "object"
+    },
+    "PrivateDecision": {
+      "additionalProperties": false,
+      "description": "The half that stays on the server.",
+      "properties": {
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who looks after it."
+        },
+        "confirmed_by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who settled it, or null if it was tapped on a page that doesn't know who is using it."
+        },
+        "moment": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionMoment"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Null when it was typed and never said aloud."
+        }
+      },
+      "required": [
+        "owner",
+        "confirmed_by",
+        "moment"
+      ],
+      "title": "PrivateDecision",
+      "type": "object"
+    },
+    "RejectedOption": {
+      "additionalProperties": false,
+      "description": "Something the team considered and turned down.",
+      "properties": {
+        "option": {
+          "$ref": "#/$defs/Text",
+          "description": "What was turned down, such as `Redis`."
+        },
+        "why": {
+          "description": "The reason that was given. Empty if nobody gave one.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "option",
+        "why"
+      ],
+      "title": "RejectedOption",
+      "type": "object"
+    },
+    "SharedDecision": {
+      "additionalProperties": false,
+      "description": "The half that goes into the project's repo. No people's names, spoken words or voices belong in it.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/DecisionId"
+        },
+        "title": {
+          "$ref": "#/$defs/Text",
+          "description": "A few words, such as `Sessions in Postgres`."
+        },
+        "choice": {
+          "$ref": "#/$defs/Text",
+          "description": "What was chosen, in one sentence."
+        },
+        "why": {
+          "description": "The reason that was given. Empty if nobody gave one.",
+          "type": "string"
+        },
+        "rejected": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RejectedOption"
+          },
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/DecisionStatus"
+        },
+        "conditions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        },
+        "covers": {
+          "$ref": "#/$defs/Covers",
+          "default": {
+            "files": [],
+            "areas": []
+          }
+        },
+        "replaces": {
+          "default": [],
+          "description": "Older decisions this one took the place of.",
+          "items": {
+            "$ref": "#/$defs/DecisionId"
+          },
+          "type": "array"
+        },
+        "replaced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The decision that took its place. Set exactly when `status` is `replaced`."
+        },
+        "depends_on": {
+          "default": [],
+          "description": "Decisions this one only makes sense with.",
+          "items": {
+            "$ref": "#/$defs/DecisionId"
+          },
+          "type": "array"
+        },
+        "conflicts_with": {
+          "default": [],
+          "description": "Decisions that still count and that this one goes against.",
+          "items": {
+            "$ref": "#/$defs/DecisionId"
+          },
+          "type": "array"
+        },
+        "decided_at": {
+          "$ref": "#/$defs/When",
+          "description": "When the team decided it. For an idea, when the team said it was only an idea."
+        },
+        "meeting_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeetingId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The meeting it was decided in, or null if it was written by hand."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "choice",
+        "why",
+        "rejected",
+        "status",
+        "conditions",
+        "covers",
+        "replaces",
+        "replaced_by",
+        "depends_on",
+        "conflicts_with",
+        "decided_at",
+        "meeting_id"
+      ],
+      "title": "SharedDecision",
+      "type": "object"
+    },
+    "Text": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "VersionCheck": {
+      "additionalProperties": false,
+      "description": "The condition holds while the version of a package in the project compares this way.",
+      "properties": {
+        "kind": {
+          "const": "version",
+          "default": "version",
+          "type": "string"
+        },
+        "what": {
+          "$ref": "#/$defs/Text",
+          "description": "The package's name, such as `next`."
+        },
+        "comparison": {
+          "$ref": "#/$defs/Comparison"
+        },
+        "value": {
+          "$ref": "#/$defs/Text",
+          "description": "The version to compare with, such as `16.0.0`."
+        }
+      },
+      "required": [
+        "kind",
+        "what",
+        "comparison",
+        "value"
+      ],
+      "title": "VersionCheck",
+      "type": "object"
+    },
+    "When": {
+      "description": "A calendar date and time with its time zone, for what a person reads as a date.",
+      "format": "date-time",
+      "type": "string"
+    }
+  }
+}
