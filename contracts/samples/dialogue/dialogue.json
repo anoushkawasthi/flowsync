@@ -1,0 +1,392 @@
+{
+  "title": "Login and database",
+  "people": [
+    "Asha",
+    "Kabir"
+  ],
+  "words": [
+    "JWT",
+    "Redis",
+    "Postgres",
+    "Docker Compose",
+    "Next.js",
+    "Vite",
+    "REST",
+    "GraphQL",
+    "Vercel",
+    "AWS Lambda",
+    "GitHub Actions",
+    "Rohan",
+    "Meera",
+    "Tara"
+  ],
+  "lines": [
+    {
+      "id": "line-1",
+      "speaker": "speaker-1",
+      "text": "Chal start karte hain. Aaj login aur database final karna hai.",
+      "only_in": null
+    },
+    {
+      "id": "line-2",
+      "speaker": "speaker-2",
+      "text": "Haan, pehle login. Abhi hum JWT use kar rahe hain, but logout properly kaam nahi karta.",
+      "only_in": null
+    },
+    {
+      "id": "line-3",
+      "speaker": "speaker-1",
+      "text": "Kyunki token expire hone tak valid rehta hai. Maybe sessions use karein?",
+      "only_in": null
+    },
+    {
+      "id": "line-4",
+      "speaker": "speaker-2",
+      "text": "Sessions theek hai, but store kahan karenge? Redis ya Postgres?",
+      "only_in": null
+    },
+    {
+      "id": "line-5",
+      "speaker": "speaker-1",
+      "text": "Redis fast hai, but ek extra server chalana padega. Docker Compose mein ek aur container.",
+      "only_in": null
+    },
+    {
+      "id": "line-6",
+      "speaker": "speaker-2",
+      "text": "Aur free tier pe memory bhi kam hai. Mujhe Postgres better lag raha hai, woh already hai.",
+      "only_in": null
+    },
+    {
+      "id": "line-7",
+      "speaker": "speaker-1",
+      "text": "Okay, final karte hain. Sessions Postgres mein, Redis nahi. Reason, ek server kam manage karna hai.",
+      "only_in": null
+    },
+    {
+      "id": "line-8",
+      "speaker": "speaker-2",
+      "text": "Done. Jab tak thousand users se kam hain, tab tak yeh chalega.",
+      "only_in": null
+    },
+    {
+      "id": "line-9",
+      "speaker": "speaker-1",
+      "text": "Hey {agent}, humne sessions ke liye kya decide kiya?",
+      "only_in": null
+    },
+    {
+      "id": "line-10",
+      "speaker": "speaker-2",
+      "text": "Good. Ab frontend. Next.js rakhna hai ya Vite pe shift karein?",
+      "only_in": null
+    },
+    {
+      "id": "line-11",
+      "speaker": "speaker-1",
+      "text": "Vite ka build very fast hai, but abhi shift karna risky hai. Yeh sirf ek idea hai, decide nahi kar rahe.",
+      "only_in": null
+    },
+    {
+      "id": "line-12",
+      "speaker": "speaker-2",
+      "text": "Haan, idea hi rakhte hain. API ka kya? REST ya GraphQL?",
+      "only_in": null
+    },
+    {
+      "id": "line-13",
+      "speaker": "speaker-1",
+      "text": "REST. GraphQL hamare liye overkill hai. Yeh final hai.",
+      "only_in": null
+    },
+    {
+      "id": "line-14",
+      "speaker": "speaker-2",
+      "text": "Okay, REST final. Endpoints ki documentation kaun likhega?",
+      "only_in": null
+    },
+    {
+      "id": "line-15",
+      "speaker": "speaker-1",
+      "text": "Rohan likh dega, Friday tak.",
+      "only_in": null
+    },
+    {
+      "id": "line-16",
+      "speaker": "speaker-2",
+      "text": "Aur rate limiting? Koi bhi API ko spam kar sakta hai.",
+      "only_in": null
+    },
+    {
+      "id": "line-17",
+      "speaker": "speaker-1",
+      "text": "Haan, woh karna zaroori hai. Middleware mein daal denge, hundred requests per minute.",
+      "only_in": null
+    },
+    {
+      "id": "line-18",
+      "speaker": "speaker-2",
+      "text": "Theek hai, final. Next, deployment. Vercel ya AWS Lambda?",
+      "only_in": null
+    },
+    {
+      "id": "line-19",
+      "speaker": "speaker-1",
+      "text": "Uske baare mein baad mein sochte hain. Pehle GitHub Actions mein tests chalne chahiye.",
+      "only_in": null
+    },
+    {
+      "id": "line-20",
+      "speaker": "speaker-2",
+      "text": "{agent}, yeh note kar lo, CI pipeline Meera dekhegi.",
+      "only_in": null
+    },
+    {
+      "id": "line-21",
+      "speaker": "speaker-1",
+      "text": "Waise login thoda slow lag raha hai. Sessions ko Redis mein daal dein kya?",
+      "only_in": null
+    },
+    {
+      "id": "line-22",
+      "speaker": "speaker-2",
+      "text": "Hmm, Redis fast toh hoga. Kar dete hain.",
+      "only_in": null
+    },
+    {
+      "id": "line-23",
+      "speaker": "speaker-1",
+      "text": "Ruko, humne toh Redis ke liye mana kiya tha na?",
+      "only_in": "corrected"
+    },
+    {
+      "id": "line-24",
+      "speaker": "speaker-2",
+      "text": "Arre haan, extra server wali baat. Toh Postgres hi rakhte hain, bas index add kar do.",
+      "only_in": "corrected"
+    },
+    {
+      "id": "line-25",
+      "speaker": "speaker-1",
+      "text": "Sahi hai. user_id pe index, aur query cache nahi karenge abhi.",
+      "only_in": "corrected"
+    },
+    {
+      "id": "line-26",
+      "speaker": "speaker-2",
+      "text": "Hey {agent}, Redis kyun reject kiya tha?",
+      "only_in": "corrected"
+    },
+    {
+      "id": "line-27",
+      "speaker": "speaker-1",
+      "text": "Last cheez, pull request review. Har PR pe ek approval chahiye, direct main pe push nahi.",
+      "only_in": null
+    },
+    {
+      "id": "line-28",
+      "speaker": "speaker-2",
+      "text": "Agreed, final. Tara ko bhi bata dena.",
+      "only_in": null
+    }
+  ],
+  "answers": {
+    "cards": [
+      {
+        "name": "sessions-in-postgres",
+        "kind": "decision",
+        "text": "Keep login sessions in Postgres, not in Redis",
+        "because": [
+          "One server less to run"
+        ],
+        "rejected": [
+          "Redis"
+        ],
+        "only_while": [
+          "Fewer than 1,000 users"
+        ],
+        "owner": null,
+        "due": null,
+        "lines": [
+          "line-5",
+          "line-6",
+          "line-7",
+          "line-8"
+        ],
+        "only_in": null
+      },
+      {
+        "name": "move-to-vite",
+        "kind": "idea",
+        "text": "Move the frontend from Next.js to Vite",
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": [
+          "line-10",
+          "line-11",
+          "line-12"
+        ],
+        "only_in": null
+      },
+      {
+        "name": "rest",
+        "kind": "decision",
+        "text": "The API is REST",
+        "because": [
+          "GraphQL is more than the project needs"
+        ],
+        "rejected": [
+          "GraphQL"
+        ],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": [
+          "line-12",
+          "line-13",
+          "line-14"
+        ],
+        "only_in": null
+      },
+      {
+        "name": "api-docs",
+        "kind": "job",
+        "text": "Write the documentation of the endpoints",
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": "Rohan",
+        "due": "Friday",
+        "lines": [
+          "line-14",
+          "line-15"
+        ],
+        "only_in": null
+      },
+      {
+        "name": "rate-limit",
+        "kind": "decision",
+        "text": "Limit the API in middleware to 100 requests a minute",
+        "because": [
+          "Anybody can spam the API"
+        ],
+        "rejected": [],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": [
+          "line-16",
+          "line-17",
+          "line-18"
+        ],
+        "only_in": null
+      },
+      {
+        "name": "where-to-deploy",
+        "kind": "question",
+        "text": "Deploy on Vercel or on AWS Lambda?",
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": [
+          "line-18",
+          "line-19"
+        ],
+        "only_in": null
+      },
+      {
+        "name": "ci",
+        "kind": "job",
+        "text": "Look after the CI pipeline",
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": "Meera",
+        "due": null,
+        "lines": [
+          "line-20"
+        ],
+        "only_in": null
+      },
+      {
+        "name": "index-on-user-id",
+        "kind": "decision",
+        "text": "Put an index on user_id, and don't cache queries for now",
+        "because": [
+          "Login is slow"
+        ],
+        "rejected": [],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": [
+          "line-24",
+          "line-25"
+        ],
+        "only_in": "corrected"
+      },
+      {
+        "name": "review",
+        "kind": "decision",
+        "text": "Every pull request needs one approval, and nobody pushes to main directly",
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": [
+          "line-27",
+          "line-28"
+        ],
+        "only_in": null
+      }
+    ],
+    "calls": [
+      {
+        "line": "line-9",
+        "kind": "question",
+        "about": "sessions-in-postgres",
+        "only_in": null
+      },
+      {
+        "line": "line-20",
+        "kind": "order",
+        "about": "ci",
+        "only_in": null
+      },
+      {
+        "line": "line-26",
+        "kind": "question",
+        "about": "sessions-in-postgres",
+        "only_in": "corrected"
+      }
+    ],
+    "against_a_decision": [
+      {
+        "lines": [
+          "line-21",
+          "line-22"
+        ],
+        "card": "sessions-in-postgres",
+        "hand": "down",
+        "why": "The team remembers it by itself in line-23.",
+        "only_in": "corrected"
+      },
+      {
+        "lines": [
+          "line-21",
+          "line-22"
+        ],
+        "card": "sessions-in-postgres",
+        "hand": "up",
+        "why": "Nobody remembers it, and the talk moves on.",
+        "only_in": "not_corrected"
+      }
+    ]
+  }
+}

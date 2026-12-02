@@ -16,6 +16,7 @@ cd agent && uv run buildberry contracts
 | `<name>.schema.json` | JSON patterns. Each one is under `$defs`, by name |
 | `ts/index.ts` | The same as TypeScript types, with the names and the numbers of the sound format |
 | `samples/meeting/` | A short made-up meeting: its talk, steps, events, the pages' requests, the final board and the decisions |
+| `samples/dialogue/` | A made-up meeting in Hindi-English as text and as sound, with its right answers |
 | `samples/other-*.json` | The messages that don't come up in that meeting |
 | `samples/sound.json` | The messages of one sound connection, in order |
 | `samples/pull-requests.json` | What goes into the pull request check and what comes out |
