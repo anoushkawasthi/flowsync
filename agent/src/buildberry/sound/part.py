@@ -19,6 +19,7 @@ from ..hearing.choose import hearing_for
 from ..hearing.dialogue import sound_of, version_of
 from ..places import data_folder
 from ..settings import SettingsError
+from ..voice.own import WithoutOwnWords, own_words
 from .ready import tell_money
 from .recording import NotSound, Recording
 from .saver import Saver
@@ -90,7 +91,7 @@ async def _listen(
     with saver:
         while True:
             try:
-                await listen(live, hearing(meeting), saver, bus)
+                await listen(live, WithoutOwnWords(hearing(meeting), own_words(bus)), saver, bus)
                 return
             except Exception:
                 log.exception("listening to %s went wrong, so it starts again", meeting.id)
