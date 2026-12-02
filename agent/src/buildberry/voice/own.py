@@ -100,9 +100,16 @@ def _words(text: str) -> list[str]:
 
 def _find(heard: list[str], own: list[str]) -> list[bool]:
     """Which of the words that were heard are its own: the most that come close together and in the same order."""
-    same = [[fuzz.ratio(one, other) >= ALIKE for other in own] for one in heard]
+    same = [[_alike(one, other) for other in own] for one in heard]
     size = len(heard) + LEFT_OUT
     return max((_in_order(same, start, start + size) for start in range(max(len(own) - size, 0) + 1)), key=sum)
+
+
+def _alike(one: str, other: str) -> bool:
+    """Whether these can be the same word, misheard. Short words are too much like each other for that."""
+    if min(len(one), len(other)) <= 3 or abs(len(one) - len(other)) > 2:
+        return one == other
+    return fuzz.ratio(one, other) >= ALIKE
 
 
 def _in_order(same: list[list[bool]], start: int, stop: int) -> list[bool]:

@@ -14,6 +14,7 @@ from ..sound.socket import line_of
 from .clips import Clips
 from .own import own_words
 from .sarvam import Sarvam
+from .script import for_the_voice
 from .speak import TAKEN, Voice, VoiceSettings
 
 log = logging.getLogger(__name__)
@@ -27,6 +28,7 @@ def sarvam(bus: Bus, settings: VoiceSettings) -> Sarvam:
 
 async def run(bus: Bus, make_speech: Callable[[Bus, VoiceSettings], Sarvam] = sarvam) -> None:
     settings = load("voice", VoiceSettings)
+    await asyncio.to_thread(for_the_voice, "haan")  # reading the word lists takes a moment
     with bus.subscribe(*TAKEN) as messages, closing(Store()) as store:
         try:
             speech = make_speech(bus, settings)

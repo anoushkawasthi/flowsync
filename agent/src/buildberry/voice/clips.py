@@ -14,6 +14,7 @@ from pathlib import Path
 from ..places import data_folder
 from .sarvam import NoVoice
 from .script import for_the_voice
+from .silence import without_silence
 
 log = logging.getLogger(__name__)
 
@@ -34,7 +35,7 @@ class Clips:
             path = self._path(text)
             try:
                 if not path.exists():
-                    samples = b"".join([some async for some in say(for_the_voice(text))])
+                    samples = without_silence(b"".join([some async for some in say(for_the_voice(text))]))
                     partly = path.with_suffix(".part")
                     await asyncio.to_thread(partly.write_bytes, samples)
                     partly.rename(path)

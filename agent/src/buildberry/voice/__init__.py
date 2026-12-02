@@ -4,6 +4,7 @@
 - `speak.py`: takes each answer while it's being written, speaks it, and says how much of it was heard
 - `sarvam.py`: the service that makes the sound
 - `script.py`: how a text is spelled for the voice, which nobody sees
+- `silence.py`: cuts off the silence around it
 - `clips.py`: "Ek second", for when the answer takes a moment
 - `own.py`: takes the agent's own words out of what the microphone hears
 - `timings.py`: how long people waited, which `buildberry timings` prints

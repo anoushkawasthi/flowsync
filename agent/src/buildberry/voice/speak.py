@@ -28,6 +28,7 @@ from .clips import Clips
 from .own import OwnWords, Stretch
 from .sarvam import NoVoice
 from .script import for_the_voice
+from .silence import start_of_sound
 from .timings import Timing
 
 log = logging.getLogger(__name__)
@@ -219,7 +220,8 @@ class Voice:
     def _what_was_asked(self, understood: bool) -> _Asked:
         now = time.monotonic()
         over, typed = self._asked_at or (now, True)
-        return _Asked(over if now - over < A_QUESTION_AGO else now, typed, now if understood else None)
+        over = min(over, now) if now - over < A_QUESTION_AGO else now
+        return _Asked(over, typed, now if understood else None)
 
     def _write_on(self, piece: AnswerPiece) -> None:
         self._thinking = self._thinks_meanwhile = False
@@ -344,6 +346,11 @@ class Voice:
             try:
                 async with aclosing(self._speech.say(for_the_voice(text.strip()))) as sound:
                     async for samples in sound:
+                        if not began and not sent:
+                            start = start_of_sound(samples)
+                            if start is None:
+                                continue
+                            samples = samples[start:]
                         play.send(samples)
                         sent += len(samples)
                 whole = True

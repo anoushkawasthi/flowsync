@@ -58,6 +58,8 @@ class Agent:
         """What it's doing for one call."""
         self._said_something = False
         self._doing: AgentState = "not_listening"
+        self._stops: set[str] = set()
+        """Its own requests to be silent that haven't come back to it."""
         self._all_heard = asyncio.Event()
         """Not set while kept sound is still arriving after a lost connection."""
         self._all_heard.set()
@@ -87,7 +89,10 @@ class Agent:
             case Ask(text=str(text)):
                 self._do(Call(shape(text) or "question", text, "typed"))
             case StopSpeaking():
-                self._drop_what_nobody_heard()
+                if message.request in self._stops:  # it was told by what was said, which may be a new question
+                    self._stops.remove(message.request)
+                else:
+                    self._drop_what_nobody_heard()
             case AgentChanged():
                 if self._doing == "speaking" != message.state:
                     self._calls.answered(self._speaker, self._clock)
@@ -148,7 +153,9 @@ class Agent:
     def _stop_the_voice(self) -> None:
         if self._doing == "speaking":
             self._doing = "listening"
-            self._bus.publish(StopSpeaking(request=uuid4().hex))
+            request = uuid4().hex
+            self._stops.add(request)
+            self._bus.publish(StopSpeaking(request=request))
 
     def _do(self, call: Call | None) -> None:
         if call is None:
