@@ -1,0 +1,69 @@
+# How the program calls Claude. `src/buildberry/claude/options.py` says what each name means.
+
+# Whose money is spent: "building", "live" or "pull_requests". Each has its own key and its own counter, so this is set
+# in the same place as the key: BUILDBERRY_CLAUDE_USE=live next to BUILDBERRY_CLAUDE_KEY=...
+use = "building"
+
+# In US dollars. At the limit nothing is sent.
+limit_building_usd = 50
+limit_live_usd = 25
+limit_pull_requests_usd = 10
+
+# From 80% of the live limit, this model does every job.
+saving_model = "claude-haiku-5-5"
+
+# How often a call that failed is sent in all. Each time counts against the limit.
+tries = 3
+
+# Answer from saved replies, with no key, no network and no cost.
+offline = false
+
+# `most_tokens` covers the thinking as well as the reply.
+[jobs.notes]
+model = "claude-haiku-5-5"
+effort = "low"
+most_tokens = 4000
+seconds = 30
+
+[jobs.record]
+model = "claude-sonnet-5-5"
+effort = "low"
+most_tokens = 4000
+seconds = 60
+
+[jobs.answer]
+model = "claude-sonnet-5-5"
+effort = "low"
+most_tokens = 2000
+seconds = 30
+
+[jobs.judge]
+model = "claude-sonnet-5-5"
+effort = "medium"
+most_tokens = 6000
+seconds = 90
+
+# US dollars for a million tokens, from https://platform.claude.com/docs/en/about-claude/pricing.
+# A model that isn't here can't be used.
+[prices]
+checked = 2026-12-02
+
+[prices.models.claude-sonnet-5-5]
+input = 2.00
+cache_write = 2.50
+cache_read = 0.10
+output = 10.00
+
+[prices.models.claude-haiku-5-5]
+input = 0.10
+cache_write = 0.125
+cache_read = 0.01
+output = 0.50
+
+# Haiku costs more when the whole prompt is longer than this many tokens.
+[prices.models.claude-haiku-5-5.long]
+over_tokens = 100_000
+input = 0.50
+cache_write = 0.625
+cache_read = 0.05
+output = 2.50
