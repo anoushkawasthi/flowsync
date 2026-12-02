@@ -1,0 +1,94 @@
+"""The written files: the schemas, the TypeScript types and the names."""
+
+import json
+import re
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from buildberry.brand import brand
+from buildberry.commands import contracts as command
+from buildberry.places import CONTRACTS, REPO
+
+NEW_PARTS = ("agent", "contracts", "site", "vscode", "meet-helper", "cranberry", "demo-project", "scripts")
+CODE = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".css", ".sh", ""}
+
+
+def files_of_the_new_parts() -> list[Path]:
+    """What git has or would add, so nothing installed or built."""
+    listed = subprocess.run(
+        ["git", "ls-files", "--cached", "--others", "--exclude-standard", "-z", "--", *NEW_PARTS],
+        cwd=REPO,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return [path for name in listed.stdout.split("\0") if name and (path := REPO / name).is_file()]
+
+
+def text_of(path: Path) -> str:
+    return path.read_text(encoding="utf-8", errors="ignore")
+
+
+def is_a_test(path: Path) -> bool:
+    return "tests" in path.relative_to(REPO).parts or {".test", ".spec"} & set(path.suffixes) != set()
+
+
+def test_a_file_that_is_out_of_date_fails_the_check(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    folder = tmp_path / "contracts"
+    folder.mkdir()
+    monkeypatch.setattr(command, "CONTRACTS", folder)
+    monkeypatch.setattr(command, "written", lambda: {folder / "ts" / "index.ts": "new\n"})
+
+    with pytest.raises(SystemExit, match=r"contracts/ts/index\.ts"):
+        command.run(check=True)
+    assert not (folder / "ts").exists()
+
+    command.run()
+    command.run(check=True)
+    (folder / "ts" / "index.ts").write_text("old\n")
+    with pytest.raises(SystemExit):
+        command.run(check=True)
+
+
+def test_every_pattern_is_in_both_files() -> None:
+    types = (CONTRACTS / "ts" / "index.ts").read_text(encoding="utf-8")
+    written = set(re.findall(r"^export (?:type|interface) (\w+)", types, re.MULTILINE))
+    described = set()
+    for file in command.FILES:
+        described |= set(json.loads((CONTRACTS / f"{file}.schema.json").read_text())["$defs"])
+    assert written == described
+    assert {"SharedDecision", "Step", "ToPage", "FromPage", "SoundHello", "PullRequestCheck"} <= written
+
+
+def test_the_five_names() -> None:
+    names = brand()
+    assert names.product.label is None
+    parts = (names.agent, names.site, names.pr_check, names.extension)
+    assert len({names.product.name, *(part.name for part in parts)}) == 5
+    assert all(part.label for part in parts)
+
+
+def test_the_names_are_spelled_out_only_in_the_brand_file() -> None:
+    """Tests may say them, and so may text that isn't code: spoken words, prompts, word lists and manifests."""
+    names = "|".join(name["name"] for name in json.loads(text_of(CONTRACTS / "brand.json")).values())
+    spelled_out = [
+        f"{path.relative_to(REPO)}: {found[0]}"
+        for path in files_of_the_new_parts()
+        if path.suffix in CODE and not is_a_test(path)
+        if (found := re.findall(rf"\b(?:{names})\b", text_of(path)))
+    ]
+    assert not spelled_out, "Take the name from contracts/brand.json, and say what the thing is in comments."
+
+
+def test_the_old_name_is_nowhere_in_the_new_parts() -> None:
+    old = "flow" + "sync"
+    found = [
+        str(path.relative_to(REPO))
+        for path in files_of_the_new_parts()
+        if old in re.sub(rf"github\.com/[\w-]+/{old}", "", f"{path.name}\n{text_of(path)}", flags=re.I).lower()
+    ]
+    assert not found

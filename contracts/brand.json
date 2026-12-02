@@ -1,0 +1,7 @@
+{
+  "product": { "name": "BuildBerry", "label": null },
+  "agent": { "name": "Mulberry", "label": "meeting agent" },
+  "site": { "name": "Elderberry", "label": "decision site" },
+  "pr_check": { "name": "Cranberry", "label": "pull request check" },
+  "extension": { "name": "Blueberry", "label": "VS Code extension" }
+}

@@ -1,0 +1,170 @@
+[
+  {
+    "id": "line-1",
+    "speaker": "speaker-1",
+    "text": "Chalo, aaj order tracking final karte hain. Student ko kaise pata chalega ki khana ready hai?",
+    "start": 1200,
+    "end": 6900,
+    "settled": true
+  },
+  {
+    "id": "line-2",
+    "speaker": "speaker-2",
+    "text": "Do option hain. Page har paanch second mein pooche, ya WebSocket se turant update aaye.",
+    "start": 7600,
+    "end": 13100,
+    "settled": true
+  },
+  {
+    "id": "line-3",
+    "speaker": "speaker-1",
+    "text": "WebSocket fast hai, par server restart hote hi saare connections toot jaate hain.",
+    "start": 13800,
+    "end": 18300,
+    "settled": true
+  },
+  {
+    "id": "line-4",
+    "speaker": "speaker-2",
+    "text": "Haan, aur canteen mein ek time pe do sau se zyada log hote hi nahi. Polling kaafi hai.",
+    "start": 18900,
+    "end": 23900,
+    "settled": true
+  },
+  {
+    "id": "line-5",
+    "speaker": "speaker-1",
+    "text": "Okay, toh polling final, har paanch second. WebSocket nahi.",
+    "start": 24700,
+    "end": 29200,
+    "settled": true
+  },
+  {
+    "id": "line-6",
+    "speaker": "speaker-3",
+    "text": "ठीक है। जब तक दो सौ से कम लोग हैं, तब तक चलेगा।",
+    "start": 29900,
+    "end": 33800,
+    "settled": true
+  },
+  {
+    "id": "line-7",
+    "speaker": "speaker-2",
+    "text": "Kabhi dark mode bhi kar sakte hain.",
+    "start": 41200,
+    "end": 43900,
+    "settled": true
+  },
+  {
+    "id": "line-8",
+    "speaker": "speaker-1",
+    "text": "Achha idea hai, par abhi decide nahi kar rahe.",
+    "start": 44500,
+    "end": 48000,
+    "settled": true
+  },
+  {
+    "id": "line-9",
+    "speaker": "speaker-3",
+    "text": "Aur khana ready hone ka message kaun likhega?",
+    "start": 48900,
+    "end": 52100,
+    "settled": true
+  },
+  {
+    "id": "line-10",
+    "speaker": "speaker-2",
+    "text": "Main likh dunga, Friday tak.",
+    "start": 52700,
+    "end": 55300,
+    "settled": true
+  },
+  {
+    "id": "line-11",
+    "speaker": "speaker-3",
+    "text": "Hey Mulberry, API ke liye humne kya decide kiya tha?",
+    "start": 63400,
+    "end": 67200,
+    "settled": true
+  },
+  {
+    "id": "line-12",
+    "speaker": "speaker-3",
+    "text": "Mulberry, ruko, yaad aa gaya.",
+    "start": 73300,
+    "end": 75000,
+    "settled": true
+  },
+  {
+    "id": "line-13",
+    "speaker": "speaker-2",
+    "text": "Waise order history ke liye GraphQL laga dein? Ek hi call mein sab aa jayega.",
+    "start": 76100,
+    "end": 81200,
+    "settled": true
+  },
+  {
+    "id": "line-14",
+    "speaker": "speaker-1",
+    "text": "Haan, kar dete hain.",
+    "start": 81900,
+    "end": 83600,
+    "settled": true
+  },
+  {
+    "id": "line-15",
+    "speaker": "speaker-2",
+    "text": "Aur woh message wala kaam main Thursday tak hi kar dunga.",
+    "start": 84400,
+    "end": 87900,
+    "settled": true
+  },
+  {
+    "id": "line-16",
+    "speaker": "speaker-1",
+    "text": "Yes, Mulberry?",
+    "start": 96800,
+    "end": 98100,
+    "settled": true
+  },
+  {
+    "id": "line-17",
+    "speaker": "speaker-2",
+    "text": "Arre haan, sahi baat hai. REST hi rakhte hain.",
+    "start": 105200,
+    "end": 109000,
+    "settled": true
+  },
+  {
+    "id": "line-18",
+    "speaker": "speaker-3",
+    "text": "Dish ki photos se server ka disk bhar raha hai. Object storage mein daal dete hain.",
+    "start": 110000,
+    "end": 115600,
+    "settled": true
+  },
+  {
+    "id": "line-19",
+    "speaker": "speaker-1",
+    "text": "Haan, final. Aaj se photos object storage mein, disk pe nahi.",
+    "start": 116300,
+    "end": 120400,
+    "settled": true
+  },
+  {
+    "id": "line-20",
+    "speaker": "speaker-3",
+    "text": "Canteen ke andar ek screen bhi lagani hai kya?",
+    "start": 131000,
+    "end": 134900,
+    "settled": true
+  },
+  {
+    "id": "line-21",
+    "speaker": "speaker-2",
+    "text": "Uske baare mein baad mein sochte hain.",
+    "start": 135500,
+    "end": 138000,
+    "settled": true
+  }
+]

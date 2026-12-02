@@ -1,0 +1,311 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Made from agent/src/buildberry/contracts/sound.py by `uv run buildberry contracts`.",
+  "$defs": {
+    "AnswerId": {
+      "description": "Names one answer of the agent: `answer-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^answer-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "PageId": {
+      "description": "Names one open page, for as long as it stays open: `page-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^page-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "Play": {
+      "additionalProperties": false,
+      "description": "A new stretch of sound starts. Its pieces follow.",
+      "properties": {
+        "type": {
+          "const": "play",
+          "default": "play",
+          "type": "string"
+        },
+        "play": {
+          "$ref": "#/$defs/PlayId"
+        },
+        "answer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/AnswerId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The answer it's part of, or null for anything else, such as a short `one second`."
+        }
+      },
+      "required": [
+        "type",
+        "play",
+        "answer"
+      ],
+      "title": "Play",
+      "type": "object"
+    },
+    "PlayId": {
+      "description": "Names one stretch of sound the agent plays: `play-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^play-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "PlaySent": {
+      "additionalProperties": false,
+      "description": "The last piece of this play has been sent.",
+      "properties": {
+        "type": {
+          "const": "play_sent",
+          "default": "play_sent",
+          "type": "string"
+        },
+        "play": {
+          "$ref": "#/$defs/PlayId"
+        },
+        "pieces": {
+          "description": "How many there were.",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "play",
+        "pieces"
+      ],
+      "title": "PlaySent",
+      "type": "object"
+    },
+    "Played": {
+      "additionalProperties": false,
+      "description": "How much of a play was really heard. This is the only source of what the agent has said.",
+      "properties": {
+        "type": {
+          "const": "played",
+          "default": "played",
+          "type": "string"
+        },
+        "play": {
+          "$ref": "#/$defs/PlayId"
+        },
+        "heard_ms": {
+          "description": "Milliseconds of it that came out of the speaker.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "state": {
+          "description": "`finished`: all of it was heard. `stopped`: the answer to `stop_playing`. No more comes out, and this is the last word on this play.",
+          "enum": [
+            "playing",
+            "finished",
+            "stopped"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "type",
+        "play",
+        "heard_ms",
+        "state"
+      ],
+      "title": "Played",
+      "type": "object"
+    },
+    "SoundAck": {
+      "additionalProperties": false,
+      "description": "Which microphone pieces have arrived. Sent after `sound_hello`, and a few times a second from then on.",
+      "properties": {
+        "type": {
+          "const": "sound_ack",
+          "default": "sound_ack",
+          "type": "string"
+        },
+        "next": {
+          "description": "The next piece it's waiting for. The sender can drop all before it.",
+          "minimum": 0,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "type",
+        "next"
+      ],
+      "title": "SoundAck",
+      "type": "object"
+    },
+    "SoundClosed": {
+      "additionalProperties": false,
+      "description": "The program takes no more sound on this connection. Don't connect again without a person asking.",
+      "properties": {
+        "type": {
+          "const": "sound_closed",
+          "default": "sound_closed",
+          "type": "string"
+        },
+        "because": {
+          "description": "`in_use`: another page has the microphone, and `take_over` would take it. `taken_over`: another page took it. `not_valid`: a message or piece didn't follow this pattern.",
+          "enum": [
+            "in_use",
+            "taken_over",
+            "meeting_ended",
+            "not_valid"
+          ],
+          "type": "string"
+        },
+        "message": {
+          "$ref": "#/$defs/Text",
+          "description": "The same in plain words, to show to a person."
+        }
+      },
+      "required": [
+        "type",
+        "because",
+        "message"
+      ],
+      "title": "SoundClosed",
+      "type": "object"
+    },
+    "SoundEnd": {
+      "additionalProperties": false,
+      "description": "The microphone is closed on purpose. A connection that drops without this will be back.",
+      "properties": {
+        "type": {
+          "const": "sound_end",
+          "default": "sound_end",
+          "type": "string"
+        }
+      },
+      "required": [
+        "type"
+      ],
+      "title": "SoundEnd",
+      "type": "object"
+    },
+    "SoundFromProgram": {
+      "discriminator": {
+        "mapping": {
+          "play": "#/$defs/Play",
+          "play_sent": "#/$defs/PlaySent",
+          "sound_ack": "#/$defs/SoundAck",
+          "sound_closed": "#/$defs/SoundClosed",
+          "stop_playing": "#/$defs/StopPlaying"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SoundAck"
+        },
+        {
+          "$ref": "#/$defs/Play"
+        },
+        {
+          "$ref": "#/$defs/PlaySent"
+        },
+        {
+          "$ref": "#/$defs/StopPlaying"
+        },
+        {
+          "$ref": "#/$defs/SoundClosed"
+        }
+      ]
+    },
+    "SoundHello": {
+      "additionalProperties": false,
+      "description": "The first message on every sound connection. The answer is `sound_ack` or `sound_closed`.",
+      "properties": {
+        "type": {
+          "const": "sound_hello",
+          "default": "sound_hello",
+          "type": "string"
+        },
+        "stream": {
+          "description": "Made up when the microphone opens, such as a random UUID, and the same after a lost connection. The piece numbers belong to it.",
+          "maxLength": 64,
+          "minLength": 1,
+          "type": "string"
+        },
+        "source": {
+          "enum": [
+            "page",
+            "meet"
+          ],
+          "type": "string"
+        },
+        "page": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page's ID from its `hello`, or null for Meet. After a lost connection it may be new."
+        },
+        "take_over": {
+          "default": false,
+          "description": "Take the microphone from whichever page has it. Only after a person asked for that.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "type",
+        "stream",
+        "source",
+        "page",
+        "take_over"
+      ],
+      "title": "SoundHello",
+      "type": "object"
+    },
+    "SoundToProgram": {
+      "discriminator": {
+        "mapping": {
+          "played": "#/$defs/Played",
+          "sound_end": "#/$defs/SoundEnd",
+          "sound_hello": "#/$defs/SoundHello"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/SoundHello"
+        },
+        {
+          "$ref": "#/$defs/Played"
+        },
+        {
+          "$ref": "#/$defs/SoundEnd"
+        }
+      ]
+    },
+    "StopPlaying": {
+      "additionalProperties": false,
+      "description": "Be silent at once and throw away what hasn't been played. The answer is `played` with `stopped`.",
+      "properties": {
+        "type": {
+          "const": "stop_playing",
+          "default": "stop_playing",
+          "type": "string"
+        },
+        "play": {
+          "$ref": "#/$defs/PlayId"
+        }
+      },
+      "required": [
+        "type",
+        "play"
+      ],
+      "title": "StopPlaying",
+      "type": "object"
+    },
+    "Text": {
+      "minLength": 1,
+      "type": "string"
+    }
+  }
+}

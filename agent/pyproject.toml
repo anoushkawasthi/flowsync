@@ -1,0 +1,78 @@
+[project]
+name = "buildberry"
+version = "0.1.0"
+description = "Turns a team's meeting into decisions on a live board, and checks pull requests against them."
+requires-python = ">=3.12"
+
+# The small set: everything the pull request check needs, and nothing for sound or the live board.
+# Install only this with `uv sync --frozen --no-default-groups`.
+dependencies = [
+    "anthropic>=1.0,<2",               # Pipecat's Claude support needs a version below 2
+    "httpx2>=2.17",                     # GitHub's API, and web addresses in tests
+    "pydantic>=2.14",
+    "python-dotenv>=1.2",
+    "typer>=0.29",
+]
+
+[project.scripts]
+buildberry = "buildberry.cli:main"
+
+[dependency-groups]
+# What a meeting needs on top: sound, speech, the live board and the scores.
+meeting = [
+    "av>=19.0",                     # reads and writes any common sound file
+    "fastapi>=0.165",
+    "indic-transliteration>=2.3",   # the same word in Hindi script and in English letters
+    "numpy>=2.5",
+    "openpyxl>=3.1",                # the labelling spreadsheets
+    "pipecat-ai[anthropic,sarvam]>=1.17,<1.18",
+    "psutil>=7.2",
+    "rapidfuzz>=3.14",
+    "soxr>=1.2",
+    "uvicorn>=0.55",
+    "websockets>=13.1",
+]
+dev = [
+    "jsonschema>=4.26",
+    "mypy>=2.4",
+    "pytest>=9.2",
+    "pytest-asyncio>=1.5",
+    "ruff>=0.17",
+    "types-jsonschema",
+    "types-openpyxl",
+    "types-psutil",
+]
+
+[tool.uv]
+default-groups = ["meeting", "dev"]
+
+[build-system]
+requires = ["uv_build>=0.12,<0.14"]
+build-backend = "uv_build"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "ASYNC", "SIM", "RUF"]
+ignore = [
+    "RUF001", "RUF002", "RUF003", # Hindi script next to English is normal here
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+packages = ["buildberry"]
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = ["indic_transliteration.*", "soxr.*"]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "--strict-markers --import-mode=importlib"

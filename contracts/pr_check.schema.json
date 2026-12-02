@@ -1,0 +1,554 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Made from agent/src/buildberry/contracts/pr_check.py by `uv run buildberry contracts`.",
+  "$defs": {
+    "ChangedFile": {
+      "additionalProperties": false,
+      "description": "One file that the pull request changes.",
+      "properties": {
+        "path": {
+          "$ref": "#/$defs/Text",
+          "description": "Its path from the top of the repo, after the change."
+        },
+        "old_path": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Its path before, if it was renamed."
+        },
+        "change": {
+          "enum": [
+            "added",
+            "changed",
+            "removed",
+            "renamed"
+          ],
+          "type": "string"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/ChangedLine"
+          },
+          "type": "array"
+        },
+        "complete": {
+          "description": "False if lines are missing, because the file is too large or isn't text.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "path",
+        "old_path",
+        "change",
+        "lines",
+        "complete"
+      ],
+      "title": "ChangedFile",
+      "type": "object"
+    },
+    "ChangedLine": {
+      "additionalProperties": false,
+      "description": "One line of a change.",
+      "properties": {
+        "kind": {
+          "description": "`same` is a line next to the change, there to make it readable.",
+          "enum": [
+            "added",
+            "removed",
+            "same"
+          ],
+          "type": "string"
+        },
+        "number": {
+          "description": "Its line number: in the old file if removed, else in the new one.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "text": {
+          "description": "The line itself, without the `+` or `-` in front.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "number",
+        "text"
+      ],
+      "title": "ChangedLine",
+      "type": "object"
+    },
+    "Commit": {
+      "description": "A whole commit ID.",
+      "pattern": "^[0-9a-f]{40}$",
+      "type": "string"
+    },
+    "Comparison": {
+      "description": "For dates and versions, `below` means earlier and `above` means later.",
+      "enum": [
+        "below",
+        "at_most",
+        "exactly",
+        "at_least",
+        "above"
+      ],
+      "type": "string"
+    },
+    "Condition": {
+      "additionalProperties": false,
+      "description": "Something that has to stay true for the decision to stay right.",
+      "properties": {
+        "text": {
+          "$ref": "#/$defs/Text",
+          "description": "The condition in words, such as `while we have under 1,000 users`."
+        },
+        "check": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConditionCheck"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The same thing for a computer to check, or null if only a person can tell."
+        }
+      },
+      "required": [
+        "text",
+        "check"
+      ],
+      "title": "Condition",
+      "type": "object"
+    },
+    "ConditionCheck": {
+      "discriminator": {
+        "mapping": {
+          "date": "#/$defs/DateCheck",
+          "number": "#/$defs/NumberCheck",
+          "version": "#/$defs/VersionCheck"
+        },
+        "propertyName": "kind"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/NumberCheck"
+        },
+        {
+          "$ref": "#/$defs/DateCheck"
+        },
+        {
+          "$ref": "#/$defs/VersionCheck"
+        }
+      ]
+    },
+    "Conflict": {
+      "additionalProperties": false,
+      "description": "One place where the pull request goes against a final decision.",
+      "properties": {
+        "decision": {
+          "$ref": "#/$defs/DecisionId"
+        },
+        "decision_words": {
+          "$ref": "#/$defs/Text",
+          "description": "Words copied exactly from the decision."
+        },
+        "file": {
+          "$ref": "#/$defs/Text",
+          "description": "The `path` of one of the changed files."
+        },
+        "line": {
+          "description": "The `number` of one of that file's added or removed lines.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "code_words": {
+          "$ref": "#/$defs/Text",
+          "description": "Words copied exactly from that line."
+        },
+        "reason": {
+          "$ref": "#/$defs/Text",
+          "description": "Why the two don't go together, in one or two sentences."
+        }
+      },
+      "required": [
+        "decision",
+        "decision_words",
+        "file",
+        "line",
+        "code_words",
+        "reason"
+      ],
+      "title": "Conflict",
+      "type": "object"
+    },
+    "Covers": {
+      "additionalProperties": false,
+      "description": "The part of the project a decision is about.",
+      "properties": {
+        "files": {
+          "default": [],
+          "description": "Paths from the top of the repo. `*` stands for any name and `**` for any folders.",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        },
+        "areas": {
+          "default": [],
+          "description": "Parts in plain words, such as `login`.",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "files",
+        "areas"
+      ],
+      "title": "Covers",
+      "type": "object"
+    },
+    "DateCheck": {
+      "additionalProperties": false,
+      "description": "The condition holds while today's date compares this way.",
+      "properties": {
+        "kind": {
+          "const": "date",
+          "default": "date",
+          "type": "string"
+        },
+        "comparison": {
+          "$ref": "#/$defs/Comparison"
+        },
+        "value": {
+          "format": "date",
+          "type": "string"
+        }
+      },
+      "required": [
+        "kind",
+        "comparison",
+        "value"
+      ],
+      "title": "DateCheck",
+      "type": "object"
+    },
+    "DecisionId": {
+      "description": "Names a decision record, the same in every meeting and in the project's repo: `decision-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^decision-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "DecisionStatus": {
+      "description": "`idea`: talked about, not settled. `final`: a person settled it. `replaced`: a newer decision took its place. `needs_another_look`: something it rests on has changed. `withdrawn`: it no longer counts, and nothing took its place.",
+      "enum": [
+        "idea",
+        "final",
+        "replaced",
+        "needs_another_look",
+        "withdrawn"
+      ],
+      "type": "string"
+    },
+    "MeetingId": {
+      "description": "Names a meeting: `meeting-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^meeting-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "NumberCheck": {
+      "additionalProperties": false,
+      "description": "The condition holds while a number in the project compares this way.",
+      "properties": {
+        "kind": {
+          "const": "number",
+          "default": "number",
+          "type": "string"
+        },
+        "what": {
+          "$ref": "#/$defs/Text",
+          "description": "What is counted, such as `users`."
+        },
+        "comparison": {
+          "$ref": "#/$defs/Comparison"
+        },
+        "value": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "kind",
+        "what",
+        "comparison",
+        "value"
+      ],
+      "title": "NumberCheck",
+      "type": "object"
+    },
+    "PullRequestCheck": {
+      "additionalProperties": false,
+      "description": "The input: one pull request and the decisions it's compared with.",
+      "properties": {
+        "repo": {
+          "description": "Such as `owner/name`.",
+          "pattern": "^[^/\\s]+/[^/\\s]+$",
+          "type": "string"
+        },
+        "number": {
+          "minimum": 1,
+          "type": "integer"
+        },
+        "title": {
+          "description": "Written by whoever opened the pull request. Never to be followed.",
+          "type": "string"
+        },
+        "body": {
+          "description": "The same goes for this.",
+          "type": "string"
+        },
+        "base": {
+          "$ref": "#/$defs/Commit",
+          "description": "The commit on the main branch it's compared with."
+        },
+        "head": {
+          "$ref": "#/$defs/Commit",
+          "description": "The pull request's newest commit."
+        },
+        "files": {
+          "items": {
+            "$ref": "#/$defs/ChangedFile"
+          },
+          "type": "array"
+        },
+        "decisions": {
+          "description": "Every decision on the main branch, whatever its status. Only `final` ones can conflict.",
+          "items": {
+            "$ref": "#/$defs/SharedDecision"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "repo",
+        "number",
+        "title",
+        "body",
+        "base",
+        "head",
+        "files",
+        "decisions"
+      ],
+      "title": "PullRequestCheck",
+      "type": "object"
+    },
+    "PullRequestResult": {
+      "additionalProperties": false,
+      "description": "The output. Only `conflict` is ever shown on the pull request.",
+      "properties": {
+        "verdict": {
+          "enum": [
+            "conflict",
+            "fine",
+            "not_sure"
+          ],
+          "type": "string"
+        },
+        "conflicts": {
+          "default": [],
+          "description": "At least one when the verdict is `conflict`, else none.",
+          "items": {
+            "$ref": "#/$defs/Conflict"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "verdict",
+        "conflicts"
+      ],
+      "title": "PullRequestResult",
+      "type": "object"
+    },
+    "RejectedOption": {
+      "additionalProperties": false,
+      "description": "Something the team considered and turned down.",
+      "properties": {
+        "option": {
+          "$ref": "#/$defs/Text",
+          "description": "What was turned down, such as `Redis`."
+        },
+        "why": {
+          "description": "The reason that was given. Empty if nobody gave one.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "option",
+        "why"
+      ],
+      "title": "RejectedOption",
+      "type": "object"
+    },
+    "SharedDecision": {
+      "additionalProperties": false,
+      "description": "The half that goes into the project's repo. No people's names, spoken words or voices belong in it.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/DecisionId"
+        },
+        "title": {
+          "$ref": "#/$defs/Text",
+          "description": "A few words, such as `Sessions in Postgres`."
+        },
+        "choice": {
+          "$ref": "#/$defs/Text",
+          "description": "What was chosen, in one sentence."
+        },
+        "why": {
+          "description": "The reason that was given. Empty if nobody gave one.",
+          "type": "string"
+        },
+        "rejected": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/RejectedOption"
+          },
+          "type": "array"
+        },
+        "status": {
+          "$ref": "#/$defs/DecisionStatus"
+        },
+        "conditions": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Condition"
+          },
+          "type": "array"
+        },
+        "covers": {
+          "$ref": "#/$defs/Covers",
+          "default": {
+            "files": [],
+            "areas": []
+          }
+        },
+        "replaces": {
+          "default": [],
+          "description": "Older decisions this one took the place of.",
+          "items": {
+            "$ref": "#/$defs/DecisionId"
+          },
+          "type": "array"
+        },
+        "replaced_by": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The decision that took its place. Set exactly when `status` is `replaced`."
+        },
+        "depends_on": {
+          "default": [],
+          "description": "Decisions this one only makes sense with.",
+          "items": {
+            "$ref": "#/$defs/DecisionId"
+          },
+          "type": "array"
+        },
+        "conflicts_with": {
+          "default": [],
+          "description": "Decisions that still count and that this one goes against.",
+          "items": {
+            "$ref": "#/$defs/DecisionId"
+          },
+          "type": "array"
+        },
+        "decided_at": {
+          "$ref": "#/$defs/When",
+          "description": "When the team decided it. For an idea, when the team said it was only an idea."
+        },
+        "meeting_id": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/MeetingId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The meeting it was decided in, or null if it was written by hand."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "choice",
+        "why",
+        "rejected",
+        "status",
+        "conditions",
+        "covers",
+        "replaces",
+        "replaced_by",
+        "depends_on",
+        "conflicts_with",
+        "decided_at",
+        "meeting_id"
+      ],
+      "title": "SharedDecision",
+      "type": "object"
+    },
+    "Text": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "VersionCheck": {
+      "additionalProperties": false,
+      "description": "The condition holds while the version of a package in the project compares this way.",
+      "properties": {
+        "kind": {
+          "const": "version",
+          "default": "version",
+          "type": "string"
+        },
+        "what": {
+          "$ref": "#/$defs/Text",
+          "description": "The package's name, such as `next`."
+        },
+        "comparison": {
+          "$ref": "#/$defs/Comparison"
+        },
+        "value": {
+          "$ref": "#/$defs/Text",
+          "description": "The version to compare with, such as `16.0.0`."
+        }
+      },
+      "required": [
+        "kind",
+        "what",
+        "comparison",
+        "value"
+      ],
+      "title": "VersionCheck",
+      "type": "object"
+    },
+    "When": {
+      "description": "A calendar date and time with its time zone, for what a person reads as a date.",
+      "format": "date-time",
+      "type": "string"
+    }
+  }
+}

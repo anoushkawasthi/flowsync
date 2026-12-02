@@ -1,0 +1,61 @@
+[
+  {
+    "at": 412000,
+    "type": "gap",
+    "gap": {
+      "start": 318000,
+      "end": 351000
+    }
+  },
+  {
+    "at": 733000,
+    "type": "hand_down",
+    "hand": "hand-2",
+    "because": "ignored"
+  },
+  {
+    "at": 640000,
+    "type": "refused",
+    "request": "ask-31",
+    "because": "changed_since",
+    "message": "That card has changed since then. Undo the newer change first."
+  },
+  {
+    "at": 402000,
+    "type": "health",
+    "sound": {
+      "state": "reconnecting",
+      "level": 0.0,
+      "behind": 14200,
+      "microphone": "page-laptop"
+    },
+    "services": [
+      {
+        "name": "hearing",
+        "label": "Hearing",
+        "state": "ok",
+        "note": ""
+      },
+      {
+        "name": "voice",
+        "label": "Voice",
+        "state": "down",
+        "note": "The voice service doesn't answer. Answers are shown on the board."
+      }
+    ],
+    "money": [
+      {
+        "use": "live",
+        "limit_usd": 25.0,
+        "spent_usd": 20.4,
+        "left_usd": 4.6,
+        "state": "nearly_used"
+      }
+    ],
+    "server": {
+      "load": 1.8,
+      "free_memory_mb": 2100,
+      "too_busy": true
+    }
+  }
+]

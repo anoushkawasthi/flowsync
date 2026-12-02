@@ -1,0 +1,98 @@
+[
+  {
+    "from": "receiver",
+    "message": {
+      "type": "sound_hello",
+      "stream": "8f2c1d5e",
+      "source": "page",
+      "page": "page-laptop",
+      "take_over": false
+    }
+  },
+  {
+    "from": "program",
+    "message": {
+      "type": "sound_ack",
+      "next": 0
+    }
+  },
+  {
+    "from": "program",
+    "message": {
+      "type": "sound_ack",
+      "next": 3450
+    }
+  },
+  {
+    "from": "program",
+    "message": {
+      "type": "play",
+      "play": "play-1",
+      "answer": "answer-1"
+    }
+  },
+  {
+    "from": "program",
+    "message": {
+      "type": "play_sent",
+      "play": "play-1",
+      "pieces": 274
+    }
+  },
+  {
+    "from": "receiver",
+    "message": {
+      "type": "played",
+      "play": "play-1",
+      "heard_ms": 2500,
+      "state": "playing"
+    }
+  },
+  {
+    "from": "program",
+    "message": {
+      "type": "stop_playing",
+      "play": "play-1"
+    }
+  },
+  {
+    "from": "receiver",
+    "message": {
+      "type": "played",
+      "play": "play-1",
+      "heard_ms": 4100,
+      "state": "stopped"
+    }
+  },
+  {
+    "from": "receiver",
+    "message": {
+      "type": "sound_hello",
+      "stream": "8f2c1d5e",
+      "source": "page",
+      "page": "page-laptop-2",
+      "take_over": false
+    }
+  },
+  {
+    "from": "program",
+    "message": {
+      "type": "sound_ack",
+      "next": 3980
+    }
+  },
+  {
+    "from": "receiver",
+    "message": {
+      "type": "sound_end"
+    }
+  },
+  {
+    "from": "program",
+    "message": {
+      "type": "sound_closed",
+      "because": "meeting_ended",
+      "message": "The meeting is over."
+    }
+  }
+]

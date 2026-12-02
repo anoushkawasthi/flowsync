@@ -1,0 +1,295 @@
+{
+  "last_step": 27,
+  "cards": [
+    {
+      "id": "card-food-ready",
+      "kind": "question",
+      "text": "How does a student find out that the food is ready?",
+      "status": "done",
+      "parent": null,
+      "owner": null,
+      "due": null,
+      "place": {
+        "x": 80.0,
+        "y": 60.0
+      },
+      "record": null,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 9000,
+      "lines": [
+        "line-1",
+        "line-5"
+      ],
+      "locked": false,
+      "withdrawn": null
+    },
+    {
+      "id": "card-polling",
+      "kind": "decision",
+      "text": "The page asks every five seconds",
+      "status": "final",
+      "parent": "card-food-ready",
+      "owner": null,
+      "due": null,
+      "place": null,
+      "record": "decision-poll-for-orders",
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 16000,
+      "lines": [
+        "line-2",
+        "line-5"
+      ],
+      "locked": true,
+      "withdrawn": null
+    },
+    {
+      "id": "card-websocket",
+      "kind": "option",
+      "text": "WebSocket, so that news arrives at once",
+      "status": null,
+      "parent": "card-food-ready",
+      "owner": null,
+      "due": null,
+      "place": null,
+      "record": null,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 16000,
+      "lines": [
+        "line-2"
+      ],
+      "locked": false,
+      "withdrawn": null
+    },
+    {
+      "id": "card-restart",
+      "kind": "reason",
+      "text": "A server restart drops every connection",
+      "status": null,
+      "parent": null,
+      "owner": null,
+      "due": null,
+      "place": null,
+      "record": null,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 22000,
+      "lines": [
+        "line-3"
+      ],
+      "locked": false,
+      "withdrawn": null
+    },
+    {
+      "id": "card-two-hundred",
+      "kind": "reason",
+      "text": "Never more than 200 people at once",
+      "status": null,
+      "parent": null,
+      "owner": null,
+      "due": null,
+      "place": null,
+      "record": null,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 27000,
+      "lines": [
+        "line-4"
+      ],
+      "locked": false,
+      "withdrawn": null
+    },
+    {
+      "id": "card-dark-mode",
+      "kind": "idea",
+      "text": "Dark mode",
+      "status": null,
+      "parent": null,
+      "owner": null,
+      "due": null,
+      "place": null,
+      "record": null,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 50000,
+      "lines": [
+        "line-7",
+        "line-8"
+      ],
+      "locked": true,
+      "withdrawn": null
+    },
+    {
+      "id": "card-ready-message",
+      "kind": "job",
+      "text": "Write the food is ready message, in Hindi and English",
+      "status": "open",
+      "parent": null,
+      "owner": "Kabir",
+      "due": "2026-12-03",
+      "place": null,
+      "record": null,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 57800,
+      "lines": [
+        "line-9",
+        "line-10",
+        "line-15"
+      ],
+      "locked": true,
+      "withdrawn": null
+    },
+    {
+      "id": "card-graphql",
+      "kind": "idea",
+      "text": "GraphQL for the order history",
+      "status": null,
+      "parent": null,
+      "owner": null,
+      "due": null,
+      "place": null,
+      "record": null,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 87000,
+      "lines": [
+        "line-13",
+        "line-14",
+        "line-17"
+      ],
+      "locked": false,
+      "withdrawn": "The team kept REST"
+    },
+    {
+      "id": "card-object-storage",
+      "kind": "decision",
+      "text": "Dish photos in object storage",
+      "status": "final",
+      "parent": null,
+      "owner": "Meera",
+      "due": null,
+      "place": null,
+      "record": "decision-photos-in-object-storage",
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 118500,
+      "lines": [
+        "line-18",
+        "line-19"
+      ],
+      "locked": true,
+      "withdrawn": null
+    },
+    {
+      "id": "card-photos-on-disk",
+      "kind": "decision",
+      "text": "Dish photos on the server's disk",
+      "status": "replaced",
+      "parent": null,
+      "owner": null,
+      "due": null,
+      "place": null,
+      "record": "decision-photos-on-disk",
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 118500,
+      "lines": [
+        "line-18",
+        "line-19"
+      ],
+      "locked": true,
+      "withdrawn": null
+    },
+    {
+      "id": "card-canteen-screen",
+      "kind": "question",
+      "text": "Should there be a screen inside the canteen?",
+      "status": "open",
+      "parent": null,
+      "owner": null,
+      "due": null,
+      "place": null,
+      "record": null,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "added_at": 140000,
+      "lines": [
+        "line-20",
+        "line-21"
+      ],
+      "locked": false,
+      "withdrawn": null
+    }
+  ],
+  "links": [
+    {
+      "id": "link-restart-websocket",
+      "kind": "rejects",
+      "source": "card-restart",
+      "target": "card-websocket",
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "link-two-hundred-polling",
+      "kind": "supports",
+      "source": "card-two-hundred",
+      "target": "card-polling",
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "link-polling-food-ready",
+      "kind": "answers",
+      "source": "card-polling",
+      "target": "card-food-ready",
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "withdrawn": null
+    },
+    {
+      "id": "link-object-storage-disk",
+      "kind": "replaces",
+      "source": "card-object-storage",
+      "target": "card-photos-on-disk",
+      "author": {
+        "kind": "person",
+        "name": "Asha"
+      },
+      "withdrawn": null
+    }
+  ]
+}

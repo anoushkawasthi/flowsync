@@ -1,3 +1,18 @@
 docs/
 
 mcp-server/node_modules/
+
+# Installed, built and cached
+.venv/
+node_modules/
+__pycache__/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+/site/.next/
+/site/out/
+/vscode/dist/
+
+# Keys and private files. Voices, the text of calls and Claude traces live in ~/buildberry-data/.
+/agent/.env
+/buildberry-data/
