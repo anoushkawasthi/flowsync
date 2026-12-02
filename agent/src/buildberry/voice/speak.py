@@ -169,7 +169,9 @@ class Voice:
                 zero = time.monotonic() - message.at / 1000
                 self._zero = zero if self._zero is None else min(self._zero, zero)
             case Heard(line=line) if line.settled and line.text and self._zero is not None:
-                self._asked_at = self._zero + line.end / 1000, False
+                ended = self._zero + line.end / 1000
+                if self._asked_at is None or ended > self._asked_at[0]:  # an old line can come again
+                    self._asked_at = ended, False
             case Ask(text=str()):
                 self._asked_at = time.monotonic(), True
             case Mute():
@@ -190,10 +192,13 @@ class Voice:
         try:
             while True:
                 one = await self._to_speak.get()
-                await self._speak(one)
+                try:
+                    await self._speak(one)
+                except Exception:
+                    log.exception("speaking an answer went wrong")
                 self._answers.pop(one.id, None)
                 self._over.append(one.id)
-                if one.given is None:
+                if one.given is None:  # how it ended is said when all of it is there
                     self._cut[one.id] = one
                 if self._to_speak.empty() and (self._thinks_meanwhile or not self._thinking):
                     self._bus.publish(AgentChanged(at=None, state="thinking" if self._thinking else "listening"))
@@ -299,7 +304,7 @@ class Voice:
     async def _speak(self, one: _Spoken) -> None:
         if one.stopped:
             one.voice = "cut_off"
-            await self._until_written(one)
+            self._tell(one)
             return
         play = one.play = self._line.play(one.id)
         one.voice = "speaking"
@@ -330,12 +335,6 @@ class Voice:
             one.voice = "cut_off" if one.said or one.stopped else "off"
         else:
             one.voice = "finished"
-        await self._until_written(one)
-
-    async def _until_written(self, one: _Spoken) -> None:
-        """Say how it ended. If it was stopped while it was being written, that's said when the rest is there."""
-        if one.given is None and not one.stopped:
-            await self._more(one, NEXT_WORDS_SECONDS)
         self._tell(one)
 
     async def _make(self, one: _Spoken, play: Play, stretch: Stretch) -> None:
