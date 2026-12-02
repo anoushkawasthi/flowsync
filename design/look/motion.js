@@ -1,5 +1,5 @@
 // How things move. Every function works on the elements already on the page, so it doesn't
-// matter what drew them. Only transform, opacity and short line strokes are animated.
+// matter what drew them. Only transform, opacity, short line strokes and one text colour are animated.
 // The rules behind the numbers are in ux.md, under "Motion".
 
 const Motion = (() => {

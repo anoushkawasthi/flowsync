@@ -99,8 +99,8 @@ One thing becomes another, so nobody has to work out what changed. It slows down
 
 | Name | Curve | Length | For |
 |---|---|---|---|
-| **carry** | `cubic-bezier(.32, .72, 0, 1)` | 520 ms (360 to 560) | A thing going to its new place |
-| **arrive** | `cubic-bezier(.2, .8, .2, 1)` | 280 ms, 12 px up, 25 to 45 ms apart | Something new |
+| **carry** | `cubic-bezier(.32, .72, 0, 1)` | 520 ms (320 to 560) | A thing going to its new place |
+| **arrive** | `cubic-bezier(.2, .8, .2, 1)` | 280 ms, 12 px up, 20 to 45 ms apart | Something new |
 | **leave** | `cubic-bezier(.4, 0, 1, 1)` | 140 ms, fade only | Something gone |
 | **press** | `cubic-bezier(.2, .8, .2, 1)` | 120 ms, to 97% | A button under the finger |
 
@@ -109,14 +109,14 @@ One thing becomes another, so nobody has to work out what changed. It slows down
 | **Heard** | Words that were said leave the line of talk and become the title. The other words rise between them. The question follows at 420 ms, so the title is read first |
 | **Final** | The block of colour shrinks into the *Final* tag while the title lands in its numbered place. The question is gone because it was answered |
 | **Hand up** | The agent's bars become a hand. The old decision lights up in the record, then its colour and words come across to the front, so you see where it came from |
-| **Speaking** | Its words are all there at 45% and fill in as it says them. The agent's bars move with its voice |
+| **Speaking** | Its words are all there at 45% and fill in as it says them. The agent's bars move quickly until it's done |
 | **Voice clip** | The bar moves with the sound, and each word fills in when it's said |
 | **Map** | Decisions come in by meeting, oldest first. Then the lines: depends on, replaced by, conflict. Under 1.1 s in all. Selecting another moves the one highlight |
 | **Opening a decision** | Its title travels word by word from the record, or the map, to the top of its page. The side column stays and changes its contents |
 | **Starting** | The consent block becomes the agent's mark |
 
 **Rules**
-- Only `transform`, `opacity` and the map's short line strokes are animated. No layout, blur or shadows.
+- Only `transform`, `opacity`, the map's short line strokes and the colour of the decision you pick there are animated. No layout, blur or shadows.
 - Text can be read at once, and a button works while it's still arriving. A new move makes the old one jump to its end.
 - Items in the record never change places.
 - Only the agent's mark repeats. Its three bars rise and fall slowly while it listens and quickly while it speaks, and turn into three dots that lift in turn while it thinks. Muted, paused, reconnecting and over are still.

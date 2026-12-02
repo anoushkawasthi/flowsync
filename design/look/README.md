@@ -30,7 +30,7 @@ The people, meetings and decisions are made up. Voice clips show how playback lo
 | **BuildBerry Board** | The site, with the live board and every decision |
 | **BuildBerry Review** | The pull request check |
 | **BuildBerry for VS Code** | The VS Code extension |
-| **The agent** | It joins the meeting. Its name is `AGENT`, the first line of `data.js`, and every page takes it from there |
+| **The agent** | It joins the meeting. Its name is `AGENT`, at the top of `data.js`, and every page takes it from there |
 
 ## Files
 
