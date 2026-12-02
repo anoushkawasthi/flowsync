@@ -73,7 +73,8 @@ class _Conversation(Conversation):
 
     async def send_idle(self, socket: ClientConnection, seconds: int) -> None:
         if seconds == 1:  # it settles what it heard only after silence, so it gets some
-            await self.send(socket, self.backlog.silence(2 * SILENCE))
+            for _ in range(2 * SILENCE // 100):  # it refuses messages of more than half a second
+                await self.send(socket, self.backlog.silence(100))
         elif seconds % _PINGS_EVERY == 0:
             await _tell(socket, "ping")
 

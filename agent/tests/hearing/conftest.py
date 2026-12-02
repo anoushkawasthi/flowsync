@@ -154,7 +154,11 @@ class SarvamStandIn(StandIn):
         async for message in socket:
             said = json.loads(message)
             if said["event"] == "audio_input":
-                got += self.listen(base64.b64decode(said["audio"]))
+                samples = base64.b64decode(said["audio"])
+                if len(samples) > 16_000:
+                    await _tell(socket, "error", code="chunk_too_large", message="Too much.", is_fatal=False)
+                    continue
+                got += self.listen(samples)
                 if self.cut_now(got[-1]):
                     socket.transport.abort()
                     return
