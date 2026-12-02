@@ -114,6 +114,13 @@ def engine_of(connection: HTTPConnection) -> Engine:
     return engine
 
 
+async def bus_of(connection: HTTPConnection) -> Bus:
+    """The running program's bus, for a file in `routes/` whose messages aren't the engine's."""
+    bus = connection.app.state.bus
+    assert isinstance(bus, Bus)
+    return bus
+
+
 async def _run_part(part: discover.Part, bus: Bus) -> None:
     """One part that fails doesn't take the others with it."""
     try:
@@ -134,6 +141,7 @@ def make_app(
     @asynccontextmanager
     async def running(app: FastAPI) -> AsyncIterator[None]:
         store, bus = Store(data), Bus()
+        app.state.bus = bus
         app.state.engine = engine = Engine(bus, store, settings, features)
         tasks = [asyncio.create_task(_run_part(part, bus), name=part.name) for part in parts]
         await asyncio.sleep(0)  # so every part is listening before the engine says anything

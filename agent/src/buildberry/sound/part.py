@@ -1,4 +1,8 @@
-"""Plays the recording a meeting was started with, and ends the meeting when the recording does."""
+"""The sound of every meeting: from the microphone in the room, or from the recording a meeting was started with.
+
+A meeting at the table goes on until somebody ends it, whatever happens to the microphone. A recorded one ends with its
+recording.
+"""
 
 import asyncio
 import logging
@@ -9,16 +13,22 @@ from pathlib import Path
 from ..bus import Bus
 from ..contracts.events import EndMeeting, Feature, Meeting, StartMeeting
 from ..contracts.inside import MeetingEnded, MeetingStarted
+from ..hearing.base import Hearing
 from ..hearing.dialogue import lines_of, sound_of, version_of
 from ..hearing.script import ScriptedHearing
 from ..places import data_folder
+from .ready import tell_money
 from .recording import NotSound, Recording
 from .saver import Saver
+from .socket import LiveSound, line_of
 from .source import listen
 
 log = logging.getLogger(__name__)
 
-FEATURES: tuple[Feature, ...] = ("recordings",)
+FEATURES: tuple[Feature, ...] = ("table", "recordings")
+
+TRY_AGAIN_SECONDS = 1.0
+"""After something went wrong while listening. The sound waits for it."""
 
 
 def recordings() -> dict[str, Path]:
@@ -34,10 +44,22 @@ def recordings() -> dict[str, Path]:
     return found | {path.name: path for path in private if path.is_file() and not path.name.startswith(".")}
 
 
-async def run(bus: Bus, find: Callable[[], Mapping[str, Path]] = recordings, speed: float = 1) -> None:
+def hearing_for(meeting: Meeting) -> Hearing:
+    """What turns a live meeting's sound into text. This one knows no words, so the sound is only saved."""
+    return ScriptedHearing(())
+
+
+async def run(
+    bus: Bus,
+    find: Callable[[], Mapping[str, Path]] = recordings,
+    speed: float = 1,
+    hearing: Callable[[Meeting], Hearing] = hearing_for,
+) -> None:
+    line = line_of(bus)
     asked: StartMeeting | None = None
-    playing: asyncio.Task[None] | None = None
-    with bus.subscribe(StartMeeting, MeetingStarted, MeetingEnded) as messages:
+    listening: asyncio.Task[None] | None = None
+    running = [asyncio.create_task(line.run()), asyncio.create_task(tell_money(bus))]
+    with bus.subscribe(StartMeeting, EndMeeting, MeetingStarted, MeetingEnded) as messages:
         try:
             async for message in messages:
                 match message:
@@ -45,13 +67,35 @@ async def run(bus: Bus, find: Callable[[], Mapping[str, Path]] = recordings, spe
                         asked = message
                     case MeetingStarted(meeting=meeting) if meeting.mode == "recording":
                         path = find().get(asked.recording or "") if asked else None
-                        playing = asyncio.create_task(_play(bus, meeting, path, speed))
+                        listening = asyncio.create_task(_play(bus, meeting, path, speed))
                         asked = None
-                    case MeetingEnded() if playing:
-                        playing.cancel()
+                    case MeetingStarted(meeting=meeting) if meeting.mode == "table":
+                        saver = Saver(meeting.id)
+                        live = line.begin(saver.reached)
+                        listening = asyncio.create_task(_listen(bus, meeting, live, saver, hearing))
+                    case EndMeeting():
+                        line.finish()
+                    case MeetingEnded():
+                        line.meeting_ended()
+                        if listening:
+                            listening.cancel()
         finally:
-            if playing:
-                playing.cancel()
+            for task in (*running, *([listening] if listening else [])):
+                task.cancel()
+
+
+async def _listen(
+    bus: Bus, meeting: Meeting, live: LiveSound, saver: Saver, hearing: Callable[[Meeting], Hearing]
+) -> None:
+    """Take in the microphone's sound until the meeting is over. A mistake on the way doesn't end it."""
+    with saver:
+        while True:
+            try:
+                await listen(live, hearing(meeting), saver, bus)
+                return
+            except Exception:
+                log.exception("listening to %s went wrong, so it starts again", meeting.id)
+                await asyncio.sleep(TRY_AGAIN_SECONDS)
 
 
 async def _play(bus: Bus, meeting: Meeting, path: Path | None, speed: float) -> None:
