@@ -60,6 +60,15 @@ class State:
                 setattr(same, name, value.copy())
         return same
 
+    def without_talk(self) -> "State":
+        """The same meeting without its lines, and without what the agent was asked and answered."""
+        same = self.copy()
+        same.lines, same.answers = {}, {}
+        # These can still be answered, and then mustn't name a line that's gone.
+        same.suggestions = {name: one.model_copy(update={"lines": ()}) for name, one in self.suggestions.items()}
+        same.questions = {name: one.model_copy(update={"lines": ()}) for name, one in self.questions.items()}
+        return same
+
     @property
     def on(self) -> bool:
         return self.meeting is not None and self.meeting.length is None
