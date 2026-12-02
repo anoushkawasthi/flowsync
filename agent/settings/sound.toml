@@ -1,0 +1,8 @@
+# The ready check, which `buildberry ready` prints and pages read at /api/ready.
+
+# What isn't needed here, by the names that the check prints in brackets, with spaces between them: "sarvam-key address".
+# It's shown as off and doesn't make the check fail.
+switched_off = ""
+
+# An hour of a meeting's sound takes about 115 MB. Below this much free space the check fails.
+low_disk_mb = 2000

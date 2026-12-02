@@ -264,18 +264,12 @@ class Engine:
         return dict(self._records)
 
     def health(self) -> Health:
-        load = os.getloadavg()[0] / (os.cpu_count() or 1)
-        free = psutil.virtual_memory().available // 1_000_000
         return Health(
             at=self._state.now,
             sound=self._sound,
             services=tuple(self._services.values()),
             money=tuple(self._money.values()),
-            server=ServerHealth(
-                load=round(load, 2),
-                free_memory_mb=free,
-                too_busy=load > self._settings.busy_load or free < self._settings.busy_memory_mb,
-            ),
+            server=server_health(self._settings),
         )
 
     def ask(self, request: FromPageEvent, page: Page | None = None) -> None:
@@ -730,6 +724,13 @@ class Engine:
         except ValidationError:
             return  # it can't be answered, because it has no name
         page.tell(refused)
+
+
+def server_health(settings: HubSettings) -> ServerHealth:
+    load = os.getloadavg()[0] / (os.cpu_count() or 1)
+    free = psutil.virtual_memory().available // 1_000_000
+    too_busy = load > settings.busy_load or free < settings.busy_memory_mb
+    return ServerHealth(load=round(load, 2), free_memory_mb=free, too_busy=too_busy)
 
 
 def _person(name: str | None) -> Author:
