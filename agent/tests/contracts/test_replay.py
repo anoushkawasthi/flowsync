@@ -227,6 +227,44 @@ def test_the_agent_can_show_an_earlier_decision(table: Table) -> None:
         )
 
 
+@pytest.fixture
+def with_old(table: Table) -> Table:
+    """The agent has put up the card of an earlier, final decision."""
+    table.do(AddCard(card="card-old", kind="decision", text="Old", record="decision-old"))
+    return table
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"text": "Something else"},
+        {"kind": "idea"},
+        {"text": "Something else", "status": "needs_another_look"},
+        # With another record, or none, the next step could change the text.
+        {"record": None},
+    ],
+)
+def test_the_agent_cannot_rewrite_a_final_decision(with_old: Table, changes: dict[str, Any]) -> None:
+    with_old.refuses("not_allowed", change("card-old", **changes))
+    with_old.do(change("card-old", **changes), PERSON)
+
+
+def test_the_agent_cannot_rewrite_a_final_decision_by_undoing(table: Table) -> None:
+    table.do(AddCard(card="card-old", kind="idea", text="Old"))
+    table.do(change("card-old", text="Old, in other words"))
+    table.do(change("card-old", record="decision-old"))
+    table.replay.apply(Step(number=7, at=700, author=AGENT, action=change("card-old", kind="decision")))
+    table.refuses("not_allowed", Undo(step=5))
+    table.refuses("not_allowed", Undo(step=6))
+
+
+def test_the_agent_can_question_a_final_decision_and_take_its_own_card_away(with_old: Table) -> None:
+    with_old.do(change("card-old", status="needs_another_look"))
+    with_old.refuses("not_allowed", change("card-old", text="Something else"))
+    with_old.do(Withdraw(target="card-old", why="It's about something else"))
+    assert with_old.card("card-old").withdrawn
+
+
 # Locked cards
 
 

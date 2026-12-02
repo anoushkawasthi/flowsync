@@ -6,7 +6,7 @@ TypeScript files.
 
 from pydantic import Field
 
-from .base import LineId, Pattern
+from .base import LineId, Ms, Pattern
 from .decision import DecisionRecord
 from .events import Meeting
 from .steps import Author, StepAction
@@ -22,6 +22,16 @@ class MeetingEnded(Pattern):
     """The meeting is over and its last line has been heard."""
 
     meeting: Meeting
+
+
+class SoundReached(Pattern):
+    """The meeting's sound has arrived up to here, so this is the time now, even while nobody talks.
+
+    The source of the sound publishes it, at most once for each second of sound. It may jump forward, such as when kept
+    sound catches up after a lost connection, and it never goes back.
+    """
+
+    at: Ms
 
 
 class StepsProposed(Pattern):
