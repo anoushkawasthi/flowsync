@@ -1,6 +1,6 @@
 # How BuildBerry works on screen
 
-This page covers people, journeys and layout. Colour and type are in the three directions beside it.
+People, journeys, layout and motion. The pages beside this file show it: open `index.html`.
 
 ## Who uses it, and when
 
@@ -21,7 +21,7 @@ The host is busy and the audience is far away. So the board shows one large thin
 
 **3. Call on a raised hand.** The talk goes against a decision → in the next pause the hand goes up, with one short sound at the table → the board puts what was just said and the earlier decision together → *Call on Mulberry* (or "Yes, Mulberry?") → it says one sentence, with *Stop* on screen → *Hear it* plays the old clip. *Not now* puts the hand down. After 60 seconds it goes down by itself.
 
-**4. Find a decision and hear it.** *Decisions* → type a word, or look through the list by area → open it → the choice and the reason are at the top → press play.
+**4. Find a decision and hear it.** *Decisions* opens on its map: a column for each meeting, with what replaced, depends on and conflicts with what → press a decision, and its choice, reason and play button appear beside the map → or type a word, or switch to the list → *Open the decision* for the whole story. On a phone it opens as the list.
 
 **5. From a pull request to its decision.** Cranberry's comment says what conflicts and links to the decision → the page opens on the choice and the reason, with no front page or sign-in between → play the clip, or go to the meeting it came from.
 
@@ -30,9 +30,9 @@ The host is busy and the audience is far away. So the board shows one large thin
 | | Start and meetings | Live board | Decisions | One decision |
 |---|---|---|---|---|
 | **One job** | Get a meeting going | Show what was just settled | Find one | Explain one, and prove it |
-| **Eye lands 1st** | The start button and the place | The newest item, or the question or hand on it | The search box | The choice, as a sentence |
-| **2nd** | Anything the ready check found | What Mulberry is doing | Names of decisions, grouped by area | Why |
-| **3rd** | Past meetings, newest first | The record of this meeting so far | What replaced or conflicts with what | The voice clip and its exact words |
+| **Eye lands 1st** | The start button and the place | The newest item, or the question or hand on it | What replaced what, and what conflicts | The choice, as a sentence |
+| **2nd** | Anything the ready check found | What Mulberry is doing | The selected decision: choice, reason, play | Why |
+| **3rd** | Past meetings, newest first | The record of this meeting so far | Search, and the list | The voice clip and its exact words |
 | **Left out** | Charts, totals, welcome text | The full transcript, menus, avatars, money | Filters beyond status, card previews | Scores, tags, comments |
 | **Empty** | No meetings: the setup, plus *Play the sample meeting* | "Listening. Decisions will appear here." Places are numbered and blank | "Nothing is final yet", and a link to start a meeting | Never empty. A missing owner reads "No owner yet" and can be set there |
 | **Waiting** | Ready check lines say "Checking…" and settle one by one | Mulberry says *Thinking*. Nothing else spins | The old list stays until the new one is ready | The text is there at once, and the clip loads after it |
@@ -40,16 +40,16 @@ The host is busy and the audience is far away. So the board shows one large thin
 
 **The board's own states.** Mulberry's state has one fixed spot and is always a word: *Listening, Thinking, Speaking, Hand up, Muted, Paused, Reconnecting, Catching up, Meeting over*.
 
-- **Reconnecting:** the record stays readable. A line says "Sound is kept for 60 seconds". Final and Ask switch off until it's back.
-- **A longer gap** is written into the record at its minute: "2 minutes not heard".
+- **Reconnecting:** the record stays readable. A line says "Sound is kept for 60 seconds". The question goes quiet, and its answers and Ask switch off until Mulberry has caught up.
+- **A longer gap** is named when the meeting ends: "2 minutes not heard, from 14:31".
 - **A service is down:** one plain line by the state, such as "Can't speak right now. Answers are written here."
-- **Meeting over:** the large area sums up what's final, what's still an idea, and what's open. Unanswered questions come first.
+- **Meeting over:** the large area counts what's final, what's still an idea and what's open. An unanswered question stays under it, in the strong block.
 
 ## Getting around
 
 Two links at the top of every page: **Meetings** (the first page) and **Decisions**. An item on the board opens its decision. A decision links to its meeting at the right minute. The board hides both links while a meeting runs, so the projector shows only the meeting, and *End meeting* brings them back.
 
-Controls on the live board: **Ask** (hold to talk, or type), **Mute** (Mulberry keeps listening, but won't speak), **Pause** (it stops listening), **End meeting**. *Stop* replaces Ask while it speaks. Pressing an item opens edit, owner, link and withdraw in its own place. *Undo* appears beside whatever just changed.
+Controls on the live board: **Ask** (hold to talk, or type), **Mute** (Mulberry keeps listening, but won't speak), **Pause** (it stops listening), **End meeting**. *Stop* sits under its words while it speaks, and Ask steps aside. Pressing an item opens edit, owner, link and withdraw in its own place. *Undo* appears beside whatever just changed.
 
 ## The board's layout
 
@@ -65,14 +65,13 @@ A. Timeline                B. Columns by topic         C. Map with a focus area
 +------------------------+ +-----+-----+-----+-----+   +------------------------+
 
 D. Now, and places [picked]
-+-----------------------------------------------+
-| NOW: one thing, very large        Mulberry:   |   Rewritten where it stands
-| and the question or hand about it  Listening  |
-+-----------------------------------------------+
-| 1 Sessions in Postgres   Final  |  7  ·       |   Every item takes the next
-| 2 Move to Vite           Idea   |  8  ·       |   free place and keeps it
-| 3 REST                   Final  |  9  ·       |
-+-----------------------------------------------+
++-------------------------------+---------------+
+| Mulberry: Listening           | 1 Sessions  F |   Left: one thing, rewritten
+|                               | 2 Vite   idea |   where it stands
+| NOW: one thing, very large    | 3 REST      F |
+|                               | 4 ·           |   Right: every item takes the
+| [ the question about it ]     | 5 ·           |   next free place and keeps it
++-------------------------------+---------------+
 ```
 
 | | Cards stay put | Read from the back | After 45 minutes |
@@ -84,10 +83,53 @@ D. Now, and places [picked]
 
 **D is the pick.** It separates the two needs the other layouts mix up. The audience needs the newest thing large, and the team needs the older things where they left them. It also needs no *Tidy up* button, because nothing gets untidy.
 
-**What Now shows,** one at a time, first match wins: a raised hand, Mulberry's answer while it speaks, a waiting question, the newest item. Below it is the last line of talk, exactly as heard.
+**What Now shows,** one at a time, first match wins: a raised hand, Mulberry's answer while it speaks, a waiting question, the newest item. Below it is the last line of talk, as heard, with Hindi in English letters.
 
 **When the hand goes up,** the earlier decision lights up in the place it has had all along, so people find it where they remember it.
 
-**Each direction arranges the places its own way:** as rows on a sign, as a facing page, or by the minute things were said. The rules above hold in all three.
-
 **On a phone,** Now comes first, the record is one column below it, and Ask stays at the thumb.
+
+## Colour
+
+The page is quiet. One block of strong colour appears when something needs an answer, and leaves when it's answered. **Mulberry colour** is Mulberry asking, and the tag on what's settled. **Yellow** is what waits on a person: the main answer, a raised hand, a conflict. Nothing else is coloured in.
+
+## Motion
+
+One thing becomes another, so nobody has to work out what changed. It slows down into place and never bounces. `motion.js` holds all of it, and works on any markup with the same class names.
+
+| Name | Curve | Length | For |
+|---|---|---|---|
+| **carry** | `cubic-bezier(.32, .72, 0, 1)` | 520 ms (360 to 560) | A thing going to its new place |
+| **arrive** | `cubic-bezier(.2, .8, .2, 1)` | 280 ms, 12 px up, 25 to 45 ms apart | Something new |
+| **leave** | `cubic-bezier(.4, 0, 1, 1)` | 140 ms, fade only | Something gone |
+| **press** | `cubic-bezier(.2, .8, .2, 1)` | 120 ms, to 97% | A button under the finger |
+
+| Moment | What moves, and why |
+|---|---|
+| **Heard** | Words that were said leave the line of talk and become the title. The other words rise between them. The question follows at 420 ms, so the title is read first |
+| **Final** | The block of colour shrinks into the *Final* tag while the title lands in its numbered place. The question is gone because it was answered |
+| **Hand up** | The hand replaces the berry. The old decision lights up in the record, then its colour and words come across to the front, so you see where it came from |
+| **Speaking** | Its words are all there at 45% and fill in as it says them. Two rings leave the hand |
+| **Voice clip** | The bar moves with the sound, and each word fills in when it's said |
+| **Map** | Decisions come in by meeting, oldest first. Then the lines: depends on, replaced by, conflict. Under 1.1 s in all. Selecting another moves the one highlight |
+| **Opening a decision** | Its title travels from the record, or the map, to the top of its page. The side column stays and changes its contents |
+| **Starting** | The consent block becomes Mulberry |
+
+**Rules**
+- Only `transform`, `opacity` and the map's short line strokes are animated. No layout, blur or shadows.
+- Text can be read at once, and a button works while it's still arriving. A new move makes the old one jump to its end.
+- Items in the record never change places.
+- Only Mulberry's own state repeats: a slow ring every 4 s while listening, faster while thinking or speaking. Muted, paused and reconnecting are still.
+- If two things happen together, the one that needs an answer moves, and the other is just there.
+- With *reduce motion* on, everything is a 150 ms fade, and the rings and screen changes stop.
+
+## The front page, for whoever builds it
+
+It tells one story as you scroll, with one board pinned in the middle that changes while short lines of text pass beside it. Scrolling drives it both ways, and stopping halfway always shows a readable picture. Nothing takes over the scroll, and on a phone or with *reduce motion* the scenes are stacked as still pictures.
+
+1. **Talk.** A line of real talk comes up word by word, with nothing else on the screen.
+2. **A decision.** Those words become the title (*Heard*), and the question arrives.
+3. **Settled.** *Final* is pressed, and the block becomes the tag in the record. More items fill their places.
+4. **Raised hand.** Weeks of meetings go by in the record. New talk goes against number 1, the hand goes up, and the old decision comes forward with its voice.
+5. **Pull request.** The same decision moves beside a code change, where Cranberry's warning quotes it and links to it.
+6. **Start a meeting.** The board shrinks back into the start button.
