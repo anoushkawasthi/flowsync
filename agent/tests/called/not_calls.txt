@@ -129,3 +129,28 @@ Kaunsa model use kar rahe hain hum?
 Cost kitni aayegi ek mahine ki?
 Free tier pe chal jayega abhi.
 Aur kuch hai kya discuss karne ko?
+
+# More talk about it
+{agent} Scotia se hai woh professor.
+{agent} naam hi theek hai kya?
+Kaunsa naam better hai, {agent} ya Lily?
+Uska naam {agent} hai.
+{agent} final name nahi hai.
+{agent} app crash ho gaya kya?
+{agent} mujhe pasand nahi aaya.
+{agent} theek se sun rahi hai?
+{agent} live hai kya abhi?
+{agent} jab bolti hai tab mic band karna.
+Aaj {agent} bahut slow hai.
+{agent} abhi chup hai.
+{agent} samajh gayi.
+{agent} galat bol rahi hai yaar.
+Pehle {agent} test karte hain, phir board.
+Dekho {agent} kya bolti hai.
+Mujhe lagta hai {agent} kaam kar rahi hai.
+{agent} demo kaun dega?
+{agent} jaisa tool koi aur nahi hai.
+Amazon {agent} model sasta hai kya?
+Supernova.
+{agent} activated.
+Hey, woh {agent} wala slide kahan hai?
