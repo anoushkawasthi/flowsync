@@ -1,0 +1,46 @@
+# Each line speaks to the agent. {agent} is its name.
+Hey {agent}, humne sessions ke liye kya decide kiya?
+{agent}, yeh note kar lo, CI pipeline Meera dekhegi.
+Hey {agent}, Redis kyun reject kiya tha?
+Postgres kyun, {agent}?
+{agent}, API ke liye humne kya final kiya tha?
+hey {agent} redis kyun reject kiya tha
+{agent} redis kyun reject kiya tha
+{agent} batao rate limit kitna rakha tha
+Redis kyun reject kiya tha {agent}?
+Rate limit kitna tha, {agent}?
+Theek hai. {agent}, yeh final hai.
+Haan, REST hi rakhte hain. {agent}, REST ko final kar do.
+{agent}, that's final.
+{agent}, yeh sirf ek idea hai.
+{agent}, only an idea for now.
+{agent}, iska owner Rohan hai.
+{agent}, undo that.
+{agent}, woh wapas kar do.
+{agent}, last wala undo kar do please.
+Ok {agent}, what did we decide about caching?
+Okay {agent}, note this down, backups every night.
+Arre {agent}, GraphQL kyun nahi liya tha humne?
+Acha {agent}, deployment ka kya scene hai?
+Haan {agent}, ek cheez batao, Vercel final hua tha kya?
+{agent}, who owns the API docs?
+What did we say about Vite, {agent}?
+{agent}, can you remind us why we dropped Firebase?
+{agent} can you note that Tara will test the login
+{agent}, kya humne payments pe kuch decide kiya hai?
+{agent}, note kar lo ki launch Friday ko hai.
+Yeh note kar lo, {agent}.
+Isko final kar do, {agent}.
+So {agent}, summarise the login decision.
+{agent}, login wala decision samjhao.
+Ek minute, {agent}, humne JWT kyun hataya tha?
+Suno {agent}, docs ka owner kaun hai?
+{agent}, yaad rakhna, Meera Monday ko demo degi.
+{agent} please undo the last change
+{agent}! Redis wali baat kya thi?
+{agent}: conditions kya thi Postgres ke liye?
+Waise {agent}, approval kitne chahiye PR pe?
+{agent}, pichli meeting mein database ka kya hua tha?
+Hi {agent}, thousand users ke baad kya karna tha?
+Aur {agent}, owner Kabir ko bana do.
+{agent}, is REST final or just an idea?
