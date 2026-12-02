@@ -20,7 +20,7 @@ from buildberry.contracts.steps import (
     Withdraw,
 )
 
-AGENT = Author(kind="mulberry")
+AGENT = Author(kind="agent")
 PERSON = Author(kind="person", name="Asha")
 
 

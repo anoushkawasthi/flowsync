@@ -15,7 +15,7 @@
       },
       "record": null,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 9000,
@@ -37,7 +37,7 @@
       "place": null,
       "record": "decision-poll-for-orders",
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 16000,
@@ -59,7 +59,7 @@
       "place": null,
       "record": null,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 16000,
@@ -80,7 +80,7 @@
       "place": null,
       "record": null,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 22000,
@@ -101,7 +101,7 @@
       "place": null,
       "record": null,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 27000,
@@ -122,7 +122,7 @@
       "place": null,
       "record": null,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 50000,
@@ -144,7 +144,7 @@
       "place": null,
       "record": null,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 57800,
@@ -167,7 +167,7 @@
       "place": null,
       "record": null,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 87000,
@@ -190,7 +190,7 @@
       "place": null,
       "record": "decision-photos-in-object-storage",
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 118500,
@@ -212,7 +212,7 @@
       "place": null,
       "record": "decision-photos-on-disk",
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 118500,
@@ -234,7 +234,7 @@
       "place": null,
       "record": null,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "added_at": 140000,
@@ -253,7 +253,7 @@
       "source": "card-restart",
       "target": "card-websocket",
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "withdrawn": null
@@ -264,7 +264,7 @@
       "source": "card-two-hundred",
       "target": "card-polling",
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "withdrawn": null
@@ -275,7 +275,7 @@
       "source": "card-polling",
       "target": "card-food-ready",
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "withdrawn": null

@@ -133,7 +133,7 @@ def test_a_page_that_follows_the_events_ends_up_with_the_last_snapshot() -> None
     """Also shows how little a page has to do: put things where their ID is."""
     start, end = (event for event in EVENTS if isinstance(event, Snapshot))
     cards, links, lines, answers, suggestions, questions, gaps = {}, {}, {}, {}, {}, {}, []
-    hand, speakers, state = start.hand, start.speakers, start.mulberry
+    hand, speakers, state = start.hand, start.speakers, start.agent
     for event in EVENTS:
         match event:
             case StepMade():
@@ -167,7 +167,7 @@ def test_a_page_that_follows_the_events_ends_up_with_the_last_snapshot() -> None
     assert tuple(answers.values()) == end.answers
     assert tuple(kept for kept in suggestions.values() if kept.state == "open") == end.suggestions
     assert tuple(questions.values()) == end.final_questions
-    assert (hand, speakers, tuple(gaps), state) == (end.hand, end.speakers, end.gaps, end.mulberry)
+    assert (hand, speakers, tuple(gaps), state) == (end.hand, end.speakers, end.gaps, end.agent)
 
 
 def test_every_time_is_a_moment_of_the_meeting() -> None:

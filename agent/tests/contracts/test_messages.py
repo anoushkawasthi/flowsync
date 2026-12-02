@@ -33,7 +33,7 @@ def test_changes_that_change_nothing_or_empty_what_must_be_there(wrong: dict[str
 
 def test_the_agent_has_no_persons_name() -> None:
     with pytest.raises(ValidationError):
-        Author(kind="mulberry", name="Asha")
+        Author(kind="agent", name="Asha")
 
 
 START = {"type": "start_meeting", "request": "1", "title": "T", "mode": "table", "everyone_agreed": True}
@@ -54,7 +54,7 @@ def test_a_live_meeting_needs_everyone_to_agree() -> None:
         {"type": "end_meeting"},
         {"type": "step_request", "request": "1", "actions": []},
         # A page can't say who it is by itself: the program writes the author.
-        {"type": "undo", "request": "1", "step": 1, "author": {"kind": "mulberry", "name": None}},
+        {"type": "undo", "request": "1", "step": 1, "author": {"kind": "agent", "name": None}},
         {"type": "name_speaker", "request": "1", "name": "Asha"},
         {"type": "name_speaker", "request": "1", "name": "Asha", "speaker": "speaker-1", "line": "line-1"},
         {"type": "health", "request": "1"},

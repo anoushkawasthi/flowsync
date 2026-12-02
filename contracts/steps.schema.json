@@ -98,7 +98,7 @@
       "properties": {
         "kind": {
           "enum": [
-            "mulberry",
+            "agent",
             "person"
           ],
           "type": "string"

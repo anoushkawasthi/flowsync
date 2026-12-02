@@ -11,7 +11,7 @@ from buildberry.brand import brand
 from buildberry.commands import contracts as command
 from buildberry.places import CONTRACTS, REPO
 
-NEW_PARTS = ("agent", "contracts", "site", "vscode", "meet-helper", "cranberry", "demo-project", "scripts")
+NEW_PARTS = ("agent", "contracts", "site", "vscode", "meet-helper", "pr-check", "demo-project", "scripts")
 CODE = {".py", ".ts", ".tsx", ".js", ".jsx", ".mjs", ".cjs", ".css", ".sh", ""}
 
 
@@ -82,6 +82,18 @@ def test_the_names_are_spelled_out_only_in_the_brand_file() -> None:
         if (found := re.findall(rf"\b(?:{names})\b", text_of(path)))
     ]
     assert not spelled_out, "Take the name from contracts/brand.json, and say what the thing is in comments."
+
+
+def test_renaming_the_agent_is_one_line() -> None:
+    """Its name may change, so outside the brand file only the made-up talk in the samples may say it."""
+    name = brand().agent.name
+    said_by = [CONTRACTS / "brand.json", *(CONTRACTS / "samples").rglob("*")]
+    spelled_out = [
+        str(path.relative_to(REPO))
+        for path in files_of_the_new_parts()
+        if path not in said_by and re.search(rf"(?<![A-Za-z]){name}(?![a-z])", f"{path.name}\n{text_of(path)}")
+    ]
+    assert not spelled_out, "Take the agent's name from contracts/brand.json, in prompts and word lists too."
 
 
 def test_the_old_name_is_nowhere_in_the_new_parts() -> None:

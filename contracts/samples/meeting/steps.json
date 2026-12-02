@@ -3,7 +3,7 @@
     "number": 1,
     "at": 9000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -25,7 +25,7 @@
     "number": 2,
     "at": 16000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -47,7 +47,7 @@
     "number": 3,
     "at": 16000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -69,7 +69,7 @@
     "number": 4,
     "at": 22000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -91,7 +91,7 @@
     "number": 5,
     "at": 22000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -109,7 +109,7 @@
     "number": 6,
     "at": 27000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -131,7 +131,7 @@
     "number": 7,
     "at": 27000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -168,7 +168,7 @@
     "number": 9,
     "at": 40000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -186,7 +186,7 @@
     "number": 10,
     "at": 40000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -204,7 +204,7 @@
     "number": 11,
     "at": 41000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [],
@@ -220,7 +220,7 @@
     "number": 12,
     "at": 50000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -243,7 +243,7 @@
     "number": 13,
     "at": 57800,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -282,7 +282,7 @@
     "number": 15,
     "at": 87000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -323,7 +323,7 @@
     "number": 17,
     "at": 111500,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -366,7 +366,7 @@
     "number": 20,
     "at": 118500,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -388,7 +388,7 @@
     "number": 21,
     "at": 118500,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
@@ -465,7 +465,7 @@
     "number": 25,
     "at": 128500,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [],
@@ -500,7 +500,7 @@
     "number": 27,
     "at": 140000,
     "author": {
-      "kind": "mulberry",
+      "kind": "agent",
       "name": null
     },
     "lines": [
