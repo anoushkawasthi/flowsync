@@ -1,0 +1,13 @@
+# How the talk is turned into cards. `src/buildberry/notes/follow.py` says what each name means.
+
+# Seconds of the meeting between two batches of cards.
+batch_seconds = 5.0
+
+# Earlier lines that go along with the new ones, so that "that one" can be understood.
+lines_before = 24
+
+# The most new lines in one batch, such as after a lost connection.
+most_new_lines = 40
+
+# Lines around each line of a decision that its record is written from.
+lines_around = 4
