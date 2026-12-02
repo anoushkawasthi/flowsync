@@ -6,9 +6,12 @@ batch_seconds = 5.0
 # Earlier lines that go along with the new ones, so that "that one" can be understood.
 lines_before = 8
 
-# How long the team gets to notice by itself: this many turns of other talk, or this many seconds.
+# The second look comes after this many turns of talk, or after this many seconds.
 turns = 2
 wait_seconds = 7.0
+
+# How long the team gets to notice by itself. The hand never goes up sooner after it was said.
+notice_seconds = 10.0
 
 # How often it looks whether something still stands, when the team is in the middle of talking about it.
 looks = 3

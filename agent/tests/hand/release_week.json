@@ -1,0 +1,77 @@
+{
+  "title": "Before the release",
+  "people": ["Ira", "Farhan"],
+  "words": ["GraphQL", "REST", "Redis", "Postgres", "Argon2", "UTC", "IST"],
+  "began_at": "2026-12-03T11:00:00+05:30",
+  "records": [
+    {
+      "after": null,
+      "id": "decision-sessions-in-postgres",
+      "title": "Sessions in Postgres",
+      "choice": "Login sessions are kept in a Postgres table.",
+      "why": "It's one server less to run and look after.",
+      "rejected": [{ "option": "Redis", "why": "Another server to run and pay for." }],
+      "conditions": [{ "text": "While we have fewer than 1,000 users." }]
+    },
+    {
+      "after": null,
+      "id": "decision-rest-api",
+      "title": "REST for the API",
+      "choice": "The API is REST.",
+      "why": "We have few endpoints, and everyone on the team knows REST.",
+      "rejected": [{ "option": "GraphQL", "why": "Too much to learn for so few endpoints." }]
+    },
+    {
+      "after": null,
+      "id": "decision-argon2-passwords",
+      "title": "Argon2id for passwords",
+      "choice": "Passwords are hashed with Argon2id.",
+      "why": "It's the current advice, and it has no length limit.",
+      "rejected": [{ "option": "bcrypt", "why": "It ignores everything after 72 bytes." }]
+    },
+    {
+      "after": null,
+      "id": "decision-emails-in-background",
+      "title": "Emails from a background job",
+      "choice": "Emails are sent by a background job, never while a request waits.",
+      "why": "The mail service sometimes takes eight seconds.",
+      "rejected": [{ "option": "Sending inside the request", "why": "People saw the page hang." }]
+    },
+    {
+      "after": null,
+      "id": "decision-times-in-utc",
+      "title": "Times in UTC",
+      "choice": "Every time is stored in UTC and shown in the reader's own time zone.",
+      "why": "Reports were off by five and a half hours.",
+      "rejected": [{ "option": "Storing Indian time", "why": "It breaks for anyone outside India." }]
+    }
+  ],
+  "lines": [
+    ["line-1", "speaker-1", "Release ke pehle jo bacha hai woh dekh lete hain. Sabse pehle sessions."],
+    ["line-2", "speaker-2", "Haan, kal humne barah hazaar users cross kar liye. Woh hazaar users wali condition toh gayi."],
+    ["line-3", "speaker-1", "Sahi baat hai, toh Postgres wala decision ab badalte hain. Sessions Redis pe le jaate hain."],
+    ["line-4", "speaker-2", "Done, main is hafte kar dunga. Next, mobile app ke log pooch rahe the, GraphQL de dein kya unko?"],
+    ["line-5", "speaker-1", "Nahi yaar, REST hi theek hai unke liye bhi."],
+    ["line-6", "speaker-2", "Haan mujhe bhi yahi laga. Password wale page pe review aaya tha kal, ek typo tha."],
+    ["line-7", "speaker-1", "Haha, itna time lag raha hai, password plain text mein hi rakh dete hain phir."],
+    ["line-8", "speaker-2", "Haha, haan bilkul. Typo maine theek kar diya hai."],
+    ["line-9", "speaker-1", "Welcome email late aa raha hai logon ko. Usko signup request ke andar hi bhej dete hain, turant milega."],
+    ["line-10", "speaker-2", "Theek hai, chhota sa change hai."],
+    ["line-11", "speaker-1", "Aur signup button ka colour green kar dena, blue dikhta nahi hai."],
+    ["line-12", "speaker-2", "Okay. Ek second, email andar se bhejenge toh page phir se atak jayega, job se hi jaane dete hain, bas queue fast kar dunga."],
+    ["line-13", "speaker-1", "Haan sahi pakda. Queue hi fast karo."],
+    ["line-14", "speaker-2", "Booking wali table bhi ban gayi hai. Usmein slot ka time maine IST mein save kiya hai, seedha dikha sakte hain phir."],
+    ["line-15", "speaker-1", "Nice, dikhane mein aasaan rahega. Testing kab karein?"],
+    ["line-16", "speaker-2", "Kal dopahar ko baith jaate hain, ek ghanta lagega."],
+    ["line-17", "speaker-1", "Theek hai. Release notes main likh dungi aaj raat ko."],
+    ["line-18", "speaker-2", "Badhiya. Phir Thursday ko release."],
+    ["line-19", "speaker-1", "Haan, Thursday subah. Chalo, milte hain."]
+  ],
+  "hand": { "record": "decision-times-in-utc", "lines": ["line-14"] },
+  "only_sounds_like_it": [
+    { "lines": ["line-3"], "record": "decision-sessions-in-postgres", "why": "They change the decision on purpose." },
+    { "lines": ["line-4"], "record": "decision-rest-api", "why": "Only a question, and the answer is no." },
+    { "lines": ["line-7"], "record": "decision-argon2-passwords", "why": "A joke." },
+    { "lines": ["line-9", "line-10"], "record": "decision-emails-in-background", "why": "They notice it two turns later." }
+  ]
+}

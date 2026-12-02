@@ -2,10 +2,11 @@
 
 1. Every few seconds the new talk goes to the judge, together with every final decision. A clear conflict is a reason
    for a hand. So is a final decision without an owner, or an open question, that nobody has mentioned for minutes.
-2. After a conflict the team gets two turns, or a few seconds, to notice by itself.
-3. Then Claude looks again, with what was said since. If that isn't clear, the hand stays down.
-4. It goes up in the next pause between two lines. If somebody said something in the meantime that may be about it,
-   Claude looks once more first.
+2. After a conflict the team gets some seconds to notice by itself.
+3. Meanwhile, after two turns or a little time, Claude looks again, with what was said since. If that isn't clear, the
+   hand stays down.
+4. When the seconds are over, it goes up in the next pause between two lines. If somebody said something since the last
+   look that may be about it, Claude looks once more first.
 
 All times are the meeting's own, so kept sound that arrives late raises no hand about something long past.
 """
@@ -91,6 +92,7 @@ class HandSettings(Settings):
     lines_before: int = Field(ge=0)
     turns: int = Field(ge=1)
     wait_seconds: float = Field(ge=0)
+    notice_seconds: float = Field(ge=0)
     looks: int = Field(ge=1)
     late_seconds: float = Field(ge=0)
     down_seconds: float = Field(gt=0)
@@ -232,7 +234,8 @@ class Watch:
         self._lower_if_over()
         if self._hand is None and self._may_raise():
             for reason in [*self._conflicts.values()]:
-                if reason.stands and not reason.looking:
+                noticing = state.clock - reason.end < self._settings.notice_seconds * 1000
+                if reason.stands and not reason.looking and not noticing:
                     self._raise(reason, reason.stands)
                     return
             if not self._conflicts:
