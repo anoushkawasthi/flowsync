@@ -102,8 +102,9 @@ class Calls:
         if line.id in self._seen:
             return Heard(None, line.text)
         self._seen.add(line.id)
-        before, self._last = self._last, line
         said = self._name.said(line.text)
+        # What was said to it already isn't asked once more when its name comes again.
+        before, self._last = self._last, None if said else line
         pressed, begun = self._pressed, self._open
         if said is None and pressed is not None and line.start >= pressed:
             self._pressed = None

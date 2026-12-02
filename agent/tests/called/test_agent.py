@@ -97,6 +97,13 @@ async def test_the_name_and_the_question_can_be_two_lines(room: "Room") -> None:
     assert [answer.question for answer in room.answers][1:] == ["Postgres kyun liya tha?"]
 
 
+async def test_its_name_once_more_doesnt_ask_again(room: "Room") -> None:
+    await room.hear(REDIS, at=10)
+    await room.hear("{agent}?", at=12)
+    await room.silence(until=30)
+    assert len(room.server.asked) == 1
+
+
 async def test_an_order_that_goes_on_after_a_pause(room: "Room") -> None:
     room.replies(room.order("note", text="Look after the CI", card_kind="job", owner="Meera"))
     await room.hear("{agent}, note kar lo", at=10)
