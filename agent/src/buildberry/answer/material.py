@@ -10,6 +10,8 @@ from ..hub.state import State
 from ..notes.words import line_for_claude, settled_lines
 
 ANSWERS_BEFORE = 3
+HAND_UP = "(They called on your raised hand.)"
+"""Stands for the question when nobody asked one."""
 
 
 def team(state: State, records: Mapping[str, DecisionRecord]) -> dict[str, Any]:
@@ -82,9 +84,9 @@ def talk(state: State, most: int, but: Sequence[Line] = ()) -> list[dict[str, An
 
 def answered(state: State) -> list[dict[str, str]]:
     """What it was asked before, and what people heard of its answers."""
-    answers = [answer for answer in state.answers.values() if answer.question]
+    answers = list(state.answers.values())
     return [
-        {"question": answer.question or "", "answer": answer.text if answer.voice == "off" else answer.said}
+        {"question": answer.question or HAND_UP, "answer": answer.text if answer.voice == "off" else answer.said}
         for answer in answers[-ANSWERS_BEFORE:]
     ]
 

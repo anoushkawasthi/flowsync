@@ -20,12 +20,17 @@ from ..contracts.events import (
     Answer,
     AnswerGiven,
     Ask,
+    CallOnHand,
+    DismissHand,
+    HandDown,
+    HandUp,
     Heard,
     Line,
     SoundHealth,
     StopSpeaking,
 )
 from ..contracts.inside import AnswerPiece, MeetingStarted, SoundReached
+from ..hand.called_on import about_the_hand
 from ..hub.state import State
 from ..hub.store import Store
 from .calls import Call, CalledSettings, Calls
@@ -42,6 +47,8 @@ TAKEN: tuple[type[Pattern], ...] = (
     Ask,
     StopSpeaking,
     AgentChanged,
+    HandUp,
+    HandDown,
 )
 """What it has to be handed, in the order it was published."""
 
@@ -62,6 +69,8 @@ class Agent:
         """Not set while kept sound is still arriving after a lost connection."""
         self._all_heard.set()
         self._clock = 0
+        self._hand: str | None = None
+        """Its raised hand."""
         self._stop_soon: asyncio.TimerHandle | None = None
         self._begin(store.latest())
 
@@ -92,6 +101,10 @@ class Agent:
                 if self._doing == "speaking" != message.state:
                     self._calls.answered(self._speaker, self._clock)
                 self._doing = message.state
+            case HandUp():
+                self._hand = message.hand.id
+            case HandDown() if message.hand == self._hand:
+                self._hand = None
 
     async def run(self) -> None:
         """Do what's asked, until it's cancelled."""
@@ -123,13 +136,20 @@ class Agent:
         self._clock = state.clock
         self._speaker: str | None = None
         """Whose question was answered last."""
+        self._hand = next(iter(state.hands), None)
+        self._for_the_hand: Line | None = None
+        """What was said to it about its hand."""
         self._calls = Calls(self._settings, self._name)
         self._calls.skip(line.id for line in state.lines.values() if line.settled)
 
     def _hear(self, line: Line) -> None:
         self._stop_if_told(line)
         self._do(self._calls.reach(line.start))
-        self._do(self._calls.hear(line).call)
+        call = self._calls.hear(line).call
+        begun = self._calls.begun
+        if begun and begun.lines[-1].id == line.id and self._answer_the_hand(begun):
+            self._for_the_hand = begun.lines[-1]
+        self._do(call)
 
     def _stop_if_told(self, line: Line) -> None:
         """Stop the voice before the line has ended. Nothing else is decided on words that may still change."""
@@ -151,13 +171,30 @@ class Agent:
             self._bus.publish(StopSpeaking(request=uuid4().hex))
 
     def _do(self, call: Call | None) -> None:
-        if call is None:
+        if call is None or (self._for_the_hand and call.lines[-1:] == (self._for_the_hand,)):
+            return
+        if self._answer_the_hand(call):
             return
         self._stop_the_voice()
         if call.kind == "stop":
             self._drop_what_nobody_heard()
         else:
             self._waiting.put_nowait(call)
+
+    def _answer_the_hand(self, call: Call) -> bool:
+        """Whether this calls on its raised hand or sends it down. Then that's all it does."""
+        wants = about_the_hand(call.words) if self._hand else None
+        if self._hand is None or wants is None:
+            return False
+        request = uuid4().hex
+        if wants == "call_on":
+            self._bus.publish(CallOnHand(request=request, hand=self._hand))
+            self._speaker = call.speaker
+            self._calls.answered(call.speaker, self._clock)
+        else:
+            self._bus.publish(DismissHand(request=request, hand=self._hand))
+        self._hand = None
+        return True
 
     def _drop_what_nobody_heard(self) -> None:
         """Forget what it was asked. An answer that has begun is still written to its end, for the board."""

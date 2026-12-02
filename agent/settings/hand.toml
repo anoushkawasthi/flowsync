@@ -1,0 +1,27 @@
+# When the agent raises its hand. `src/buildberry/hand/watch.py` says how these are used.
+
+# Seconds of the meeting between two batches of talk that are compared with the decisions.
+batch_seconds = 5.0
+
+# Earlier lines that go along with the new ones, so that "that one" can be understood.
+lines_before = 8
+
+# How long the team gets to notice by itself: this many turns of other talk, or this many seconds.
+turns = 2
+wait_seconds = 7.0
+
+# How often it looks whether something still stands, when the team is in the middle of talking about it.
+looks = 3
+
+# When this many seconds have passed since it was said, the hand stays down: nobody remembers it any more.
+late_seconds = 45.0
+
+# Seconds until the hand goes down by itself.
+down_seconds = 60.0
+
+# The most hands in an hour, and how many of them may be about a decision without an owner or a question left open.
+hands_an_hour = 3
+reminders_an_hour = 1
+
+# Minutes without a word about such a decision or question before it counts as forgotten.
+forgotten_minutes = 10.0
