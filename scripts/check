@@ -1,0 +1,91 @@
+#!/usr/bin/env bash
+# Lint, types and tests for one part, or for everything.
+#
+#   scripts/check contracts            the shared patterns and the frame around them
+#   scripts/check agent [folder ...]   the Python program, or only these folders of agent/tests
+#   scripts/check site [folder ...]    a part with a package.json, or only these folders of its tests
+#   scripts/check all                  every part that exists
+#
+# The parts with a package.json are site, vscode and meet-helper. Each has the scripts `lint`, `typecheck` and `test`,
+# and `test` takes folder names. If there's a `build` script, it runs too.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+node_parts=(site vscode meet-helper)
+
+say() { printf '\n== %s\n' "$*"; }
+fail() { echo "scripts/check: $*" >&2; exit 2; }
+
+in_agent() { (cd agent && uv run --frozen "$@"); }
+
+install_node() { [[ -d $1/node_modules ]] || (cd "$1" && npm ci --no-audit --no-fund); }
+
+check_python_code() {
+  say "agent: lint"
+  in_agent ruff check .
+  in_agent ruff format --check .
+  say "agent: types"
+  in_agent mypy
+}
+
+check_written_files() {
+  install_node contracts
+  say "contracts: are the JSON and TypeScript files up to date?"
+  in_agent buildberry contracts --check
+  say "contracts: TypeScript"
+  (cd contracts && npm run --silent typecheck)
+}
+
+run_agent_tests() {
+  say "agent: tests${*:+ in $*}"
+  for folder in "$@"; do
+    [[ -d agent/tests/$folder ]] || fail "there's no folder agent/tests/$folder"
+  done
+  in_agent pytest -q "${@/#/tests/}"
+}
+
+check_node() {
+  local part=$1; shift
+  [[ -f $part/package.json ]] || fail "there's no $part/package.json"
+  install_node "$part"
+  for script in lint typecheck; do
+    say "$part: $script"
+    (cd "$part" && npm run --silent "$script")
+  done
+  say "$part: tests${*:+ in $*}"
+  (cd "$part" && npm run --silent test -- "$@")
+  say "$part: build"
+  (cd "$part" && npm run --silent --if-present build)
+}
+
+part=${1:-}
+[[ -n $part ]] && shift
+
+case $part in
+  contracts)
+    [[ $# == 0 ]] || fail "contracts takes no folders"
+    check_python_code
+    check_written_files
+    run_agent_tests contracts frame
+    ;;
+  agent)
+    check_python_code
+    run_agent_tests "$@"
+    ;;
+  site | vscode | meet-helper)
+    check_node "$part" "$@"
+    ;;
+  all)
+    [[ $# == 0 ]] || fail "all takes no folders"
+    check_python_code
+    check_written_files
+    run_agent_tests
+    for part in "${node_parts[@]}"; do
+      if [[ -f $part/package.json ]]; then check_node "$part"; fi
+    done
+    ;;
+  *)
+    fail "name a part: contracts, agent, site, vscode, meet-helper or all"
+    ;;
+esac
+say "ok"

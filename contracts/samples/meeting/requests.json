@@ -1,0 +1,138 @@
+[
+  {
+    "request": "ask-01",
+    "type": "start_meeting",
+    "mode": "table",
+    "title": "Order tracking",
+    "people": [
+      "Asha",
+      "Kabir",
+      "Meera"
+    ],
+    "words": [
+      "WebSocket",
+      "polling",
+      "GraphQL",
+      "REST",
+      "object storage"
+    ],
+    "recording": null,
+    "everyone_agreed": true
+  },
+  {
+    "request": "ask-02",
+    "type": "name_speaker",
+    "speaker": "speaker-1",
+    "line": null,
+    "name": "Asha"
+  },
+  {
+    "request": "ask-03",
+    "type": "name_speaker",
+    "speaker": "speaker-2",
+    "line": null,
+    "name": "Kabir"
+  },
+  {
+    "request": "ask-04",
+    "type": "name_speaker",
+    "speaker": "speaker-3",
+    "line": null,
+    "name": "Meera"
+  },
+  {
+    "request": "ask-05",
+    "type": "answer_final",
+    "by": "Asha",
+    "question": "question-1",
+    "answer": "final"
+  },
+  {
+    "request": "ask-06",
+    "type": "step_request",
+    "by": "Meera",
+    "actions": [
+      {
+        "op": "change",
+        "card": "card-ready-message",
+        "changes": {
+          "text": "Write the food is ready message, in Hindi and English"
+        }
+      }
+    ]
+  },
+  {
+    "request": "ask-07",
+    "type": "answer_suggestion",
+    "by": "Kabir",
+    "suggestion": "suggestion-1",
+    "take": true
+  },
+  {
+    "request": "ask-08",
+    "type": "step_request",
+    "by": null,
+    "actions": [
+      {
+        "op": "withdraw",
+        "target": "card-dark-mode",
+        "why": "Not needed"
+      }
+    ]
+  },
+  {
+    "request": "ask-09",
+    "type": "undo",
+    "by": null,
+    "step": 18
+  },
+  {
+    "request": "ask-10",
+    "type": "answer_final",
+    "by": "Asha",
+    "question": "question-2",
+    "answer": "final"
+  },
+  {
+    "request": "ask-11",
+    "type": "step_request",
+    "by": "Asha",
+    "actions": [
+      {
+        "op": "link",
+        "link": "link-object-storage-disk",
+        "kind": "replaces",
+        "source": "card-object-storage",
+        "target": "card-photos-on-disk"
+      },
+      {
+        "op": "change",
+        "card": "card-photos-on-disk",
+        "changes": {
+          "status": "replaced"
+        }
+      }
+    ]
+  },
+  {
+    "request": "ask-12",
+    "type": "step_request",
+    "by": "Asha",
+    "actions": [
+      {
+        "op": "change",
+        "card": "card-food-ready",
+        "changes": {
+          "place": {
+            "x": 80.0,
+            "y": 60.0
+          }
+        }
+      }
+    ]
+  },
+  {
+    "request": "ask-13",
+    "type": "end_meeting"
+  }
+]

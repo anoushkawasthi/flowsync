@@ -1,0 +1,53 @@
+[
+  {
+    "request": "ask-21",
+    "type": "pause",
+    "on": true
+  },
+  {
+    "request": "ask-22",
+    "type": "mute",
+    "on": true
+  },
+  {
+    "request": "ask-23",
+    "type": "ask",
+    "text": "Why did we turn down WebSocket?"
+  },
+  {
+    "request": "ask-24",
+    "type": "ask",
+    "text": null
+  },
+  {
+    "request": "ask-25",
+    "type": "stop_speaking"
+  },
+  {
+    "request": "ask-26",
+    "type": "call_on_hand",
+    "hand": "hand-1"
+  },
+  {
+    "request": "ask-27",
+    "type": "dismiss_hand",
+    "hand": "hand-1"
+  },
+  {
+    "request": "ask-28",
+    "type": "name_speaker",
+    "speaker": null,
+    "line": "line-7",
+    "name": "Kabir"
+  },
+  {
+    "request": "ask-29",
+    "type": "start_meeting",
+    "mode": "recording",
+    "title": "Last week's call",
+    "people": [],
+    "words": [],
+    "recording": "last-week",
+    "everyone_agreed": false
+  }
+]

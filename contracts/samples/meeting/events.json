@@ -1,0 +1,2686 @@
+[
+  {
+    "at": null,
+    "type": "hello",
+    "page": "page-laptop",
+    "features": [
+      "table",
+      "meet",
+      "recordings",
+      "final_question",
+      "ask",
+      "hand",
+      "voice",
+      "clips",
+      "publish"
+    ]
+  },
+  {
+    "at": 0,
+    "type": "snapshot",
+    "meeting": {
+      "id": "meeting-2026-11-30-order-tracking",
+      "title": "Order tracking",
+      "mode": "table",
+      "people": [
+        "Asha",
+        "Kabir",
+        "Meera"
+      ],
+      "words": [
+        "WebSocket",
+        "polling",
+        "GraphQL",
+        "REST",
+        "object storage"
+      ],
+      "began_at": "2026-11-30T15:00:00+05:30",
+      "length": null
+    },
+    "board": {
+      "last_step": 0,
+      "cards": [],
+      "links": []
+    },
+    "speakers": [],
+    "lines": [],
+    "gaps": [],
+    "suggestions": [],
+    "final_questions": [],
+    "hand": null,
+    "answers": [],
+    "mulberry": "not_listening",
+    "health": {
+      "at": 0,
+      "type": "health",
+      "sound": {
+        "state": "connected",
+        "level": 0.0,
+        "behind": 0,
+        "microphone": "page-laptop"
+      },
+      "services": [
+        {
+          "name": "hearing",
+          "label": "Hearing",
+          "state": "ok",
+          "note": ""
+        },
+        {
+          "name": "claude",
+          "label": "Claude",
+          "state": "ok",
+          "note": ""
+        },
+        {
+          "name": "voice",
+          "label": "Voice",
+          "state": "ok",
+          "note": ""
+        }
+      ],
+      "money": [
+        {
+          "use": "live",
+          "limit_usd": 25.0,
+          "spent_usd": 3.1,
+          "left_usd": 21.9,
+          "state": "ok"
+        }
+      ],
+      "server": {
+        "load": 0.4,
+        "free_memory_mb": 5200,
+        "too_busy": false
+      }
+    }
+  },
+  {
+    "at": 0,
+    "type": "mulberry",
+    "state": "listening"
+  },
+  {
+    "at": 1800,
+    "type": "speakers",
+    "speakers": [
+      {
+        "id": "speaker-1",
+        "name": null
+      }
+    ]
+  },
+  {
+    "at": 2600,
+    "type": "heard",
+    "line": {
+      "id": "line-1",
+      "speaker": "speaker-1",
+      "text": "Chalo, aaj order",
+      "start": 1200,
+      "end": 2300,
+      "settled": false
+    }
+  },
+  {
+    "at": 4400,
+    "type": "heard",
+    "line": {
+      "id": "line-1",
+      "speaker": "speaker-1",
+      "text": "Chalo, aaj order tracking final karte hain. Student ko",
+      "start": 1200,
+      "end": 4100,
+      "settled": false
+    }
+  },
+  {
+    "at": 7500,
+    "type": "heard",
+    "line": {
+      "id": "line-1",
+      "speaker": "speaker-1",
+      "text": "Chalo, aaj order tracking final karte hain. Student ko kaise pata chalega ki khana ready hai?",
+      "start": 1200,
+      "end": 6900,
+      "settled": true
+    }
+  },
+  {
+    "at": 8200,
+    "type": "speakers",
+    "speakers": [
+      {
+        "id": "speaker-1",
+        "name": null
+      },
+      {
+        "id": "speaker-2",
+        "name": null
+      }
+    ]
+  },
+  {
+    "at": 9000,
+    "type": "step",
+    "step": {
+      "number": 1,
+      "at": 9000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-1"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-food-ready",
+        "kind": "question",
+        "text": "How does a student find out that the food is ready?",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-food-ready",
+        "kind": "question",
+        "text": "How does a student find out that the food is ready?",
+        "status": "open",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 9000,
+        "lines": [
+          "line-1"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 12000,
+    "type": "speakers",
+    "speakers": [
+      {
+        "id": "speaker-1",
+        "name": "Asha"
+      },
+      {
+        "id": "speaker-2",
+        "name": "Kabir"
+      }
+    ]
+  },
+  {
+    "at": 13700,
+    "type": "heard",
+    "line": {
+      "id": "line-2",
+      "speaker": "speaker-2",
+      "text": "Do option hain. Page har paanch second mein pooche, ya WebSocket se turant update aaye.",
+      "start": 7600,
+      "end": 13100,
+      "settled": true
+    }
+  },
+  {
+    "at": 16000,
+    "type": "step",
+    "step": {
+      "number": 2,
+      "at": 16000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-2"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-polling",
+        "kind": "option",
+        "text": "The page asks every five seconds",
+        "parent": "card-food-ready",
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-polling",
+        "kind": "option",
+        "text": "The page asks every five seconds",
+        "status": null,
+        "parent": "card-food-ready",
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 16000,
+        "lines": [
+          "line-2"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 16000,
+    "type": "step",
+    "step": {
+      "number": 3,
+      "at": 16000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-2"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-websocket",
+        "kind": "option",
+        "text": "WebSocket, so that news arrives at once",
+        "parent": "card-food-ready",
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-websocket",
+        "kind": "option",
+        "text": "WebSocket, so that news arrives at once",
+        "status": null,
+        "parent": "card-food-ready",
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 16000,
+        "lines": [
+          "line-2"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 18900,
+    "type": "heard",
+    "line": {
+      "id": "line-3",
+      "speaker": "speaker-1",
+      "text": "WebSocket fast hai, par server restart hote hi saare connections toot jaate hain.",
+      "start": 13800,
+      "end": 18300,
+      "settled": true
+    }
+  },
+  {
+    "at": 20000,
+    "type": "health",
+    "sound": {
+      "state": "connected",
+      "level": 0.42,
+      "behind": 0,
+      "microphone": "page-laptop"
+    },
+    "services": [
+      {
+        "name": "hearing",
+        "label": "Hearing",
+        "state": "ok",
+        "note": ""
+      },
+      {
+        "name": "claude",
+        "label": "Claude",
+        "state": "ok",
+        "note": ""
+      },
+      {
+        "name": "voice",
+        "label": "Voice",
+        "state": "ok",
+        "note": ""
+      }
+    ],
+    "money": [
+      {
+        "use": "live",
+        "limit_usd": 25.0,
+        "spent_usd": 3.11,
+        "left_usd": 21.89,
+        "state": "ok"
+      }
+    ],
+    "server": {
+      "load": 0.4,
+      "free_memory_mb": 5200,
+      "too_busy": false
+    }
+  },
+  {
+    "at": 22000,
+    "type": "step",
+    "step": {
+      "number": 4,
+      "at": 22000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-3"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-restart",
+        "kind": "reason",
+        "text": "A server restart drops every connection",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-restart",
+        "kind": "reason",
+        "text": "A server restart drops every connection",
+        "status": null,
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 22000,
+        "lines": [
+          "line-3"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 22000,
+    "type": "step",
+    "step": {
+      "number": 5,
+      "at": 22000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-3"
+      ],
+      "action": {
+        "op": "link",
+        "link": "link-restart-websocket",
+        "kind": "rejects",
+        "source": "card-restart",
+        "target": "card-websocket"
+      }
+    },
+    "cards": [],
+    "links": [
+      {
+        "id": "link-restart-websocket",
+        "kind": "rejects",
+        "source": "card-restart",
+        "target": "card-websocket",
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "withdrawn": null
+      }
+    ]
+  },
+  {
+    "at": 24500,
+    "type": "heard",
+    "line": {
+      "id": "line-4",
+      "speaker": "speaker-2",
+      "text": "Haan, aur canteen mein ek time pe do sau se zyada log hote hi nahi. Polling kaafi hai.",
+      "start": 18900,
+      "end": 23900,
+      "settled": true
+    }
+  },
+  {
+    "at": 27000,
+    "type": "step",
+    "step": {
+      "number": 6,
+      "at": 27000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-4"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-two-hundred",
+        "kind": "reason",
+        "text": "Never more than 200 people at once",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-two-hundred",
+        "kind": "reason",
+        "text": "Never more than 200 people at once",
+        "status": null,
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 27000,
+        "lines": [
+          "line-4"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 27000,
+    "type": "step",
+    "step": {
+      "number": 7,
+      "at": 27000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-4"
+      ],
+      "action": {
+        "op": "link",
+        "link": "link-two-hundred-polling",
+        "kind": "supports",
+        "source": "card-two-hundred",
+        "target": "card-polling"
+      }
+    },
+    "cards": [],
+    "links": [
+      {
+        "id": "link-two-hundred-polling",
+        "kind": "supports",
+        "source": "card-two-hundred",
+        "target": "card-polling",
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "withdrawn": null
+      }
+    ]
+  },
+  {
+    "at": 29800,
+    "type": "heard",
+    "line": {
+      "id": "line-5",
+      "speaker": "speaker-1",
+      "text": "Okay, toh polling final, har paanch second. WebSocket nahi.",
+      "start": 24700,
+      "end": 29200,
+      "settled": true
+    }
+  },
+  {
+    "at": 30500,
+    "type": "speakers",
+    "speakers": [
+      {
+        "id": "speaker-1",
+        "name": "Asha"
+      },
+      {
+        "id": "speaker-2",
+        "name": "Kabir"
+      },
+      {
+        "id": "speaker-3",
+        "name": null
+      }
+    ]
+  },
+  {
+    "at": 31800,
+    "type": "final_question",
+    "question": {
+      "id": "question-1",
+      "card": "card-polling",
+      "text": "The order page asks for news every five seconds, without WebSocket.",
+      "lines": [
+        "line-4",
+        "line-5"
+      ]
+    }
+  },
+  {
+    "at": 34400,
+    "type": "heard",
+    "line": {
+      "id": "line-6",
+      "speaker": "speaker-3",
+      "text": "ठीक है। जब तक दो सौ से कम लोग हैं, तब तक चलेगा।",
+      "start": 29900,
+      "end": 33800,
+      "settled": true
+    }
+  },
+  {
+    "at": 35000,
+    "type": "speakers",
+    "speakers": [
+      {
+        "id": "speaker-1",
+        "name": "Asha"
+      },
+      {
+        "id": "speaker-2",
+        "name": "Kabir"
+      },
+      {
+        "id": "speaker-3",
+        "name": "Meera"
+      }
+    ]
+  },
+  {
+    "at": 38400,
+    "type": "step",
+    "step": {
+      "number": 8,
+      "at": 38400,
+      "author": {
+        "kind": "person",
+        "name": "Asha"
+      },
+      "lines": [
+        "line-5"
+      ],
+      "action": {
+        "op": "change",
+        "card": "card-polling",
+        "changes": {
+          "kind": "decision",
+          "status": "final"
+        }
+      }
+    },
+    "cards": [
+      {
+        "id": "card-polling",
+        "kind": "decision",
+        "text": "The page asks every five seconds",
+        "status": "final",
+        "parent": "card-food-ready",
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 16000,
+        "lines": [
+          "line-2",
+          "line-5"
+        ],
+        "locked": true,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 38400,
+    "type": "final_answer",
+    "question": "question-1",
+    "answer": "final"
+  },
+  {
+    "at": 40000,
+    "type": "step",
+    "step": {
+      "number": 9,
+      "at": 40000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-5"
+      ],
+      "action": {
+        "op": "link",
+        "link": "link-polling-food-ready",
+        "kind": "answers",
+        "source": "card-polling",
+        "target": "card-food-ready"
+      }
+    },
+    "cards": [],
+    "links": [
+      {
+        "id": "link-polling-food-ready",
+        "kind": "answers",
+        "source": "card-polling",
+        "target": "card-food-ready",
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "withdrawn": null
+      }
+    ]
+  },
+  {
+    "at": 40000,
+    "type": "step",
+    "step": {
+      "number": 10,
+      "at": 40000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-5"
+      ],
+      "action": {
+        "op": "change",
+        "card": "card-food-ready",
+        "changes": {
+          "status": "done"
+        }
+      }
+    },
+    "cards": [
+      {
+        "id": "card-food-ready",
+        "kind": "question",
+        "text": "How does a student find out that the food is ready?",
+        "status": "done",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 9000,
+        "lines": [
+          "line-1",
+          "line-5"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 41000,
+    "type": "step",
+    "step": {
+      "number": 11,
+      "at": 41000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [],
+      "action": {
+        "op": "change",
+        "card": "card-polling",
+        "changes": {
+          "record": "decision-poll-for-orders"
+        }
+      }
+    },
+    "cards": [
+      {
+        "id": "card-polling",
+        "kind": "decision",
+        "text": "The page asks every five seconds",
+        "status": "final",
+        "parent": "card-food-ready",
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": "decision-poll-for-orders",
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 16000,
+        "lines": [
+          "line-2",
+          "line-5"
+        ],
+        "locked": true,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 44500,
+    "type": "heard",
+    "line": {
+      "id": "line-7",
+      "speaker": "speaker-2",
+      "text": "Kabhi dark mode bhi kar sakte hain.",
+      "start": 41200,
+      "end": 43900,
+      "settled": true
+    }
+  },
+  {
+    "at": 48600,
+    "type": "heard",
+    "line": {
+      "id": "line-8",
+      "speaker": "speaker-1",
+      "text": "Achha idea hai, par abhi decide nahi kar rahe.",
+      "start": 44500,
+      "end": 48000,
+      "settled": true
+    }
+  },
+  {
+    "at": 50000,
+    "type": "step",
+    "step": {
+      "number": 12,
+      "at": 50000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-7",
+        "line-8"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-dark-mode",
+        "kind": "idea",
+        "text": "Dark mode",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-dark-mode",
+        "kind": "idea",
+        "text": "Dark mode",
+        "status": null,
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 50000,
+        "lines": [
+          "line-7",
+          "line-8"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 52700,
+    "type": "heard",
+    "line": {
+      "id": "line-9",
+      "speaker": "speaker-3",
+      "text": "Aur khana ready hone ka message kaun likhega?",
+      "start": 48900,
+      "end": 52100,
+      "settled": true
+    }
+  },
+  {
+    "at": 55900,
+    "type": "heard",
+    "line": {
+      "id": "line-10",
+      "speaker": "speaker-2",
+      "text": "Main likh dunga, Friday tak.",
+      "start": 52700,
+      "end": 55300,
+      "settled": true
+    }
+  },
+  {
+    "at": 57800,
+    "type": "step",
+    "step": {
+      "number": 13,
+      "at": 57800,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-9",
+        "line-10"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-ready-message",
+        "kind": "job",
+        "text": "Write the food is ready message",
+        "parent": null,
+        "owner": "Kabir",
+        "due": "2026-12-04",
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-ready-message",
+        "kind": "job",
+        "text": "Write the food is ready message",
+        "status": "open",
+        "parent": null,
+        "owner": "Kabir",
+        "due": "2026-12-04",
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 57800,
+        "lines": [
+          "line-9",
+          "line-10"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 60000,
+    "type": "health",
+    "sound": {
+      "state": "connected",
+      "level": 0.08,
+      "behind": 0,
+      "microphone": "page-laptop"
+    },
+    "services": [
+      {
+        "name": "hearing",
+        "label": "Hearing",
+        "state": "ok",
+        "note": ""
+      },
+      {
+        "name": "claude",
+        "label": "Claude",
+        "state": "ok",
+        "note": ""
+      },
+      {
+        "name": "voice",
+        "label": "Voice",
+        "state": "ok",
+        "note": ""
+      }
+    ],
+    "money": [
+      {
+        "use": "live",
+        "limit_usd": 25.0,
+        "spent_usd": 3.14,
+        "left_usd": 21.86,
+        "state": "ok"
+      }
+    ],
+    "server": {
+      "load": 0.4,
+      "free_memory_mb": 5200,
+      "too_busy": false
+    }
+  },
+  {
+    "at": 61500,
+    "type": "step",
+    "step": {
+      "number": 14,
+      "at": 61500,
+      "author": {
+        "kind": "person",
+        "name": "Meera"
+      },
+      "lines": [],
+      "action": {
+        "op": "change",
+        "card": "card-ready-message",
+        "changes": {
+          "text": "Write the food is ready message, in Hindi and English"
+        }
+      }
+    },
+    "cards": [
+      {
+        "id": "card-ready-message",
+        "kind": "job",
+        "text": "Write the food is ready message, in Hindi and English",
+        "status": "open",
+        "parent": null,
+        "owner": "Kabir",
+        "due": "2026-12-04",
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 57800,
+        "lines": [
+          "line-9",
+          "line-10"
+        ],
+        "locked": true,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 67800,
+    "type": "heard",
+    "line": {
+      "id": "line-11",
+      "speaker": "speaker-3",
+      "text": "Hey Mulberry, API ke liye humne kya decide kiya tha?",
+      "start": 63400,
+      "end": 67200,
+      "settled": true
+    }
+  },
+  {
+    "at": 67900,
+    "type": "mulberry",
+    "state": "thinking"
+  },
+  {
+    "at": 69400,
+    "type": "answer",
+    "answer": {
+      "id": "answer-1",
+      "question": "API ke liye humne kya decide kiya tha?",
+      "hand": null,
+      "text": "API ke liye REST final hua tha. GraphQL teen screens ke liye zyada kaam tha.",
+      "records": [
+        "decision-rest-api"
+      ],
+      "clip": "clip-rest-api",
+      "voice": "waiting",
+      "said": ""
+    }
+  },
+  {
+    "at": 69900,
+    "type": "mulberry",
+    "state": "speaking"
+  },
+  {
+    "at": 69900,
+    "type": "answer",
+    "answer": {
+      "id": "answer-1",
+      "question": "API ke liye humne kya decide kiya tha?",
+      "hand": null,
+      "text": "API ke liye REST final hua tha. GraphQL teen screens ke liye zyada kaam tha.",
+      "records": [
+        "decision-rest-api"
+      ],
+      "clip": "clip-rest-api",
+      "voice": "speaking",
+      "said": ""
+    }
+  },
+  {
+    "at": 75200,
+    "type": "answer",
+    "answer": {
+      "id": "answer-1",
+      "question": "API ke liye humne kya decide kiya tha?",
+      "hand": null,
+      "text": "API ke liye REST final hua tha. GraphQL teen screens ke liye zyada kaam tha.",
+      "records": [
+        "decision-rest-api"
+      ],
+      "clip": "clip-rest-api",
+      "voice": "cut_off",
+      "said": "API ke liye REST final hua tha. GraphQL teen screens ke liye"
+    }
+  },
+  {
+    "at": 75200,
+    "type": "mulberry",
+    "state": "listening"
+  },
+  {
+    "at": 75600,
+    "type": "heard",
+    "line": {
+      "id": "line-12",
+      "speaker": "speaker-3",
+      "text": "Mulberry, ruko, yaad aa gaya.",
+      "start": 73300,
+      "end": 75000,
+      "settled": true
+    }
+  },
+  {
+    "at": 81800,
+    "type": "heard",
+    "line": {
+      "id": "line-13",
+      "speaker": "speaker-2",
+      "text": "Waise order history ke liye GraphQL laga dein? Ek hi call mein sab aa jayega.",
+      "start": 76100,
+      "end": 81200,
+      "settled": true
+    }
+  },
+  {
+    "at": 84200,
+    "type": "heard",
+    "line": {
+      "id": "line-14",
+      "speaker": "speaker-1",
+      "text": "Haan, kar dete hain.",
+      "start": 81900,
+      "end": 83600,
+      "settled": true
+    }
+  },
+  {
+    "at": 87000,
+    "type": "step",
+    "step": {
+      "number": 15,
+      "at": 87000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-13",
+        "line-14"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-graphql",
+        "kind": "idea",
+        "text": "GraphQL for the order history",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-graphql",
+        "kind": "idea",
+        "text": "GraphQL for the order history",
+        "status": null,
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 87000,
+        "lines": [
+          "line-13",
+          "line-14"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 88500,
+    "type": "heard",
+    "line": {
+      "id": "line-15",
+      "speaker": "speaker-2",
+      "text": "Aur woh message wala kaam main Thursday tak hi kar dunga.",
+      "start": 84400,
+      "end": 87900,
+      "settled": true
+    }
+  },
+  {
+    "at": 89800,
+    "type": "hand_up",
+    "hand": {
+      "id": "hand-1",
+      "reason": "against_a_decision",
+      "record": "decision-rest-api",
+      "card": "card-graphql",
+      "sentence": "API ke liye humne REST final kiya tha, kyunki GraphQL teen screens ke liye zyada kaam hai.",
+      "lines": [
+        "line-13",
+        "line-14"
+      ]
+    }
+  },
+  {
+    "at": 90500,
+    "type": "suggestion",
+    "suggestion": {
+      "id": "suggestion-1",
+      "at": 90500,
+      "action": {
+        "op": "change",
+        "card": "card-ready-message",
+        "changes": {
+          "due": "2026-12-03"
+        }
+      },
+      "lines": [
+        "line-15"
+      ],
+      "state": "open"
+    }
+  },
+  {
+    "at": 93500,
+    "type": "step",
+    "step": {
+      "number": 16,
+      "at": 93500,
+      "author": {
+        "kind": "person",
+        "name": "Kabir"
+      },
+      "lines": [
+        "line-15"
+      ],
+      "action": {
+        "op": "change",
+        "card": "card-ready-message",
+        "changes": {
+          "due": "2026-12-03"
+        }
+      }
+    },
+    "cards": [
+      {
+        "id": "card-ready-message",
+        "kind": "job",
+        "text": "Write the food is ready message, in Hindi and English",
+        "status": "open",
+        "parent": null,
+        "owner": "Kabir",
+        "due": "2026-12-03",
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 57800,
+        "lines": [
+          "line-9",
+          "line-10",
+          "line-15"
+        ],
+        "locked": true,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 93500,
+    "type": "suggestion",
+    "suggestion": {
+      "id": "suggestion-1",
+      "at": 90500,
+      "action": {
+        "op": "change",
+        "card": "card-ready-message",
+        "changes": {
+          "due": "2026-12-03"
+        }
+      },
+      "lines": [
+        "line-15"
+      ],
+      "state": "taken"
+    }
+  },
+  {
+    "at": 98700,
+    "type": "heard",
+    "line": {
+      "id": "line-16",
+      "speaker": "speaker-1",
+      "text": "Yes, Mulberry?",
+      "start": 96800,
+      "end": 98100,
+      "settled": true
+    }
+  },
+  {
+    "at": 98900,
+    "type": "hand_down",
+    "hand": "hand-1",
+    "because": "called_on"
+  },
+  {
+    "at": 98900,
+    "type": "answer",
+    "answer": {
+      "id": "answer-2",
+      "question": null,
+      "hand": "hand-1",
+      "text": "API ke liye humne REST final kiya tha, kyunki GraphQL teen screens ke liye zyada kaam hai.",
+      "records": [
+        "decision-rest-api"
+      ],
+      "clip": "clip-rest-api",
+      "voice": "waiting",
+      "said": ""
+    }
+  },
+  {
+    "at": 99300,
+    "type": "mulberry",
+    "state": "speaking"
+  },
+  {
+    "at": 99300,
+    "type": "answer",
+    "answer": {
+      "id": "answer-2",
+      "question": null,
+      "hand": "hand-1",
+      "text": "API ke liye humne REST final kiya tha, kyunki GraphQL teen screens ke liye zyada kaam hai.",
+      "records": [
+        "decision-rest-api"
+      ],
+      "clip": "clip-rest-api",
+      "voice": "speaking",
+      "said": ""
+    }
+  },
+  {
+    "at": 100000,
+    "type": "health",
+    "sound": {
+      "state": "connected",
+      "level": 0.05,
+      "behind": 0,
+      "microphone": "page-laptop"
+    },
+    "services": [
+      {
+        "name": "hearing",
+        "label": "Hearing",
+        "state": "ok",
+        "note": ""
+      },
+      {
+        "name": "claude",
+        "label": "Claude",
+        "state": "ok",
+        "note": ""
+      },
+      {
+        "name": "voice",
+        "label": "Voice",
+        "state": "ok",
+        "note": ""
+      }
+    ],
+    "money": [
+      {
+        "use": "live",
+        "limit_usd": 25.0,
+        "spent_usd": 3.21,
+        "left_usd": 21.79,
+        "state": "ok"
+      }
+    ],
+    "server": {
+      "load": 0.4,
+      "free_memory_mb": 5200,
+      "too_busy": false
+    }
+  },
+  {
+    "at": 104600,
+    "type": "answer",
+    "answer": {
+      "id": "answer-2",
+      "question": null,
+      "hand": "hand-1",
+      "text": "API ke liye humne REST final kiya tha, kyunki GraphQL teen screens ke liye zyada kaam hai.",
+      "records": [
+        "decision-rest-api"
+      ],
+      "clip": "clip-rest-api",
+      "voice": "finished",
+      "said": "API ke liye humne REST final kiya tha, kyunki GraphQL teen screens ke liye zyada kaam hai."
+    }
+  },
+  {
+    "at": 104600,
+    "type": "mulberry",
+    "state": "listening"
+  },
+  {
+    "at": 109600,
+    "type": "heard",
+    "line": {
+      "id": "line-17",
+      "speaker": "speaker-2",
+      "text": "Arre haan, sahi baat hai. REST hi rakhte hain.",
+      "start": 105200,
+      "end": 109000,
+      "settled": true
+    }
+  },
+  {
+    "at": 111500,
+    "type": "step",
+    "step": {
+      "number": 17,
+      "at": 111500,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-17"
+      ],
+      "action": {
+        "op": "withdraw",
+        "target": "card-graphql",
+        "why": "The team kept REST"
+      }
+    },
+    "cards": [
+      {
+        "id": "card-graphql",
+        "kind": "idea",
+        "text": "GraphQL for the order history",
+        "status": null,
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 87000,
+        "lines": [
+          "line-13",
+          "line-14",
+          "line-17"
+        ],
+        "locked": false,
+        "withdrawn": "The team kept REST"
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 113000,
+    "type": "step",
+    "step": {
+      "number": 18,
+      "at": 113000,
+      "author": {
+        "kind": "person",
+        "name": null
+      },
+      "lines": [],
+      "action": {
+        "op": "withdraw",
+        "target": "card-dark-mode",
+        "why": "Not needed"
+      }
+    },
+    "cards": [
+      {
+        "id": "card-dark-mode",
+        "kind": "idea",
+        "text": "Dark mode",
+        "status": null,
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 50000,
+        "lines": [
+          "line-7",
+          "line-8"
+        ],
+        "locked": true,
+        "withdrawn": "Not needed"
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 114500,
+    "type": "step",
+    "step": {
+      "number": 19,
+      "at": 114500,
+      "author": {
+        "kind": "person",
+        "name": null
+      },
+      "lines": [],
+      "action": {
+        "op": "undo",
+        "step": 18
+      }
+    },
+    "cards": [
+      {
+        "id": "card-dark-mode",
+        "kind": "idea",
+        "text": "Dark mode",
+        "status": null,
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 50000,
+        "lines": [
+          "line-7",
+          "line-8"
+        ],
+        "locked": true,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 116200,
+    "type": "heard",
+    "line": {
+      "id": "line-18",
+      "speaker": "speaker-3",
+      "text": "Dish ki photos se server ka disk bhar raha hai. Object storage mein daal dete hain.",
+      "start": 110000,
+      "end": 115600,
+      "settled": true
+    }
+  },
+  {
+    "at": 118500,
+    "type": "step",
+    "step": {
+      "number": 20,
+      "at": 118500,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-18"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-object-storage",
+        "kind": "idea",
+        "text": "Dish photos in object storage",
+        "parent": null,
+        "owner": "Meera",
+        "due": null,
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-object-storage",
+        "kind": "idea",
+        "text": "Dish photos in object storage",
+        "status": null,
+        "parent": null,
+        "owner": "Meera",
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 118500,
+        "lines": [
+          "line-18"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 118500,
+    "type": "step",
+    "step": {
+      "number": 21,
+      "at": 118500,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-18"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-photos-on-disk",
+        "kind": "decision",
+        "text": "Dish photos on the server's disk",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": "decision-photos-on-disk"
+      }
+    },
+    "cards": [
+      {
+        "id": "card-photos-on-disk",
+        "kind": "decision",
+        "text": "Dish photos on the server's disk",
+        "status": "final",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": "decision-photos-on-disk",
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 118500,
+        "lines": [
+          "line-18"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 121000,
+    "type": "heard",
+    "line": {
+      "id": "line-19",
+      "speaker": "speaker-1",
+      "text": "Haan, final. Aaj se photos object storage mein, disk pe nahi.",
+      "start": 116300,
+      "end": 120400,
+      "settled": true
+    }
+  },
+  {
+    "at": 122600,
+    "type": "final_question",
+    "question": {
+      "id": "question-2",
+      "card": "card-object-storage",
+      "text": "Dish photos move from the server's disk to object storage.",
+      "lines": [
+        "line-18",
+        "line-19"
+      ]
+    }
+  },
+  {
+    "at": 126500,
+    "type": "step",
+    "step": {
+      "number": 22,
+      "at": 126500,
+      "author": {
+        "kind": "person",
+        "name": "Asha"
+      },
+      "lines": [
+        "line-19"
+      ],
+      "action": {
+        "op": "change",
+        "card": "card-object-storage",
+        "changes": {
+          "kind": "decision",
+          "status": "final"
+        }
+      }
+    },
+    "cards": [
+      {
+        "id": "card-object-storage",
+        "kind": "decision",
+        "text": "Dish photos in object storage",
+        "status": "final",
+        "parent": null,
+        "owner": "Meera",
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 118500,
+        "lines": [
+          "line-18",
+          "line-19"
+        ],
+        "locked": true,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 126500,
+    "type": "step",
+    "step": {
+      "number": 23,
+      "at": 126500,
+      "author": {
+        "kind": "person",
+        "name": "Asha"
+      },
+      "lines": [
+        "line-19"
+      ],
+      "action": {
+        "op": "link",
+        "link": "link-object-storage-disk",
+        "kind": "replaces",
+        "source": "card-object-storage",
+        "target": "card-photos-on-disk"
+      }
+    },
+    "cards": [],
+    "links": [
+      {
+        "id": "link-object-storage-disk",
+        "kind": "replaces",
+        "source": "card-object-storage",
+        "target": "card-photos-on-disk",
+        "author": {
+          "kind": "person",
+          "name": "Asha"
+        },
+        "withdrawn": null
+      }
+    ]
+  },
+  {
+    "at": 126500,
+    "type": "step",
+    "step": {
+      "number": 24,
+      "at": 126500,
+      "author": {
+        "kind": "person",
+        "name": "Asha"
+      },
+      "lines": [
+        "line-19"
+      ],
+      "action": {
+        "op": "change",
+        "card": "card-photos-on-disk",
+        "changes": {
+          "status": "replaced"
+        }
+      }
+    },
+    "cards": [
+      {
+        "id": "card-photos-on-disk",
+        "kind": "decision",
+        "text": "Dish photos on the server's disk",
+        "status": "replaced",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": "decision-photos-on-disk",
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 118500,
+        "lines": [
+          "line-18",
+          "line-19"
+        ],
+        "locked": true,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 126500,
+    "type": "final_answer",
+    "question": "question-2",
+    "answer": "final"
+  },
+  {
+    "at": 128500,
+    "type": "step",
+    "step": {
+      "number": 25,
+      "at": 128500,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [],
+      "action": {
+        "op": "change",
+        "card": "card-object-storage",
+        "changes": {
+          "record": "decision-photos-in-object-storage"
+        }
+      }
+    },
+    "cards": [
+      {
+        "id": "card-object-storage",
+        "kind": "decision",
+        "text": "Dish photos in object storage",
+        "status": "final",
+        "parent": null,
+        "owner": "Meera",
+        "due": null,
+        "place": null,
+        "record": "decision-photos-in-object-storage",
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 118500,
+        "lines": [
+          "line-18",
+          "line-19"
+        ],
+        "locked": true,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 130000,
+    "type": "step",
+    "step": {
+      "number": 26,
+      "at": 130000,
+      "author": {
+        "kind": "person",
+        "name": "Asha"
+      },
+      "lines": [],
+      "action": {
+        "op": "change",
+        "card": "card-food-ready",
+        "changes": {
+          "place": {
+            "x": 80.0,
+            "y": 60.0
+          }
+        }
+      }
+    },
+    "cards": [
+      {
+        "id": "card-food-ready",
+        "kind": "question",
+        "text": "How does a student find out that the food is ready?",
+        "status": "done",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": {
+          "x": 80.0,
+          "y": 60.0
+        },
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 9000,
+        "lines": [
+          "line-1",
+          "line-5"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 135500,
+    "type": "heard",
+    "line": {
+      "id": "line-20",
+      "speaker": "speaker-3",
+      "text": "Canteen ke andar ek screen bhi lagani hai kya?",
+      "start": 131000,
+      "end": 134900,
+      "settled": true
+    }
+  },
+  {
+    "at": 138600,
+    "type": "heard",
+    "line": {
+      "id": "line-21",
+      "speaker": "speaker-2",
+      "text": "Uske baare mein baad mein sochte hain.",
+      "start": 135500,
+      "end": 138000,
+      "settled": true
+    }
+  },
+  {
+    "at": 139000,
+    "type": "health",
+    "sound": {
+      "state": "connected",
+      "level": 0.03,
+      "behind": 0,
+      "microphone": "page-laptop"
+    },
+    "services": [
+      {
+        "name": "hearing",
+        "label": "Hearing",
+        "state": "ok",
+        "note": ""
+      },
+      {
+        "name": "claude",
+        "label": "Claude",
+        "state": "ok",
+        "note": ""
+      },
+      {
+        "name": "voice",
+        "label": "Voice",
+        "state": "ok",
+        "note": ""
+      }
+    ],
+    "money": [
+      {
+        "use": "live",
+        "limit_usd": 25.0,
+        "spent_usd": 3.27,
+        "left_usd": 21.73,
+        "state": "ok"
+      }
+    ],
+    "server": {
+      "load": 0.4,
+      "free_memory_mb": 5200,
+      "too_busy": false
+    }
+  },
+  {
+    "at": 140000,
+    "type": "step",
+    "step": {
+      "number": 27,
+      "at": 140000,
+      "author": {
+        "kind": "mulberry",
+        "name": null
+      },
+      "lines": [
+        "line-20",
+        "line-21"
+      ],
+      "action": {
+        "op": "add",
+        "card": "card-canteen-screen",
+        "kind": "question",
+        "text": "Should there be a screen inside the canteen?",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null
+      }
+    },
+    "cards": [
+      {
+        "id": "card-canteen-screen",
+        "kind": "question",
+        "text": "Should there be a screen inside the canteen?",
+        "status": "open",
+        "parent": null,
+        "owner": null,
+        "due": null,
+        "place": null,
+        "record": null,
+        "author": {
+          "kind": "mulberry",
+          "name": null
+        },
+        "added_at": 140000,
+        "lines": [
+          "line-20",
+          "line-21"
+        ],
+        "locked": false,
+        "withdrawn": null
+      }
+    ],
+    "links": []
+  },
+  {
+    "at": 142000,
+    "type": "mulberry",
+    "state": "not_listening"
+  },
+  {
+    "at": 142000,
+    "type": "snapshot",
+    "meeting": {
+      "id": "meeting-2026-11-30-order-tracking",
+      "title": "Order tracking",
+      "mode": "table",
+      "people": [
+        "Asha",
+        "Kabir",
+        "Meera"
+      ],
+      "words": [
+        "WebSocket",
+        "polling",
+        "GraphQL",
+        "REST",
+        "object storage"
+      ],
+      "began_at": "2026-11-30T15:00:00+05:30",
+      "length": 142000
+    },
+    "board": {
+      "last_step": 27,
+      "cards": [
+        {
+          "id": "card-food-ready",
+          "kind": "question",
+          "text": "How does a student find out that the food is ready?",
+          "status": "done",
+          "parent": null,
+          "owner": null,
+          "due": null,
+          "place": {
+            "x": 80.0,
+            "y": 60.0
+          },
+          "record": null,
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 9000,
+          "lines": [
+            "line-1",
+            "line-5"
+          ],
+          "locked": false,
+          "withdrawn": null
+        },
+        {
+          "id": "card-polling",
+          "kind": "decision",
+          "text": "The page asks every five seconds",
+          "status": "final",
+          "parent": "card-food-ready",
+          "owner": null,
+          "due": null,
+          "place": null,
+          "record": "decision-poll-for-orders",
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 16000,
+          "lines": [
+            "line-2",
+            "line-5"
+          ],
+          "locked": true,
+          "withdrawn": null
+        },
+        {
+          "id": "card-websocket",
+          "kind": "option",
+          "text": "WebSocket, so that news arrives at once",
+          "status": null,
+          "parent": "card-food-ready",
+          "owner": null,
+          "due": null,
+          "place": null,
+          "record": null,
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 16000,
+          "lines": [
+            "line-2"
+          ],
+          "locked": false,
+          "withdrawn": null
+        },
+        {
+          "id": "card-restart",
+          "kind": "reason",
+          "text": "A server restart drops every connection",
+          "status": null,
+          "parent": null,
+          "owner": null,
+          "due": null,
+          "place": null,
+          "record": null,
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 22000,
+          "lines": [
+            "line-3"
+          ],
+          "locked": false,
+          "withdrawn": null
+        },
+        {
+          "id": "card-two-hundred",
+          "kind": "reason",
+          "text": "Never more than 200 people at once",
+          "status": null,
+          "parent": null,
+          "owner": null,
+          "due": null,
+          "place": null,
+          "record": null,
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 27000,
+          "lines": [
+            "line-4"
+          ],
+          "locked": false,
+          "withdrawn": null
+        },
+        {
+          "id": "card-dark-mode",
+          "kind": "idea",
+          "text": "Dark mode",
+          "status": null,
+          "parent": null,
+          "owner": null,
+          "due": null,
+          "place": null,
+          "record": null,
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 50000,
+          "lines": [
+            "line-7",
+            "line-8"
+          ],
+          "locked": true,
+          "withdrawn": null
+        },
+        {
+          "id": "card-ready-message",
+          "kind": "job",
+          "text": "Write the food is ready message, in Hindi and English",
+          "status": "open",
+          "parent": null,
+          "owner": "Kabir",
+          "due": "2026-12-03",
+          "place": null,
+          "record": null,
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 57800,
+          "lines": [
+            "line-9",
+            "line-10",
+            "line-15"
+          ],
+          "locked": true,
+          "withdrawn": null
+        },
+        {
+          "id": "card-graphql",
+          "kind": "idea",
+          "text": "GraphQL for the order history",
+          "status": null,
+          "parent": null,
+          "owner": null,
+          "due": null,
+          "place": null,
+          "record": null,
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 87000,
+          "lines": [
+            "line-13",
+            "line-14",
+            "line-17"
+          ],
+          "locked": false,
+          "withdrawn": "The team kept REST"
+        },
+        {
+          "id": "card-object-storage",
+          "kind": "decision",
+          "text": "Dish photos in object storage",
+          "status": "final",
+          "parent": null,
+          "owner": "Meera",
+          "due": null,
+          "place": null,
+          "record": "decision-photos-in-object-storage",
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 118500,
+          "lines": [
+            "line-18",
+            "line-19"
+          ],
+          "locked": true,
+          "withdrawn": null
+        },
+        {
+          "id": "card-photos-on-disk",
+          "kind": "decision",
+          "text": "Dish photos on the server's disk",
+          "status": "replaced",
+          "parent": null,
+          "owner": null,
+          "due": null,
+          "place": null,
+          "record": "decision-photos-on-disk",
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 118500,
+          "lines": [
+            "line-18",
+            "line-19"
+          ],
+          "locked": true,
+          "withdrawn": null
+        },
+        {
+          "id": "card-canteen-screen",
+          "kind": "question",
+          "text": "Should there be a screen inside the canteen?",
+          "status": "open",
+          "parent": null,
+          "owner": null,
+          "due": null,
+          "place": null,
+          "record": null,
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "added_at": 140000,
+          "lines": [
+            "line-20",
+            "line-21"
+          ],
+          "locked": false,
+          "withdrawn": null
+        }
+      ],
+      "links": [
+        {
+          "id": "link-restart-websocket",
+          "kind": "rejects",
+          "source": "card-restart",
+          "target": "card-websocket",
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "withdrawn": null
+        },
+        {
+          "id": "link-two-hundred-polling",
+          "kind": "supports",
+          "source": "card-two-hundred",
+          "target": "card-polling",
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "withdrawn": null
+        },
+        {
+          "id": "link-polling-food-ready",
+          "kind": "answers",
+          "source": "card-polling",
+          "target": "card-food-ready",
+          "author": {
+            "kind": "mulberry",
+            "name": null
+          },
+          "withdrawn": null
+        },
+        {
+          "id": "link-object-storage-disk",
+          "kind": "replaces",
+          "source": "card-object-storage",
+          "target": "card-photos-on-disk",
+          "author": {
+            "kind": "person",
+            "name": "Asha"
+          },
+          "withdrawn": null
+        }
+      ]
+    },
+    "speakers": [
+      {
+        "id": "speaker-1",
+        "name": "Asha"
+      },
+      {
+        "id": "speaker-2",
+        "name": "Kabir"
+      },
+      {
+        "id": "speaker-3",
+        "name": "Meera"
+      }
+    ],
+    "lines": [
+      {
+        "id": "line-1",
+        "speaker": "speaker-1",
+        "text": "Chalo, aaj order tracking final karte hain. Student ko kaise pata chalega ki khana ready hai?",
+        "start": 1200,
+        "end": 6900,
+        "settled": true
+      },
+      {
+        "id": "line-2",
+        "speaker": "speaker-2",
+        "text": "Do option hain. Page har paanch second mein pooche, ya WebSocket se turant update aaye.",
+        "start": 7600,
+        "end": 13100,
+        "settled": true
+      },
+      {
+        "id": "line-3",
+        "speaker": "speaker-1",
+        "text": "WebSocket fast hai, par server restart hote hi saare connections toot jaate hain.",
+        "start": 13800,
+        "end": 18300,
+        "settled": true
+      },
+      {
+        "id": "line-4",
+        "speaker": "speaker-2",
+        "text": "Haan, aur canteen mein ek time pe do sau se zyada log hote hi nahi. Polling kaafi hai.",
+        "start": 18900,
+        "end": 23900,
+        "settled": true
+      },
+      {
+        "id": "line-5",
+        "speaker": "speaker-1",
+        "text": "Okay, toh polling final, har paanch second. WebSocket nahi.",
+        "start": 24700,
+        "end": 29200,
+        "settled": true
+      },
+      {
+        "id": "line-6",
+        "speaker": "speaker-3",
+        "text": "ठीक है। जब तक दो सौ से कम लोग हैं, तब तक चलेगा।",
+        "start": 29900,
+        "end": 33800,
+        "settled": true
+      },
+      {
+        "id": "line-7",
+        "speaker": "speaker-2",
+        "text": "Kabhi dark mode bhi kar sakte hain.",
+        "start": 41200,
+        "end": 43900,
+        "settled": true
+      },
+      {
+        "id": "line-8",
+        "speaker": "speaker-1",
+        "text": "Achha idea hai, par abhi decide nahi kar rahe.",
+        "start": 44500,
+        "end": 48000,
+        "settled": true
+      },
+      {
+        "id": "line-9",
+        "speaker": "speaker-3",
+        "text": "Aur khana ready hone ka message kaun likhega?",
+        "start": 48900,
+        "end": 52100,
+        "settled": true
+      },
+      {
+        "id": "line-10",
+        "speaker": "speaker-2",
+        "text": "Main likh dunga, Friday tak.",
+        "start": 52700,
+        "end": 55300,
+        "settled": true
+      },
+      {
+        "id": "line-11",
+        "speaker": "speaker-3",
+        "text": "Hey Mulberry, API ke liye humne kya decide kiya tha?",
+        "start": 63400,
+        "end": 67200,
+        "settled": true
+      },
+      {
+        "id": "line-12",
+        "speaker": "speaker-3",
+        "text": "Mulberry, ruko, yaad aa gaya.",
+        "start": 73300,
+        "end": 75000,
+        "settled": true
+      },
+      {
+        "id": "line-13",
+        "speaker": "speaker-2",
+        "text": "Waise order history ke liye GraphQL laga dein? Ek hi call mein sab aa jayega.",
+        "start": 76100,
+        "end": 81200,
+        "settled": true
+      },
+      {
+        "id": "line-14",
+        "speaker": "speaker-1",
+        "text": "Haan, kar dete hain.",
+        "start": 81900,
+        "end": 83600,
+        "settled": true
+      },
+      {
+        "id": "line-15",
+        "speaker": "speaker-2",
+        "text": "Aur woh message wala kaam main Thursday tak hi kar dunga.",
+        "start": 84400,
+        "end": 87900,
+        "settled": true
+      },
+      {
+        "id": "line-16",
+        "speaker": "speaker-1",
+        "text": "Yes, Mulberry?",
+        "start": 96800,
+        "end": 98100,
+        "settled": true
+      },
+      {
+        "id": "line-17",
+        "speaker": "speaker-2",
+        "text": "Arre haan, sahi baat hai. REST hi rakhte hain.",
+        "start": 105200,
+        "end": 109000,
+        "settled": true
+      },
+      {
+        "id": "line-18",
+        "speaker": "speaker-3",
+        "text": "Dish ki photos se server ka disk bhar raha hai. Object storage mein daal dete hain.",
+        "start": 110000,
+        "end": 115600,
+        "settled": true
+      },
+      {
+        "id": "line-19",
+        "speaker": "speaker-1",
+        "text": "Haan, final. Aaj se photos object storage mein, disk pe nahi.",
+        "start": 116300,
+        "end": 120400,
+        "settled": true
+      },
+      {
+        "id": "line-20",
+        "speaker": "speaker-3",
+        "text": "Canteen ke andar ek screen bhi lagani hai kya?",
+        "start": 131000,
+        "end": 134900,
+        "settled": true
+      },
+      {
+        "id": "line-21",
+        "speaker": "speaker-2",
+        "text": "Uske baare mein baad mein sochte hain.",
+        "start": 135500,
+        "end": 138000,
+        "settled": true
+      }
+    ],
+    "gaps": [],
+    "suggestions": [],
+    "final_questions": [],
+    "hand": null,
+    "answers": [
+      {
+        "id": "answer-1",
+        "question": "API ke liye humne kya decide kiya tha?",
+        "hand": null,
+        "text": "API ke liye REST final hua tha. GraphQL teen screens ke liye zyada kaam tha.",
+        "records": [
+          "decision-rest-api"
+        ],
+        "clip": "clip-rest-api",
+        "voice": "cut_off",
+        "said": "API ke liye REST final hua tha. GraphQL teen screens ke liye"
+      },
+      {
+        "id": "answer-2",
+        "question": null,
+        "hand": "hand-1",
+        "text": "API ke liye humne REST final kiya tha, kyunki GraphQL teen screens ke liye zyada kaam hai.",
+        "records": [
+          "decision-rest-api"
+        ],
+        "clip": "clip-rest-api",
+        "voice": "finished",
+        "said": "API ke liye humne REST final kiya tha, kyunki GraphQL teen screens ke liye zyada kaam hai."
+      }
+    ],
+    "mulberry": "not_listening",
+    "health": {
+      "at": 142000,
+      "type": "health",
+      "sound": {
+        "state": "off",
+        "level": 0.0,
+        "behind": 0,
+        "microphone": null
+      },
+      "services": [
+        {
+          "name": "hearing",
+          "label": "Hearing",
+          "state": "ok",
+          "note": ""
+        },
+        {
+          "name": "claude",
+          "label": "Claude",
+          "state": "ok",
+          "note": ""
+        },
+        {
+          "name": "voice",
+          "label": "Voice",
+          "state": "ok",
+          "note": ""
+        }
+      ],
+      "money": [
+        {
+          "use": "live",
+          "limit_usd": 25.0,
+          "spent_usd": 3.28,
+          "left_usd": 21.72,
+          "state": "ok"
+        }
+      ],
+      "server": {
+        "load": 0.4,
+        "free_memory_mb": 5200,
+        "too_busy": false
+      }
+    }
+  }
+]

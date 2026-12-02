@@ -1,0 +1,2506 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Made from agent/src/buildberry/contracts/events.py by `uv run buildberry contracts`.",
+  "$defs": {
+    "AddCard": {
+      "additionalProperties": false,
+      "description": "Puts a new card on the board. A question or job starts as `open` and a decision as `final`.",
+      "properties": {
+        "op": {
+          "const": "add",
+          "default": "add",
+          "type": "string"
+        },
+        "card": {
+          "$ref": "#/$defs/CardId",
+          "description": "A new ID, made up by whoever asks for the step."
+        },
+        "kind": {
+          "$ref": "#/$defs/CardKind"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Place"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        }
+      },
+      "required": [
+        "op",
+        "card",
+        "kind",
+        "text",
+        "parent",
+        "owner",
+        "due",
+        "place",
+        "record"
+      ],
+      "title": "AddCard",
+      "type": "object"
+    },
+    "AgentChanged": {
+      "additionalProperties": false,
+      "description": "What the agent is doing now. Its hand is separate: see `hand_up`.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "mulberry",
+          "default": "mulberry",
+          "type": "string"
+        },
+        "state": {
+          "$ref": "#/$defs/AgentState"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "state"
+      ],
+      "title": "AgentChanged",
+      "type": "object"
+    },
+    "AgentState": {
+      "description": "`not_listening`: no meeting, or listening is paused. `muted`: it listens silently.",
+      "enum": [
+        "not_listening",
+        "listening",
+        "thinking",
+        "speaking",
+        "muted"
+      ],
+      "type": "string"
+    },
+    "Answer": {
+      "additionalProperties": false,
+      "description": "Something the agent answers. It's shown on the board, and spoken if its voice is on.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/AnswerId"
+        },
+        "question": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "What it was asked, or null when it was called on for its hand."
+        },
+        "hand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/HandId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The hand it was called on for, if that's why it speaks."
+        },
+        "text": {
+          "$ref": "#/$defs/Text",
+          "description": "The whole answer as written."
+        },
+        "records": {
+          "description": "The decision records it rests on. Every one exists. Empty when there's no record, and the answer then says so.",
+          "items": {
+            "$ref": "#/$defs/DecisionId"
+          },
+          "type": "array"
+        },
+        "clip": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ClipId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "A voice clip to play with it."
+        },
+        "voice": {
+          "description": "`off`: only written, because the voice is muted or not working. `waiting`: about to be spoken. `cut_off`: somebody stopped it.",
+          "enum": [
+            "off",
+            "waiting",
+            "speaking",
+            "finished",
+            "cut_off"
+          ],
+          "type": "string"
+        },
+        "said": {
+          "description": "The part of it people really heard, as reported by what played it. This is what the agent remembers having said.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "question",
+        "hand",
+        "text",
+        "records",
+        "clip",
+        "voice",
+        "said"
+      ],
+      "title": "Answer",
+      "type": "object"
+    },
+    "AnswerFinal": {
+      "additionalProperties": false,
+      "description": "Answer \"final, or just an idea?\".",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "answer_final",
+          "default": "answer_final",
+          "type": "string"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who is answering, or null if the page doesn't know."
+        },
+        "question": {
+          "$ref": "#/$defs/QuestionId"
+        },
+        "answer": {
+          "$ref": "#/$defs/FinalChoice"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "by",
+        "question",
+        "answer"
+      ],
+      "title": "AnswerFinal",
+      "type": "object"
+    },
+    "AnswerGiven": {
+      "additionalProperties": false,
+      "description": "A new answer, or how far an earlier one has been spoken.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "answer",
+          "default": "answer",
+          "type": "string"
+        },
+        "answer": {
+          "$ref": "#/$defs/Answer"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "answer"
+      ],
+      "title": "AnswerGiven",
+      "type": "object"
+    },
+    "AnswerId": {
+      "description": "Names one answer of the agent: `answer-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^answer-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "AnswerSuggestion": {
+      "additionalProperties": false,
+      "description": "Take a suggestion or let it go. Taking it makes its step, with the person as its author.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "answer_suggestion",
+          "default": "answer_suggestion",
+          "type": "string"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who is asking, or null if the page doesn't know."
+        },
+        "suggestion": {
+          "$ref": "#/$defs/SuggestionId"
+        },
+        "take": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "by",
+        "suggestion",
+        "take"
+      ],
+      "title": "AnswerSuggestion",
+      "type": "object"
+    },
+    "Ask": {
+      "additionalProperties": false,
+      "description": "Ask the agent something without saying its name.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "ask",
+          "default": "ask",
+          "type": "string"
+        },
+        "text": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Text"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The typed question, or null to take the next thing said aloud as the question."
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "text"
+      ],
+      "title": "Ask",
+      "type": "object"
+    },
+    "Author": {
+      "additionalProperties": false,
+      "description": "Who made a step. A step a person orders aloud is that person's, even though the agent carries it out.",
+      "properties": {
+        "kind": {
+          "enum": [
+            "mulberry",
+            "person"
+          ],
+          "type": "string"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The person's name, or null for the agent and for a person nobody named."
+        }
+      },
+      "required": [
+        "kind",
+        "name"
+      ],
+      "title": "Author",
+      "type": "object"
+    },
+    "Board": {
+      "additionalProperties": false,
+      "description": "The whole board after its last step.",
+      "properties": {
+        "last_step": {
+          "description": "The number of the last step in it. 0 is the empty board.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "cards": {
+          "default": [],
+          "description": "In the order they were added.",
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "type": "array"
+        },
+        "links": {
+          "default": [],
+          "description": "In the order they were added.",
+          "items": {
+            "$ref": "#/$defs/CardLink"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "last_step",
+        "cards",
+        "links"
+      ],
+      "title": "Board",
+      "type": "object"
+    },
+    "CallOnHand": {
+      "additionalProperties": false,
+      "description": "Let the agent say what its hand is up for.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "call_on_hand",
+          "default": "call_on_hand",
+          "type": "string"
+        },
+        "hand": {
+          "$ref": "#/$defs/HandId"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "hand"
+      ],
+      "title": "CallOnHand",
+      "type": "object"
+    },
+    "Card": {
+      "additionalProperties": false,
+      "description": "One card as the board shows it now.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/CardId"
+        },
+        "kind": {
+          "$ref": "#/$defs/CardKind"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The card this one belongs under, or null."
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Who looks after it."
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The day a job should be done by."
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Place"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null until somebody puts it somewhere. The board then finds it a free spot, and no other card moves."
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The decision record this card stands for. It also brings a decision from an earlier meeting onto the board."
+        },
+        "author": {
+          "$ref": "#/$defs/Author",
+          "description": "Who added it."
+        },
+        "added_at": {
+          "$ref": "#/$defs/Ms"
+        },
+        "lines": {
+          "description": "The lines of talk it came from, oldest first.",
+          "items": {
+            "$ref": "#/$defs/LineId"
+          },
+          "type": "array"
+        },
+        "locked": {
+          "description": "True once a person has added it, edited it, withdrawn it or undone a step on it. Moving it doesn't count. The agent's changes to a locked card become suggestions.",
+          "type": "boolean"
+        },
+        "withdrawn": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it was withdrawn, or null while it counts. A withdrawn card is struck through and stays on the board."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "text",
+        "status",
+        "parent",
+        "owner",
+        "due",
+        "place",
+        "record",
+        "author",
+        "added_at",
+        "lines",
+        "locked",
+        "withdrawn"
+      ],
+      "title": "Card",
+      "type": "object"
+    },
+    "CardChanges": {
+      "additionalProperties": false,
+      "description": "The fields of a card that change. A missing field stays as it is, and `null` empties it.",
+      "minProperties": 1,
+      "properties": {
+        "kind": {
+          "$ref": "#/$defs/CardKind"
+        },
+        "text": {
+          "$ref": "#/$defs/Text"
+        },
+        "status": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardStatus"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "parent": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "owner": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "due": {
+          "anyOf": [
+            {
+              "format": "date",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "place": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Place"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionId"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "title": "CardChanges",
+      "type": "object"
+    },
+    "CardId": {
+      "description": "Names one card on one meeting's board: `card-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^card-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "CardKind": {
+      "description": "`idea`: suggested, not settled. `question`: something to answer. `option`: one possible answer. `reason`: why or why not. `decision`: settled by a person. `job`: something somebody has to do. When a person settles an idea or an option, its kind changes to `decision`.",
+      "enum": [
+        "idea",
+        "question",
+        "option",
+        "reason",
+        "decision",
+        "job"
+      ],
+      "type": "string"
+    },
+    "CardLink": {
+      "additionalProperties": false,
+      "description": "One link between two cards as the board shows it now.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LinkId"
+        },
+        "kind": {
+          "$ref": "#/$defs/LinkKind"
+        },
+        "source": {
+          "$ref": "#/$defs/CardId"
+        },
+        "target": {
+          "$ref": "#/$defs/CardId"
+        },
+        "author": {
+          "$ref": "#/$defs/Author"
+        },
+        "withdrawn": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Why it was withdrawn, or null while it counts."
+        }
+      },
+      "required": [
+        "id",
+        "kind",
+        "source",
+        "target",
+        "author",
+        "withdrawn"
+      ],
+      "title": "CardLink",
+      "type": "object"
+    },
+    "CardStatus": {
+      "description": "Questions and jobs are `open` or `done`. Decisions are `final`, `replaced` or `needs_another_look`. Ideas, options and reasons have no status.",
+      "enum": [
+        "open",
+        "done",
+        "final",
+        "replaced",
+        "needs_another_look"
+      ],
+      "type": "string"
+    },
+    "ChangeCard": {
+      "additionalProperties": false,
+      "description": "Changes some fields of one card.",
+      "properties": {
+        "op": {
+          "const": "change",
+          "default": "change",
+          "type": "string"
+        },
+        "card": {
+          "$ref": "#/$defs/CardId"
+        },
+        "changes": {
+          "$ref": "#/$defs/CardChanges"
+        }
+      },
+      "required": [
+        "op",
+        "card",
+        "changes"
+      ],
+      "title": "ChangeCard",
+      "type": "object"
+    },
+    "ClipId": {
+      "description": "Names a piece of saved voice: `clip-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^clip-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "DecisionId": {
+      "description": "Names a decision record, the same in every meeting and in the project's repo: `decision-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^decision-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "DismissHand": {
+      "additionalProperties": false,
+      "description": "Not now.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "dismiss_hand",
+          "default": "dismiss_hand",
+          "type": "string"
+        },
+        "hand": {
+          "$ref": "#/$defs/HandId"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "hand"
+      ],
+      "title": "DismissHand",
+      "type": "object"
+    },
+    "EndMeeting": {
+      "additionalProperties": false,
+      "description": "End the meeting that's on.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "end_meeting",
+          "default": "end_meeting",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request",
+        "type"
+      ],
+      "title": "EndMeeting",
+      "type": "object"
+    },
+    "Feature": {
+      "description": "Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo.",
+      "enum": [
+        "table",
+        "meet",
+        "recordings",
+        "final_question",
+        "ask",
+        "hand",
+        "voice",
+        "clips",
+        "publish"
+      ],
+      "type": "string"
+    },
+    "FinalChoice": {
+      "description": "`final`: the card becomes a final decision and gets a record. `idea`: it stays what it is. `not_a_decision`: the card is withdrawn.",
+      "enum": [
+        "final",
+        "idea",
+        "not_a_decision"
+      ],
+      "type": "string"
+    },
+    "FinalQuestion": {
+      "additionalProperties": false,
+      "description": "Something sounded decided, so the board asks whether it's final.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/QuestionId"
+        },
+        "card": {
+          "$ref": "#/$defs/CardId",
+          "description": "The idea or option it's about."
+        },
+        "text": {
+          "$ref": "#/$defs/Text",
+          "description": "What would be settled, in one sentence."
+        },
+        "lines": {
+          "description": "The lines that made it sound decided.",
+          "items": {
+            "$ref": "#/$defs/LineId"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "card",
+        "text",
+        "lines"
+      ],
+      "title": "FinalQuestion",
+      "type": "object"
+    },
+    "FinalQuestionAnswered": {
+      "additionalProperties": false,
+      "description": "A final question is closed. Its effect on the card comes as a `step`.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "final_answer",
+          "default": "final_answer",
+          "type": "string"
+        },
+        "question": {
+          "$ref": "#/$defs/QuestionId"
+        },
+        "answer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/FinalChoice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null if it closed without an answer, such as when the card was withdrawn."
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "question",
+        "answer"
+      ],
+      "title": "FinalQuestionAnswered",
+      "type": "object"
+    },
+    "FinalQuestionAsked": {
+      "additionalProperties": false,
+      "description": "The board asks \"final, or just an idea?\".",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "final_question",
+          "default": "final_question",
+          "type": "string"
+        },
+        "question": {
+          "$ref": "#/$defs/FinalQuestion"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "question"
+      ],
+      "title": "FinalQuestionAsked",
+      "type": "object"
+    },
+    "FromPage": {
+      "discriminator": {
+        "mapping": {
+          "answer_final": "#/$defs/AnswerFinal",
+          "answer_suggestion": "#/$defs/AnswerSuggestion",
+          "ask": "#/$defs/Ask",
+          "call_on_hand": "#/$defs/CallOnHand",
+          "dismiss_hand": "#/$defs/DismissHand",
+          "end_meeting": "#/$defs/EndMeeting",
+          "mute": "#/$defs/Mute",
+          "name_speaker": "#/$defs/NameSpeaker",
+          "pause": "#/$defs/PauseListening",
+          "start_meeting": "#/$defs/StartMeeting",
+          "step_request": "#/$defs/StepRequest",
+          "stop_speaking": "#/$defs/StopSpeaking",
+          "undo": "#/$defs/UndoRequest"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/StartMeeting"
+        },
+        {
+          "$ref": "#/$defs/EndMeeting"
+        },
+        {
+          "$ref": "#/$defs/PauseListening"
+        },
+        {
+          "$ref": "#/$defs/StepRequest"
+        },
+        {
+          "$ref": "#/$defs/UndoRequest"
+        },
+        {
+          "$ref": "#/$defs/AnswerSuggestion"
+        },
+        {
+          "$ref": "#/$defs/NameSpeaker"
+        },
+        {
+          "$ref": "#/$defs/Mute"
+        },
+        {
+          "$ref": "#/$defs/Ask"
+        },
+        {
+          "$ref": "#/$defs/StopSpeaking"
+        },
+        {
+          "$ref": "#/$defs/AnswerFinal"
+        },
+        {
+          "$ref": "#/$defs/CallOnHand"
+        },
+        {
+          "$ref": "#/$defs/DismissHand"
+        }
+      ]
+    },
+    "Gap": {
+      "additionalProperties": false,
+      "description": "A stretch of the meeting whose sound was lost, such as after a long time offline.",
+      "properties": {
+        "start": {
+          "$ref": "#/$defs/Ms"
+        },
+        "end": {
+          "$ref": "#/$defs/Ms"
+        }
+      },
+      "required": [
+        "start",
+        "end"
+      ],
+      "title": "Gap",
+      "type": "object"
+    },
+    "Hand": {
+      "additionalProperties": false,
+      "description": "The agent's raised hand. It says nothing until somebody calls on it.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/HandId"
+        },
+        "reason": {
+          "$ref": "#/$defs/HandReason"
+        },
+        "record": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/DecisionId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The decision it's about, if it has a record."
+        },
+        "card": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The card it's about, if it's on the board."
+        },
+        "sentence": {
+          "$ref": "#/$defs/Text",
+          "description": "The one sentence it would say."
+        },
+        "lines": {
+          "description": "The lines of talk that raised it.",
+          "items": {
+            "$ref": "#/$defs/LineId"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "reason",
+        "record",
+        "card",
+        "sentence",
+        "lines"
+      ],
+      "title": "Hand",
+      "type": "object"
+    },
+    "HandDown": {
+      "additionalProperties": false,
+      "description": "The agent's hand went down.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "hand_down",
+          "default": "hand_down",
+          "type": "string"
+        },
+        "hand": {
+          "$ref": "#/$defs/HandId"
+        },
+        "because": {
+          "description": "`ignored`: nobody reacted in time. `settled`: the team sorted it out by itself.",
+          "enum": [
+            "called_on",
+            "dismissed",
+            "ignored",
+            "settled"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "hand",
+        "because"
+      ],
+      "title": "HandDown",
+      "type": "object"
+    },
+    "HandId": {
+      "description": "Names one raising of the agent's hand: `hand-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^hand-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "HandReason": {
+      "description": "`against_a_decision`: the talk goes against a final decision. `no_owner`: something final has nobody looking after it. `left_open`: a question was dropped without an answer.",
+      "enum": [
+        "against_a_decision",
+        "no_owner",
+        "left_open"
+      ],
+      "type": "string"
+    },
+    "HandUp": {
+      "additionalProperties": false,
+      "description": "The agent raised its hand.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "hand_up",
+          "default": "hand_up",
+          "type": "string"
+        },
+        "hand": {
+          "$ref": "#/$defs/Hand"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "hand"
+      ],
+      "title": "HandUp",
+      "type": "object"
+    },
+    "Health": {
+      "additionalProperties": false,
+      "description": "How everything is doing. Sent every second or so, and at once when something breaks.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "health",
+          "default": "health",
+          "type": "string"
+        },
+        "sound": {
+          "$ref": "#/$defs/SoundHealth"
+        },
+        "services": {
+          "items": {
+            "$ref": "#/$defs/ServiceHealth"
+          },
+          "type": "array"
+        },
+        "money": {
+          "items": {
+            "$ref": "#/$defs/Money"
+          },
+          "type": "array"
+        },
+        "server": {
+          "$ref": "#/$defs/ServerHealth"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "sound",
+        "services",
+        "money",
+        "server"
+      ],
+      "title": "Health",
+      "type": "object"
+    },
+    "Heard": {
+      "additionalProperties": false,
+      "description": "Live text. The same line comes again as more of it is heard, and once more when it's settled.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "heard",
+          "default": "heard",
+          "type": "string"
+        },
+        "line": {
+          "$ref": "#/$defs/Line"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "line"
+      ],
+      "title": "Heard",
+      "type": "object"
+    },
+    "Hello": {
+      "additionalProperties": false,
+      "description": "The first message on every connection.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "hello",
+          "default": "hello",
+          "type": "string"
+        },
+        "page": {
+          "$ref": "#/$defs/PageId",
+          "description": "This page's own ID."
+        },
+        "features": {
+          "description": "What's switched on. A page shows no button for anything else.",
+          "items": {
+            "$ref": "#/$defs/Feature"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "page",
+        "features"
+      ],
+      "title": "Hello",
+      "type": "object"
+    },
+    "Line": {
+      "additionalProperties": false,
+      "description": "One line of talk.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/LineId"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpeakerId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null if the hearing service can't tell voices apart."
+        },
+        "text": {
+          "description": "What was heard, in the language and letters it was heard in.",
+          "type": "string"
+        },
+        "start": {
+          "$ref": "#/$defs/Ms"
+        },
+        "end": {
+          "$ref": "#/$defs/Ms",
+          "description": "When it ended, or how far it has been heard while it isn't settled."
+        },
+        "settled": {
+          "description": "False while the words may still change. Only settled lines are used for cards, quotes and clips.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id",
+        "speaker",
+        "text",
+        "start",
+        "end",
+        "settled"
+      ],
+      "title": "Line",
+      "type": "object"
+    },
+    "LineId": {
+      "description": "Names one line of talk in one meeting: `line-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^line-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "LinkCards": {
+      "additionalProperties": false,
+      "description": "Links two cards.",
+      "properties": {
+        "op": {
+          "const": "link",
+          "default": "link",
+          "type": "string"
+        },
+        "link": {
+          "$ref": "#/$defs/LinkId",
+          "description": "A new ID, made up by whoever asks for the step."
+        },
+        "kind": {
+          "$ref": "#/$defs/LinkKind"
+        },
+        "source": {
+          "$ref": "#/$defs/CardId"
+        },
+        "target": {
+          "$ref": "#/$defs/CardId"
+        }
+      },
+      "required": [
+        "op",
+        "link",
+        "kind",
+        "source",
+        "target"
+      ],
+      "title": "LinkCards",
+      "type": "object"
+    },
+    "LinkId": {
+      "description": "Names one link on one meeting's board: `link-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^link-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "LinkKind": {
+      "description": "Read it as a sentence: the `source` card replaces, answers or rejects the `target`.",
+      "enum": [
+        "replaces",
+        "depends_on",
+        "conflicts_with",
+        "answers",
+        "supports",
+        "rejects"
+      ],
+      "type": "string"
+    },
+    "Meeting": {
+      "additionalProperties": false,
+      "description": "One meeting. It stays on the server.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/MeetingId"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "mode": {
+          "$ref": "#/$defs/MeetingMode"
+        },
+        "people": {
+          "description": "The names of who is there, as typed at the start.",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        },
+        "words": {
+          "description": "Words the hearing service should expect, such as `Postgres`. Names are added to them.",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        },
+        "began_at": {
+          "$ref": "#/$defs/When",
+          "description": "The calendar time of 0 ms. Only for showing a date: everything else counts from 0."
+        },
+        "length": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "How long it lasted, or null while it's on."
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "mode",
+        "people",
+        "words",
+        "began_at",
+        "length"
+      ],
+      "title": "Meeting",
+      "type": "object"
+    },
+    "MeetingId": {
+      "description": "Names a meeting: `meeting-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^meeting-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "MeetingMode": {
+      "description": "`table`: a page in the room is the microphone and speaker. `meet`: a Google Meet call. `recording`: a saved sound file, played in as if it were live.",
+      "enum": [
+        "table",
+        "meet",
+        "recording"
+      ],
+      "type": "string"
+    },
+    "Money": {
+      "additionalProperties": false,
+      "description": "Claude money for one use. Each use has its own key and its own limit, in US dollars.",
+      "properties": {
+        "use": {
+          "enum": [
+            "building",
+            "live",
+            "pull_requests"
+          ],
+          "type": "string"
+        },
+        "limit_usd": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "spent_usd": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "left_usd": {
+          "minimum": 0,
+          "type": "number"
+        },
+        "state": {
+          "description": "Decided by the program, so pages needn't know the limits. From `half_used` on, people are told. `used_up`: no more calls are made.",
+          "enum": [
+            "ok",
+            "half_used",
+            "nearly_used",
+            "used_up"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "use",
+        "limit_usd",
+        "spent_usd",
+        "left_usd",
+        "state"
+      ],
+      "title": "Money",
+      "type": "object"
+    },
+    "Ms": {
+      "description": "Milliseconds of sound since the meeting began, counted from the sound that arrived and never from a clock on the wall.",
+      "minimum": 0,
+      "type": "integer"
+    },
+    "Mute": {
+      "additionalProperties": false,
+      "description": "Turn the agent's voice off or on. It goes on listening, and answers in writing.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "mute",
+          "default": "mute",
+          "type": "string"
+        },
+        "on": {
+          "description": "True mutes, false lets it speak again.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "on"
+      ],
+      "title": "Mute",
+      "type": "object"
+    },
+    "NameSpeaker": {
+      "additionalProperties": false,
+      "description": "Say who a voice is. Names every line of that voice, or one line when voices can't be told apart.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "name_speaker",
+          "default": "name_speaker",
+          "type": "string"
+        },
+        "speaker": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SpeakerId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "line": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/LineId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
+        "name": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "speaker",
+        "line",
+        "name"
+      ],
+      "title": "NameSpeaker",
+      "type": "object"
+    },
+    "PageId": {
+      "description": "Names one open page, for as long as it stays open: `page-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^page-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "PauseListening": {
+      "additionalProperties": false,
+      "description": "Stop or go on listening, without ending the meeting. The meeting's clock goes on.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "pause",
+          "default": "pause",
+          "type": "string"
+        },
+        "on": {
+          "description": "True pauses, false goes on.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "on"
+      ],
+      "title": "PauseListening",
+      "type": "object"
+    },
+    "Place": {
+      "additionalProperties": false,
+      "description": "Where a card's top left corner is, in the board's own units, which zooming doesn't change.",
+      "properties": {
+        "x": {
+          "type": "number"
+        },
+        "y": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "x",
+        "y"
+      ],
+      "title": "Place",
+      "type": "object"
+    },
+    "QuestionId": {
+      "description": "Names one \"final, or just an idea?\" question: `question-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^question-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "Refused": {
+      "additionalProperties": false,
+      "description": "What this page asked for didn't happen. Only the page that asked gets it.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "refused",
+          "default": "refused",
+          "type": "string"
+        },
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "because": {
+          "$ref": "#/$defs/RefusedBecause"
+        },
+        "message": {
+          "$ref": "#/$defs/Text",
+          "description": "The same in plain words, to show to a person."
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "request",
+        "because",
+        "message"
+      ],
+      "title": "Refused",
+      "type": "object"
+    },
+    "RefusedBecause": {
+      "description": "`not_found`: it names something that doesn't exist. `already_there`: that ID is taken. `not_allowed`: only a person may do it. `locked`: a person has edited the card. `changed_since`: a later step has to be undone first. `not_valid`: it doesn't make sense. `not_now`: not at this moment, such as ending a meeting when none is on.",
+      "enum": [
+        "not_found",
+        "already_there",
+        "not_allowed",
+        "locked",
+        "changed_since",
+        "not_valid",
+        "not_now"
+      ],
+      "type": "string"
+    },
+    "RequestId": {
+      "description": "Made up by the page for each thing it sends, such as a random UUID. The answer names it, and a request that arrives twice after a lost connection is carried out once.",
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+    },
+    "ServerHealth": {
+      "additionalProperties": false,
+      "description": "How busy the server is.",
+      "properties": {
+        "load": {
+          "description": "Jobs running or waiting, for each processor thread. Above 1, some are waiting.",
+          "minimum": 0,
+          "type": "number"
+        },
+        "free_memory_mb": {
+          "minimum": 0,
+          "type": "integer"
+        },
+        "too_busy": {
+          "description": "True when it's too busy to hold a meeting.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "load",
+        "free_memory_mb",
+        "too_busy"
+      ],
+      "title": "ServerHealth",
+      "type": "object"
+    },
+    "ServiceHealth": {
+      "additionalProperties": false,
+      "description": "One thing the program needs from outside itself, such as the hearing service.",
+      "properties": {
+        "name": {
+          "$ref": "#/$defs/Text",
+          "description": "A short name that stays the same, such as `hearing`."
+        },
+        "label": {
+          "$ref": "#/$defs/Text",
+          "description": "The name to show, such as `Hearing`."
+        },
+        "state": {
+          "enum": [
+            "ok",
+            "slow",
+            "down",
+            "off"
+          ],
+          "type": "string"
+        },
+        "note": {
+          "description": "What's wrong and how to fix it, in plain words. Empty when all is well.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "label",
+        "state",
+        "note"
+      ],
+      "title": "ServiceHealth",
+      "type": "object"
+    },
+    "Snapshot": {
+      "additionalProperties": false,
+      "description": "Everything there is to show now.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "snapshot",
+          "default": "snapshot",
+          "type": "string"
+        },
+        "meeting": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Meeting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The meeting that's on or the last one shown, or null if none."
+        },
+        "board": {
+          "$ref": "#/$defs/Board"
+        },
+        "speakers": {
+          "items": {
+            "$ref": "#/$defs/Speaker"
+          },
+          "type": "array"
+        },
+        "lines": {
+          "items": {
+            "$ref": "#/$defs/Line"
+          },
+          "type": "array"
+        },
+        "gaps": {
+          "items": {
+            "$ref": "#/$defs/Gap"
+          },
+          "type": "array"
+        },
+        "suggestions": {
+          "description": "The open ones.",
+          "items": {
+            "$ref": "#/$defs/Suggestion"
+          },
+          "type": "array"
+        },
+        "final_questions": {
+          "description": "The open ones.",
+          "items": {
+            "$ref": "#/$defs/FinalQuestion"
+          },
+          "type": "array"
+        },
+        "hand": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Hand"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The raised hand, or null if it's down."
+        },
+        "answers": {
+          "description": "All of this meeting's, oldest first.",
+          "items": {
+            "$ref": "#/$defs/Answer"
+          },
+          "type": "array"
+        },
+        "mulberry": {
+          "$ref": "#/$defs/AgentState"
+        },
+        "health": {
+          "$ref": "#/$defs/Health"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "meeting",
+        "board",
+        "speakers",
+        "lines",
+        "gaps",
+        "suggestions",
+        "final_questions",
+        "hand",
+        "answers",
+        "mulberry",
+        "health"
+      ],
+      "title": "Snapshot",
+      "type": "object"
+    },
+    "SoundHealth": {
+      "additionalProperties": false,
+      "description": "How the meeting's sound is arriving.",
+      "properties": {
+        "state": {
+          "description": "`off`: no microphone is open. `reconnecting`: the line is down, and the page keeps the sound. `catching_up`: kept sound is still arriving, so the agent stays quiet.",
+          "enum": [
+            "off",
+            "connected",
+            "reconnecting",
+            "catching_up"
+          ],
+          "type": "string"
+        },
+        "level": {
+          "description": "How loud it is now, from silence to as loud as it gets.",
+          "maximum": 1,
+          "minimum": 0,
+          "type": "number"
+        },
+        "behind": {
+          "description": "How many milliseconds of sound are still to come.",
+          "minimum": 0,
+          "type": "integer"
+        },
+        "microphone": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/PageId"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The page that has the microphone. Null if there's none, or if it's a Meet call."
+        }
+      },
+      "required": [
+        "state",
+        "level",
+        "behind",
+        "microphone"
+      ],
+      "title": "SoundHealth",
+      "type": "object"
+    },
+    "SoundLost": {
+      "additionalProperties": false,
+      "description": "Some of the meeting's sound will never arrive.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "gap",
+          "default": "gap",
+          "type": "string"
+        },
+        "gap": {
+          "$ref": "#/$defs/Gap"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "gap"
+      ],
+      "title": "SoundLost",
+      "type": "object"
+    },
+    "Speaker": {
+      "additionalProperties": false,
+      "description": "One voice in the meeting.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/SpeakerId"
+        },
+        "name": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null until somebody says who it is."
+        }
+      },
+      "required": [
+        "id",
+        "name"
+      ],
+      "title": "Speaker",
+      "type": "object"
+    },
+    "SpeakerId": {
+      "description": "Names one voice in one meeting: `speaker-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^speaker-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "Speakers": {
+      "additionalProperties": false,
+      "description": "A new voice, or a voice that got a name.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "speakers",
+          "default": "speakers",
+          "type": "string"
+        },
+        "speakers": {
+          "description": "All of them, not only the new one.",
+          "items": {
+            "$ref": "#/$defs/Speaker"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "speakers"
+      ],
+      "title": "Speakers",
+      "type": "object"
+    },
+    "StartMeeting": {
+      "additionalProperties": false,
+      "description": "Start a meeting. Only one can be on at a time.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "start_meeting",
+          "default": "start_meeting",
+          "type": "string"
+        },
+        "mode": {
+          "$ref": "#/$defs/MeetingMode"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "people": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        },
+        "words": {
+          "default": [],
+          "description": "Special words to expect.",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        },
+        "recording": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Which saved recording to play, by its name in the list the program gives. Never a path. Set exactly when `mode` is `recording`."
+        },
+        "everyone_agreed": {
+          "default": false,
+          "description": "Somebody tapped that everyone agreed to be recorded.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "mode",
+        "title",
+        "people",
+        "words",
+        "recording",
+        "everyone_agreed"
+      ],
+      "title": "StartMeeting",
+      "type": "object"
+    },
+    "Step": {
+      "additionalProperties": false,
+      "description": "One change to the board.",
+      "properties": {
+        "number": {
+          "description": "1 for a meeting's first step, then one more each time, no gaps.",
+          "minimum": 1,
+          "type": "integer"
+        },
+        "at": {
+          "$ref": "#/$defs/Ms"
+        },
+        "author": {
+          "$ref": "#/$defs/Author"
+        },
+        "lines": {
+          "default": [],
+          "description": "The lines of talk it came from. Empty for a step made by hand.",
+          "items": {
+            "$ref": "#/$defs/LineId"
+          },
+          "type": "array"
+        },
+        "action": {
+          "$ref": "#/$defs/StepAction"
+        }
+      },
+      "required": [
+        "number",
+        "at",
+        "author",
+        "lines",
+        "action"
+      ],
+      "title": "Step",
+      "type": "object"
+    },
+    "StepAction": {
+      "discriminator": {
+        "mapping": {
+          "add": "#/$defs/AddCard",
+          "change": "#/$defs/ChangeCard",
+          "link": "#/$defs/LinkCards",
+          "undo": "#/$defs/Undo",
+          "withdraw": "#/$defs/Withdraw"
+        },
+        "propertyName": "op"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/AddCard"
+        },
+        {
+          "$ref": "#/$defs/ChangeCard"
+        },
+        {
+          "$ref": "#/$defs/LinkCards"
+        },
+        {
+          "$ref": "#/$defs/Withdraw"
+        },
+        {
+          "$ref": "#/$defs/Undo"
+        }
+      ]
+    },
+    "StepMade": {
+      "additionalProperties": false,
+      "description": "A step was made. A page shows what came out and needs no rules of its own.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "step",
+          "default": "step",
+          "type": "string"
+        },
+        "step": {
+          "$ref": "#/$defs/Step"
+        },
+        "cards": {
+          "description": "Every card it added or changed, as it is after the step.",
+          "items": {
+            "$ref": "#/$defs/Card"
+          },
+          "type": "array"
+        },
+        "links": {
+          "description": "Every link it added or changed, as it is after the step.",
+          "items": {
+            "$ref": "#/$defs/CardLink"
+          },
+          "type": "array"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "step",
+        "cards",
+        "links"
+      ],
+      "title": "StepMade",
+      "type": "object"
+    },
+    "StepRequest": {
+      "additionalProperties": false,
+      "description": "Ask for one step or several. Either all of them are made, or none is and the page gets `refused`.\n\nThe program gives the steps their numbers, time and author: a page's steps are always a person's.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "step_request",
+          "default": "step_request",
+          "type": "string"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who is asking, or null if the page doesn't know."
+        },
+        "actions": {
+          "items": {
+            "$ref": "#/$defs/StepAction"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "by",
+        "actions"
+      ],
+      "title": "StepRequest",
+      "type": "object"
+    },
+    "StopSpeaking": {
+      "additionalProperties": false,
+      "description": "Stop the answer that's being spoken now. Saying so aloud does the same.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "stop_speaking",
+          "default": "stop_speaking",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request",
+        "type"
+      ],
+      "title": "StopSpeaking",
+      "type": "object"
+    },
+    "Suggestion": {
+      "additionalProperties": false,
+      "description": "A step the agent would make if a person hadn't edited that card. A person takes it or lets it go.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/SuggestionId"
+        },
+        "at": {
+          "$ref": "#/$defs/Ms"
+        },
+        "action": {
+          "$ref": "#/$defs/StepAction"
+        },
+        "lines": {
+          "description": "The lines of talk it came from.",
+          "items": {
+            "$ref": "#/$defs/LineId"
+          },
+          "type": "array"
+        },
+        "state": {
+          "enum": [
+            "open",
+            "taken",
+            "dismissed"
+          ],
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "action",
+        "lines",
+        "state"
+      ],
+      "title": "Suggestion",
+      "type": "object"
+    },
+    "SuggestionId": {
+      "description": "Names a step the agent would like to make: `suggestion-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^suggestion-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "SuggestionMade": {
+      "additionalProperties": false,
+      "description": "A new suggestion, or an earlier one that was taken or dismissed.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "suggestion",
+          "default": "suggestion",
+          "type": "string"
+        },
+        "suggestion": {
+          "$ref": "#/$defs/Suggestion"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "suggestion"
+      ],
+      "title": "SuggestionMade",
+      "type": "object"
+    },
+    "Text": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "ToPage": {
+      "discriminator": {
+        "mapping": {
+          "answer": "#/$defs/AnswerGiven",
+          "final_answer": "#/$defs/FinalQuestionAnswered",
+          "final_question": "#/$defs/FinalQuestionAsked",
+          "gap": "#/$defs/SoundLost",
+          "hand_down": "#/$defs/HandDown",
+          "hand_up": "#/$defs/HandUp",
+          "health": "#/$defs/Health",
+          "heard": "#/$defs/Heard",
+          "hello": "#/$defs/Hello",
+          "mulberry": "#/$defs/AgentChanged",
+          "refused": "#/$defs/Refused",
+          "snapshot": "#/$defs/Snapshot",
+          "speakers": "#/$defs/Speakers",
+          "step": "#/$defs/StepMade",
+          "suggestion": "#/$defs/SuggestionMade"
+        },
+        "propertyName": "type"
+      },
+      "oneOf": [
+        {
+          "$ref": "#/$defs/Hello"
+        },
+        {
+          "$ref": "#/$defs/Snapshot"
+        },
+        {
+          "$ref": "#/$defs/StepMade"
+        },
+        {
+          "$ref": "#/$defs/SuggestionMade"
+        },
+        {
+          "$ref": "#/$defs/Heard"
+        },
+        {
+          "$ref": "#/$defs/Speakers"
+        },
+        {
+          "$ref": "#/$defs/SoundLost"
+        },
+        {
+          "$ref": "#/$defs/AgentChanged"
+        },
+        {
+          "$ref": "#/$defs/FinalQuestionAsked"
+        },
+        {
+          "$ref": "#/$defs/FinalQuestionAnswered"
+        },
+        {
+          "$ref": "#/$defs/HandUp"
+        },
+        {
+          "$ref": "#/$defs/HandDown"
+        },
+        {
+          "$ref": "#/$defs/AnswerGiven"
+        },
+        {
+          "$ref": "#/$defs/Health"
+        },
+        {
+          "$ref": "#/$defs/Refused"
+        }
+      ]
+    },
+    "Undo": {
+      "additionalProperties": false,
+      "description": "Reverses one earlier step, which may itself be an undo. The earlier step stays in the list.\n\nAn added card or link is withdrawn, a withdrawn one comes back, and changed fields get their old values.\nIt's refused if a later step has changed the same fields: that one has to be undone first.",
+      "properties": {
+        "op": {
+          "const": "undo",
+          "default": "undo",
+          "type": "string"
+        },
+        "step": {
+          "description": "The number of the step to reverse.",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "op",
+        "step"
+      ],
+      "title": "Undo",
+      "type": "object"
+    },
+    "UndoRequest": {
+      "additionalProperties": false,
+      "description": "Ask to reverse one step.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "undo",
+          "default": "undo",
+          "type": "string"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who is asking, or null if the page doesn't know."
+        },
+        "step": {
+          "description": "The step's number.",
+          "minimum": 1,
+          "type": "integer"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "by",
+        "step"
+      ],
+      "title": "UndoRequest",
+      "type": "object"
+    },
+    "When": {
+      "description": "A calendar date and time with its time zone, for what a person reads as a date.",
+      "format": "date-time",
+      "type": "string"
+    },
+    "Withdraw": {
+      "additionalProperties": false,
+      "description": "Strikes through one card or link. Nothing is ever removed.",
+      "properties": {
+        "op": {
+          "const": "withdraw",
+          "default": "withdraw",
+          "type": "string"
+        },
+        "target": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CardId"
+            },
+            {
+              "$ref": "#/$defs/LinkId"
+            }
+          ]
+        },
+        "why": {
+          "$ref": "#/$defs/Text"
+        }
+      },
+      "required": [
+        "op",
+        "target",
+        "why"
+      ],
+      "title": "Withdraw",
+      "type": "object"
+    }
+  }
+}
