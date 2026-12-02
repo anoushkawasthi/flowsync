@@ -28,7 +28,12 @@ log = logging.getLogger(__name__)
 AT_ONCE = 5
 """How many pieces of sound go into one message, if they're there: 100 ms."""
 IDLE_SECONDS = 1.0
-"""After this long without sound, such as while listening is paused, a service is told to settle what it has."""
+"""How long sound is waited for before a service may get something else in its place."""
+A_PAUSE = 3
+"""After so many of those, a service is told to settle what it has: listening was paused, or a microphone is gone.
+
+Earlier would cut a word in two whenever a network is slow for a moment.
+"""
 PING_SECONDS = 5.0
 """How often a connection is tried, and how long an answer may take. A line that went dead is noticed this way."""
 WAITS = (0.2, 0.5, 1, 2, 5)
@@ -206,7 +211,7 @@ class Conversation(ABC):
 
     @abstractmethod
     async def send_idle(self, socket: ClientConnection, seconds: int) -> None:
-        """No sound came for this many seconds."""
+        """No sound came for this many seconds. It's called for each of them."""
 
     @abstractmethod
     async def send_end(self, socket: ClientConnection) -> None:

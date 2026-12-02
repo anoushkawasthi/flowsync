@@ -15,7 +15,7 @@ from urllib.parse import urlencode
 from websockets.asyncio.client import ClientConnection
 
 from ..contracts.sound import MICROPHONE_RATE
-from .service import Backlog, Conversation, Dropped, Lines, LiveService, Part, Refused
+from .service import A_PAUSE, Backlog, Conversation, Dropped, Lines, LiveService, Part, Refused
 
 log = logging.getLogger(__name__)
 
@@ -72,7 +72,7 @@ class _Conversation(Conversation):
         await _tell(socket, "audio_input", audio=base64.b64encode(samples).decode())
 
     async def send_idle(self, socket: ClientConnection, seconds: int) -> None:
-        if seconds == 1:  # it settles what it heard only after silence, so it gets some
+        if seconds == A_PAUSE:  # it settles what it heard only after silence, so it gets some
             for _ in range(2 * SILENCE // 100):  # it refuses messages of more than half a second
                 await self.send(socket, self.backlog.silence(100))
         elif seconds % _PINGS_EVERY == 0:

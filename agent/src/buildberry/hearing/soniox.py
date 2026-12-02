@@ -15,7 +15,7 @@ from pydantic import BaseModel, TypeAdapter
 from websockets.asyncio.client import ClientConnection
 
 from ..contracts.sound import MICROPHONE_RATE
-from .service import Backlog, Conversation, Dropped, Lines, LiveService, Part, Refused
+from .service import A_PAUSE, Backlog, Conversation, Dropped, Lines, LiveService, Part, Refused
 
 ADDRESS = "wss://stt-rt.soniox.com/transcribe-websocket"
 MODEL = "stt-rt-v6"
@@ -132,7 +132,7 @@ class _Conversation(Conversation):
         await self._send(socket, samples, len(samples) * 1000 // (2 * MICROPHONE_RATE))
 
     async def send_idle(self, socket: ClientConnection, seconds: int) -> None:
-        if seconds == 1:
+        if seconds == A_PAUSE:
             await self._send(socket, json.dumps({"type": "finalize"}))
         elif seconds % _PINGS_EVERY == 0:
             await socket.send(json.dumps({"type": "ping"}))  # not counted
