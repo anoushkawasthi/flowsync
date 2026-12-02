@@ -84,6 +84,9 @@ function carry(el: Element | null, was: Was | null | undefined, delay = 0, ms = 
   run(el, frames, ms, CARRY, delay);
 }
 
+/** The same word, whatever comma follows it. */
+const plain = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "") || word;
+
 const wordsIn = (el: Element | null): WasWord[] =>
   el ? all(el, "[data-w]").map((word) => ({ ...(look(word) as Was), text: word.textContent ?? "" })) : [];
 
@@ -92,7 +95,7 @@ function carryWords(el: Element | null, was: WasWord[], delay = 0, ms = MS.carry
   if (!el || was.length === 0) return;
   const left = [...was];
   for (const word of all(el, "[data-w]")) {
-    const i = left.findIndex((old) => old.text === word.textContent);
+    const i = left.findIndex((old) => plain(old.text) === plain(word.textContent ?? ""));
     if (i < 0) fade(word, 200, delay + ms / 2);
     else carry(word, left.splice(i, 1)[0], delay, ms);
   }
@@ -106,6 +109,7 @@ function picture(el: HTMLElement | null, block = false): Picture | null {
   const copy = el.cloneNode(true) as HTMLElement;
   copy.removeAttribute("id");
   copy.setAttribute("aria-hidden", "true");
+  copy.dataset.ghost = "";
   Object.assign(copy.style, {
     position: "fixed",
     left: `${was.box.left}px`,
@@ -180,8 +184,6 @@ export function before(root: Root): Before {
     cards: new Map(cards),
   };
 }
-
-const plain = (word: string) => word.toLowerCase().replace(/[^\p{L}\p{N}]/gu, "");
 
 /** Words that were said leave the talk and become the title. Words nobody said come up between them. */
 export function heard(root: Root, was: Before) {
@@ -262,7 +264,7 @@ export function speak(root: Root, was: Before) {
   ghost(was.choice);
   if (was.slot) carry(one(root, ".slot > .bg"), was.slot, 0, 420);
   else run(one(root, ".slot > .bg"), from(28), 360);
-  rise([one(root, ".slot .rule"), ...all(root, ".slot .set > *")], 0, 25);
+  rise([one(root, ".slot .rule"), one(root, ".slot .from"), ...all(root, ".slot .set > *")], 0, 25);
   fade(one(root, ".slot .speech"), 160, 80);
 }
 

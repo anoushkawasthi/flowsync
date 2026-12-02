@@ -1,9 +1,10 @@
 // What a person can do with one item, opened in its place in the record.
 
 import type { Card, CardChanges, CardId, LinkKind, StepAction, Suggestion } from "@buildberry/contracts";
-import { useEffect, useRef, useState } from "react";
+import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/shared/icon";
 import { PickName } from "@/components/shared/pick-name";
+import { useDismiss } from "@/components/shared/use-dismiss";
 import { shortId } from "@/lib/connection";
 import type { Live } from "@/lib/live";
 import type { AskProgram } from "@/lib/use-live";
@@ -19,14 +20,17 @@ interface Props {
   live: Live;
   row: Row;
   rows: Row[];
-  /** It opens upwards, so it stays on the screen. */
+  /** Its place in the record. A press on it closes the panel by itself. */
+  place: RefObject<HTMLElement | null>;
+  /** How many places there are for it, above or below its own. */
+  room: number;
   up: boolean;
   readOnly: boolean;
   ask: AskProgram;
   onClose: () => void;
 }
 
-export function ItemEditor({ live, row, rows, up, readOnly, ask, onClose }: Props) {
+export function ItemEditor({ live, row, rows, place, room, up, readOnly, ask, onClose }: Props) {
   const inside = live.cards.filter(
     (card) => card.parent === row.card.id && card.kind !== "job" && card.withdrawn === null,
   );
@@ -36,26 +40,19 @@ export function ItemEditor({ live, row, rows, up, readOnly, ask, onClose }: Prop
   const step = (...actions: [StepAction, ...StepAction[]]) => ask({ type: "step_request", by: null, actions });
   const change = (changes: CardChanges, which: CardId = card.id) => step({ op: "change", card: which, changes });
 
-  useEffect(() => {
-    panel.current?.focus({ preventScroll: true });
-    const outside = (event: PointerEvent) => {
-      const place = panel.current?.closest("li");
-      if (event.target instanceof Node && place && !place.contains(event.target)) onClose();
-    };
-    document.addEventListener("pointerdown", outside);
-    return () => document.removeEventListener("pointerdown", outside);
-  }, [onClose]);
+  useEffect(() => panel.current?.focus({ preventScroll: true }), []);
+  useDismiss(place, onClose);
 
   const there = card.withdrawn === null;
   const options = inside.filter((one) => one.kind === "option" || one.kind === "idea");
   return (
     <div
       className={`float editor${up ? " upwards" : ""}`}
+      style={{ "--room": room } as CSSProperties}
       ref={panel}
       tabIndex={-1}
       role="dialog"
       aria-label={`Number ${row.number}`}
-      onKeyDown={(event) => event.key === "Escape" && onClose()}
     >
       <button className="close" type="button" aria-label="Close" onClick={onClose}>
         <Icon name="x" />
@@ -88,7 +85,6 @@ export function ItemEditor({ live, row, rows, up, readOnly, ask, onClose }: Prop
             people={live.meeting?.people ?? []}
             value={card.owner}
             onPick={(owner) => change({ owner: owner === card.owner ? null : owner })}
-            onClose={onClose}
           />
         </section>
       )}

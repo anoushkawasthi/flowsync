@@ -297,7 +297,8 @@ export function sceneOf(live: Live, here: Here = NOWHERE): Scene {
     id: card.id,
     card: card.id,
     number: numberOf(card),
-    title: titleOf(live, card),
+    // What was turned down is named in the record. Here the title stays as it was when it's settled.
+    title: { text: titleOf(live, card).text, out: [] },
     gone: !counts(card),
     notes: notes ? notesOf(live, card) : [],
   });
@@ -316,7 +317,11 @@ export function sceneOf(live: Live, here: Here = NOWHERE): Scene {
   const asked = question && byId(live, question.card);
   const { settled } = live;
   const settledCard = settled && byId(live, settled.card);
-  const settledStays = settled && settledCard && (over || last === null || last.added_at <= settled.at);
+  // After the meeting, only what was settled after it still shows.
+  const settledStays =
+    settled &&
+    settledCard &&
+    (over ? settled.at >= (meeting.length ?? 0) : last === null || last.added_at <= settled.at);
   const answerStays =
     answer !== null &&
     !over &&

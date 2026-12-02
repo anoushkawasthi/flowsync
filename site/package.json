@@ -7,7 +7,7 @@
     "dev": "next dev",
     "build": "next build",
     "lint": "biome check",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "next typegen > /dev/null && tsc --noEmit",
     "test": "vitest run"
   },
   "dependencies": {

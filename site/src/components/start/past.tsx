@@ -6,13 +6,16 @@ import { leave } from "@/lib/motion";
 import { useSaved } from "@/lib/use-live";
 import { count, when } from "@/lib/words";
 
+/** What came of a meeting is read for the newest ones only. */
+const SUMS = 12;
+
 export function Past({ meetings, failed }: { meetings: Meeting[] | undefined; failed: boolean }) {
   return (
     <>
       <h2>Past meetings</h2>
       {meetings?.length === 0 && <p className="none">They’re kept here, newest first.</p>}
       {!meetings && failed && <p className="none">They can’t be read right now.</p>}
-      {meetings?.map((meeting) => (
+      {meetings?.map((meeting, i) => (
         <Link
           key={meeting.id}
           className="trip"
@@ -21,7 +24,7 @@ export function Past({ meetings, failed }: { meetings: Meeting[] | undefined; fa
         >
           <b>{meeting.title}</b>
           <span>{when(meeting)}</span>
-          <Sum meeting={meeting} />
+          {i < SUMS && <Sum meeting={meeting} />}
         </Link>
       ))}
     </>

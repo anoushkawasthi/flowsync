@@ -1,11 +1,10 @@
 // The left side of the board: one large thing, and the block of colour when something needs an answer.
 
 import type { Answer, Feature, FinalChoice } from "@buildberry/contracts";
-import { type FormEvent, useEffect, useState } from "react";
+import { type FormEvent, Fragment, useEffect, useState } from "react";
 import { Icon } from "@/components/shared/icon";
 import { Words } from "@/components/shared/title";
 import type { Live } from "@/lib/live";
-import { calm } from "@/lib/motion";
 import type { AskProgram } from "@/lib/use-live";
 import { AGENT, type Point, type Slot } from "./scene";
 
@@ -248,9 +247,9 @@ function Speech({ answer }: { answer: Answer }) {
     <p className={`speech${answer.text.length > 2 * LONG ? " long" : ""}`}>
       {words.map((word, i) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the words of an answer never change.
-        <span key={i}>
-          <span className={i < spoken[answer.voice] || calm() ? undefined : "later"}>{word}</span>{" "}
-        </span>
+        <Fragment key={i}>
+          <span className={i < spoken[answer.voice] ? undefined : "later"}>{word}</span>{" "}
+        </Fragment>
       ))}
     </p>
   );

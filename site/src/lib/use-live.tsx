@@ -3,16 +3,7 @@
 // One line to the program for all pages, and what was saved.
 
 import type { DecisionId, DecisionRecord } from "@buildberry/contracts";
-import {
-  createContext,
-  type ReactNode,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { createContext, type ReactNode, useContext, useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { type Asked, Connection } from "./connection";
 import { EMPTY, type Live } from "./live";
 
@@ -38,7 +29,7 @@ export function useLive(): { live: Live; ask: Connection["ask"] } {
 
 export type AskProgram = (asked: Asked) => void;
 
-export async function get<T>(path: string): Promise<T> {
+async function get<T>(path: string): Promise<T> {
   const answer = await fetch(path);
   if (!answer.ok) throw new Error(`${path}: ${answer.status}`);
   return answer.json();
@@ -77,14 +68,4 @@ export function useRecords(live: Live): Record<DecisionId, DecisionRecord> {
   }, [live.hand, live.answers, live.cards]);
   const { value } = useSaved<DecisionRecord[]>(named && live.connected ? "/api/decisions" : null, named);
   return useMemo(() => Object.fromEntries((value ?? []).map((one) => [one.shared.id, one])), [value]);
-}
-
-/** Runs once at a time, and says whether it's still running. */
-export function useBusy(): [boolean, (work: () => Promise<void>) => void] {
-  const [busy, setBusy] = useState(false);
-  const start = useCallback((work: () => Promise<void>) => {
-    setBusy(true);
-    work().finally(() => setBusy(false));
-  }, []);
-  return [busy, start];
 }

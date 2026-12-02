@@ -74,7 +74,7 @@ export function Ready({ live, atTable, microphone, meter, onOpenMicrophone }: Pr
   return (
     <ul className="ready" aria-label="Ready to start">
       {atTable && (
-        <li key="microphone" className={check.state === "ok" ? undefined : check.state}>
+        <li key="microphone" className={check.state === "ok" || open ? undefined : check.state}>
           {open || microphone === "unasked" ? (
             <Icon name="microphone" />
           ) : (

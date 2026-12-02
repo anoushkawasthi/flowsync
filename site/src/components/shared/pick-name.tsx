@@ -4,11 +4,10 @@ interface Props {
   people: string[];
   value: string | null;
   onPick: (name: string) => void;
-  onClose?: () => void;
 }
 
 /** One of the people who are here, or somebody else. */
-export function PickName({ people, value, onPick, onClose }: Props) {
+export function PickName({ people, value, onPick }: Props) {
   const [other, setOther] = useState("");
   const names = value && !people.includes(value) ? [...people, value] : people;
   const add = (event: FormEvent) => {
@@ -17,7 +16,7 @@ export function PickName({ people, value, onPick, onClose }: Props) {
     setOther("");
   };
   return (
-    <form className="pick" onSubmit={add} onKeyDown={(event) => event.key === "Escape" && onClose?.()}>
+    <form className="pick" onSubmit={add}>
       {names.map((name) => (
         <button key={name} type="button" className="chip" aria-pressed={name === value} onClick={() => onPick(name)}>
           {name}

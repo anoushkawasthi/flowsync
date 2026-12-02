@@ -40,7 +40,7 @@
 
 html { font-size: clamp(15px, .625vw + 7px, 19px); }
 /* the board grows with the screen, so it reads the same on a laptop and a projector */
-html.on-board { font-size: clamp(12px, min(100vw / 90, 100vh / 56.25), 40px); }
+html:has(.live) { font-size: clamp(12px, min(100vw / 90, 100vh / 56.25), 40px); }
 body { background: var(--paper); color: var(--ink); font: 400 0.96875rem/1.5 "Familjen Grotesk", sans-serif; min-height: 100vh; -webkit-font-smoothing: antialiased; }
 [hidden] { display: none !important; }
 .i { width: 1.25em; height: 1.25em; fill: currentColor; flex: none; display: block; }
@@ -226,7 +226,7 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
   .rows .free { display: none; }
 }
 @media (max-width: 760px) {
-  html, html.on-board { font-size: 16px; }
+  html, html:has(.live) { font-size: 16px; }
   .point .first { font-size: 1.90625rem; }
   .point .asked { font-size: 1.90625rem; }
   .point .sum { gap: 1.5rem; }

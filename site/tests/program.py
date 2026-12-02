@@ -13,6 +13,7 @@ from collections.abc import Iterator
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+from buildberry import discover
 from buildberry.brand import brand
 from buildberry.bus import Bus
 from buildberry.contracts.base import Pattern
@@ -36,10 +37,20 @@ from buildberry.hub import sample
 from buildberry.hub.engine import HubSettings
 from buildberry.hub.server import serve
 from buildberry.settings import load
+from fastapi import APIRouter
 
-FEATURES: tuple[Feature, ...] = ("table", "final_question", "ask", "hand", "voice")
+FEATURES: tuple[Feature, ...] = ("table", "recordings", "final_question", "ask", "hand", "voice")
+RECORDINGS = ["order-tracking"]
 REST = ("decision-rest-api",)
 WORD_SECONDS = 0.26
+
+
+router = APIRouter()
+
+
+@router.get("/api/recordings")
+async def recordings() -> list[str]:
+    return RECORDINGS
 
 
 def reached(until: str, message: Pattern) -> bool:
@@ -150,6 +161,8 @@ if __name__ == "__main__":
     parser.add_argument("--speed", type=float, default=1)
     parser.add_argument("--from-page", action="store_true")
     given = parser.parse_args()
+    routers = discover.routers
+    discover.routers = lambda: [*routers(), router]
     print(f"{brand().product.name} with the sample meeting", flush=True)
     with TemporaryDirectory(prefix="buildberry-site-") as data:
         part = Part("sample", lambda bus: main(bus, given.until, given.speed, given.from_page), FEATURES)

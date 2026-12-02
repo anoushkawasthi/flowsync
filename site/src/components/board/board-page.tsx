@@ -2,7 +2,7 @@
 
 import type { Snapshot } from "@buildberry/contracts";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useLayoutEffect, useMemo } from "react";
+import { useMemo } from "react";
 import { EMPTY, saved } from "@/lib/live";
 import { leave } from "@/lib/motion";
 import { useLive, useSaved } from "@/lib/use-live";
@@ -19,11 +19,6 @@ export function BoardPage() {
     live.connected,
   );
   const past = useMemo(() => (value ? { ...saved(value), connected: live.connected } : EMPTY), [value, live.connected]);
-
-  useLayoutEffect(() => {
-    document.documentElement.classList.add("on-board");
-    return () => document.documentElement.classList.remove("on-board");
-  }, []);
 
   const toMeetings = () => {
     leave("board");

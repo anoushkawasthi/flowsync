@@ -1,7 +1,8 @@
 // The last lines of talk, word by word as they're heard, and who said them.
 
-import { useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import { PickName } from "@/components/shared/pick-name";
+import { useDismiss } from "@/components/shared/use-dismiss";
 import type { AskProgram } from "@/lib/use-live";
 import type { TalkLine } from "./scene";
 
@@ -14,6 +15,9 @@ interface Props {
 
 export function Talk({ lines, people, readOnly, ask }: Props) {
   const [naming, setNaming] = useState<TalkLine | null>(null);
+  const panel = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setNaming(null), []);
+  useDismiss(panel, close);
   const name = (who: string) => {
     if (naming) {
       const { speaker, id } = naming;
@@ -22,11 +26,11 @@ export function Talk({ lines, people, readOnly, ask }: Props) {
     setNaming(null);
   };
   return (
-    <div className="talk">
+    <div className="talk" ref={panel}>
       {naming && (
         <div className="float naming">
           <p>Who is “{naming.who}”?</p>
-          <PickName people={people} value={null} onPick={name} onClose={() => setNaming(null)} />
+          <PickName people={people} value={null} onPick={name} />
         </div>
       )}
       <dl aria-label="What’s being said">

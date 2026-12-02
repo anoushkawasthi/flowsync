@@ -11,6 +11,7 @@ export default (phase: string): NextConfig => ({
   transpilePackages: ["@buildberry/contracts"],
   turbopack: { root: path.join(import.meta.dirname, "..") },
   devIndicators: false,
+  agentRules: false,
   reactStrictMode: true,
   // `scripts/check` runs the typecheck by itself.
   typescript: { ignoreBuildErrors: true },

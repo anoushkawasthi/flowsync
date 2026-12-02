@@ -1,6 +1,6 @@
 // The right side of the board: every item of this meeting in its numbered place.
 
-import { useEffect, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
 import { Mark } from "@/components/shared/bar";
 import { Icon } from "@/components/shared/icon";
 import { Words } from "@/components/shared/title";
@@ -22,8 +22,16 @@ interface Props {
   onLeave: () => void;
 }
 
+/** A panel opens to the side of its place where there's more of the record. */
+function roomFor(number: number): { room: number; up: boolean } {
+  const above = (number - 1) % PLACES;
+  const below = PLACES - 1 - above;
+  return above > below ? { room: above, up: true } : { room: below, up: false };
+}
+
 export function Record({ live, scene, readOnly, open, ask, onOpen, onPage, onBack, onLeave }: Props) {
   const { meeting } = live;
+  const close = useCallback(() => onOpen(null), [onOpen]);
   const { page, pages, rows } = scene;
   const first = page * PLACES;
   const shown = Array.from({ length: PLACES }, (_, i) => ({ number: first + i + 1, row: rows[first + i] }));
@@ -57,18 +65,21 @@ export function Record({ live, scene, readOnly, open, ask, onOpen, onPage, onBac
               onOpen={() => onOpen(open === row.number ? null : row.number)}
               onBack={() => onBack(row)}
             >
-              {editing === row && (
-                <ItemEditor
-                  key={row.card.id}
-                  live={live}
-                  row={row}
-                  rows={rows}
-                  up={(row.number - 1) % PLACES >= PLACES / 2}
-                  readOnly={readOnly || scene.agent.behind}
-                  ask={ask}
-                  onClose={() => onOpen(null)}
-                />
-              )}
+              {(place) =>
+                editing === row && (
+                  <ItemEditor
+                    key={row.card.id}
+                    live={live}
+                    row={row}
+                    rows={rows}
+                    place={place}
+                    {...roomFor(row.number)}
+                    readOnly={readOnly || scene.agent.behind}
+                    ask={ask}
+                    onClose={close}
+                  />
+                )
+              }
             </Item>
           ) : (
             <li className="free" key={number}>
@@ -111,10 +122,11 @@ interface ItemProps {
   ask: AskProgram;
   onOpen: () => void;
   onBack: () => void;
-  children: React.ReactNode;
+  children: (place: RefObject<HTMLLIElement | null>) => ReactNode;
 }
 
 function Item({ row, behind, open, ask, onOpen, onBack, children }: ItemProps) {
+  const place = useRef<HTMLLIElement>(null);
   const { look, undo } = row;
   const classes = [look === "wait" ? "" : look, row.lit && "lit", row.gone && "gone", open && "opened"];
   const tag = (
@@ -124,7 +136,7 @@ function Item({ row, behind, open, ask, onOpen, onBack, children }: ItemProps) {
     </>
   );
   return (
-    <li className={classes.filter(Boolean).join(" ") || undefined} data-place={row.number}>
+    <li className={classes.filter(Boolean).join(" ") || undefined} data-place={row.number} ref={place}>
       {row.lit && <i className="bg" />}
       <span className="n">{row.number}</span>
       <button className="t" type="button" aria-expanded={open} onClick={onOpen}>
@@ -150,7 +162,7 @@ function Item({ row, behind, open, ask, onOpen, onBack, children }: ItemProps) {
           <span className={`tag ${look}`}>{tag}</span>
         )}
       </span>
-      {children}
+      {children(place)}
     </li>
   );
 }
