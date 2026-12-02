@@ -242,6 +242,7 @@
 }
 .rec h2 {
   min-width: 0;
+  line-height: 1.4;
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -459,6 +460,9 @@
 }
 
 /* start a meeting */
+.field input {
+  text-overflow: ellipsis;
+}
 .field input::placeholder {
   font-weight: 400;
 }
