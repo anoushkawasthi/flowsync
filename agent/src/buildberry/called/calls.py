@@ -52,7 +52,7 @@ class Call:
 
 @dataclass(frozen=True)
 class Heard:
-    """What one settled line means to the agent."""
+    """What one line means to the agent."""
 
     call: Call | None
     """What it can act on now."""
@@ -61,13 +61,19 @@ class Heard:
 
 
 class Calls:
-    """The calls of one meeting. It has to be handed every settled line, in the order they come."""
+    """The calls of one meeting.
+
+    It has to be handed the clock, and every line each time it's heard, in the order they come. Before `hear` comes
+    `reach` with the line's start.
+    """
 
     def __init__(self, settings: CalledSettings, name: Name | None = None) -> None:
         self._settings = settings
         self._name = name or agents_name(settings.misheard)
         self._seen: set[str] = set()
         self._last: Line | None = None
+        self._growing: Line | None = None
+        """The newest line that may still change."""
         self._open: Call | None = None
         """Its name alone, or something that was begun."""
         self._pressed: Ms | None = None
@@ -92,14 +98,22 @@ class Calls:
     def reach(self, at: Ms) -> Call | None:
         """What was begun and that nobody went on with."""
         begun = self._open
-        if begun is None or at <= begun.lines[-1].end + self._patience(begun):
+        if begun is None:
+            return None
+        until = begun.lines[-1].end + self._patience(begun)
+        growing = self._growing
+        if growing and growing.id not in self._seen and growing.start <= until:
+            until = max(until, growing.end + self._patience(begun))  # it may be what goes on
+        if at <= until:
             return None
         self._open = None
         return None if begun.kind == "bare" else begun
 
     def hear(self, line: Line) -> Heard:
-        """What a settled line means. One that comes again, such as with a name for its voice, means nothing new."""
-        if line.id in self._seen:
+        """What a line means, once it's settled. One that comes again, such as with its voice's name, is nothing new."""
+        if not line.settled:
+            self._growing = line
+        if not line.settled or line.id in self._seen:
             return Heard(None, line.text)
         self._seen.add(line.id)
         said = self._name.said(line.text)

@@ -25,7 +25,7 @@ from ..contracts.events import (
     SoundHealth,
     StopSpeaking,
 )
-from ..contracts.inside import AnswerPiece, MeetingEnded, MeetingStarted, SoundReached
+from ..contracts.inside import AnswerPiece, MeetingStarted, SoundReached
 from ..hub.state import State
 from ..hub.store import Store
 from .calls import Call, CalledSettings, Calls
@@ -36,7 +36,6 @@ log = logging.getLogger(__name__)
 
 TAKEN: tuple[type[Pattern], ...] = (
     MeetingStarted,
-    MeetingEnded,
     SoundReached,
     SoundHealth,
     Heard,
@@ -71,8 +70,6 @@ class Agent:
             case MeetingStarted() if message.meeting.id != self._meeting:
                 self._drop_everything()
                 self._begin(self._store.load(message.meeting.id) or State(meeting=message.meeting))
-            case MeetingEnded():
-                self._calls = Calls(self._settings, self._name)
             case SoundReached():
                 self._clock = max(self._clock, message.at)
                 self._do(self._calls.reach(message.at))
@@ -82,6 +79,7 @@ class Agent:
                 else:
                     self._all_heard.set()
             case Heard():
+                self._clock = max(self._clock, message.at or 0, message.line.end)
                 self._hear(message.line)
             case Ask(text=None):
                 self._stop_the_voice()
@@ -129,11 +127,9 @@ class Agent:
         self._calls.skip(line.id for line in state.lines.values() if line.settled)
 
     def _hear(self, line: Line) -> None:
-        self._clock = max(self._clock, line.end)
         self._stop_if_told(line)
-        if line.settled:
-            self._do(self._calls.reach(line.start))
-            self._do(self._calls.hear(line).call)
+        self._do(self._calls.reach(line.start))
+        self._do(self._calls.hear(line).call)
 
     def _stop_if_told(self, line: Line) -> None:
         """Stop the voice before the line has ended. Nothing else is decided on words that may still change."""

@@ -97,6 +97,24 @@ async def test_the_name_and_the_question_can_be_two_lines(room: "Room") -> None:
     assert [answer.question for answer in room.answers][1:] == ["Postgres kyun liya tha?"]
 
 
+async def test_an_order_waits_while_the_person_still_speaks(room: "Room") -> None:
+    room.replies(room.order("note", text="Look after the CI", card_kind="job", owner="Meera"))
+    await room.hear("{agent}, note kar lo", at=10)
+    await room.publish(room.line("CI pipeline", 12, settled=False))
+    await room.silence(until=14)
+    assert room.server.asked == []
+    await room.hear("CI pipeline Meera dekhegi.", at=12)
+    assert room.asked()["asked"]["words"] == "note kar lo CI pipeline Meera dekhegi."
+
+
+async def test_an_order_that_nobody_goes_on_with(room: "Room") -> None:
+    room.replies(room.order("note", text="Take backups"))
+    await room.hear("Backups har raat lenge.", at=5)
+    await room.hear("{agent}, note kar lo", at=10)
+    await room.silence(until=14)
+    assert room.asked()["asked"]["words"] == "note kar lo"
+
+
 async def test_its_name_once_more_doesnt_ask_again(room: "Room") -> None:
     await room.hear(REDIS, at=10)
     await room.hear("{agent}?", at=12)
