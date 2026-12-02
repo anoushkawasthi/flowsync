@@ -54,6 +54,13 @@ async def test_what_is_sent(server: Server) -> None:
     assert asked["output_config"]["effort"] == "medium"
     assert asked["output_config"]["format"]["schema"]["additionalProperties"] is False
     assert server.headers[0]["x-api-key"] == "sk-made-up-key"
+    assert "thinking" not in asked, "Claude decides how much it thinks"
+
+
+async def test_a_job_can_do_without_thinking(server: Server) -> None:
+    async with server.claude() as claude:
+        await claude.ask("notes", PROMPT, "said", reply=Word, check=word)
+    assert server.asked[0]["thinking"] == {"type": "disabled"}
 
 
 async def test_every_call_writes_a_trace(server: Server, data: Path) -> None:

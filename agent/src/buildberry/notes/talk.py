@@ -24,14 +24,24 @@ from .words import as_json, line_for_claude, name_for, people_in, says
 log = logging.getLogger(__name__)
 
 JOB = "notes"
-VERSION = 1
+VERSION = 2
 AGENT = Author(kind="agent")
 DAYS_AHEAD = 14
+
+FINAL_WORDS = ("final", "pakka", "done", "agreed", "confirmed")
+"""Words that often settle what was suggested just before. Claude is told which lines have one, and judges by itself."""
 
 type NewKind = Literal["question", "option", "idea", "job", "reason"]
 
 
 # What Claude sends back
+
+
+class _Heard(BaseModel):
+    line: str
+    words: str
+    says: str
+    settles: str | None
 
 
 class _New(BaseModel):
@@ -68,10 +78,12 @@ class _Decided(BaseModel):
 
 
 class Reply(BaseModel):
-    decided: list[_Decided]
+    heard: list[_Heard]
+    """Claude's working note. It takes the place of thinking, which would take several seconds longer."""
     new: list[_New]
     changes: list[_Change]
     withdraw: list[_Withdraw]
+    decided: list[_Decided]
 
 
 @dataclass(frozen=True)
@@ -125,7 +137,10 @@ def _meeting(state: State, decided_before: Sequence[str]) -> str:
 
 
 def _line(line: Line, state: State) -> dict[str, Any]:
-    return line_for_claude(line, state) | ({"to_agent": True} if to_agent(line) else {})
+    seen = line_for_claude(line, state)
+    if to_agent(line):
+        return seen | {"to_agent": True}
+    return seen | ({"says_final": True} if any(says(word, line.text) for word in FINAL_WORDS) else {})
 
 
 def _board(state: State) -> list[dict[str, Any]]:
@@ -167,14 +182,25 @@ class _Reader:
         self._names: dict[str, str] = {}
         """The real IDs of this reply's new cards, by the names that Claude gave them."""
         self._steps: list[StepsProposed] = []
+        self._settled: set[str] = set()
+        """The cards that were settled, as Claude names them."""
+        self._closed: str | None = None
+        """The question that this reply says is answered, if it's only one."""
 
     def read(self, reply: Reply) -> Batch:
+        self._settled = {decided.card for decided in reply.decided}
+        answered = {change.card for change in reply.changes if change.done and self._is_open_question(change.card)}
+        self._closed = answered.pop() if len(answered) == 1 else None
         order: tuple[NewKind, ...] = ("question", "option", "idea", "job", "reason")
         for new in sorted(reply.new, key=lambda new: order.index(new.kind)):  # what others hang on comes first
             self._add(new)
+        for decided in reply.decided:
+            self._make_choice(decided, reply.changes)
         for change in reply.changes:
             self._change(change)
         for withdraw in reply.withdraw:
+            if withdraw.card in self._settled:
+                continue
             if (card := self._live(withdraw.card)) and card.kind != "decision":
                 why = withdraw.why.strip() or "No longer wanted"
                 self._propose(withdraw.lines, Withdraw(target=card.id, why=why))
@@ -190,16 +216,18 @@ class _Reader:
         text = new.text.strip()
         if not text:
             return
+        owner = self._person(new.owner) if new.kind != "reason" else None
+        kind: NewKind = "idea" if new.kind == "job" and self._is_a_choice(new.name, owner) else new.kind
         card = name_for("card", text, self._kinds)
         about = self._id(new.about) if new.about else None
         actions: list[StepAction] = [
             AddCard(
                 card=card,
-                kind=new.kind,
+                kind=kind,
                 text=text,
-                parent=about if new.kind == "option" and self._kinds.get(about or "") == "question" else None,
-                owner=self._person(new.owner) if new.kind != "reason" else None,
-                due=self._day(new.due) if new.kind == "job" else None,
+                parent=about if kind == "option" and self._kinds.get(about or "") == "question" else None,
+                owner=owner,
+                due=self._day(new.due) if kind == "job" else None,
             )
         ]
         if new.kind == "reason":
@@ -210,22 +238,44 @@ class _Reader:
             actions.append(LinkCards(link=link, kind=new.stance, source=card, target=about))
         if self._propose(new.lines, *actions):
             self._names[new.name] = card
-            self._kinds[card] = new.kind
+            self._kinds[card] = kind
+
+    def _is_open_question(self, name: str) -> bool:
+        card = self._cards.get(name)
+        return card is not None and card.kind == "question" and card.status == "open" and card.withdrawn is None
+
+    def _is_a_choice(self, name: str, owner: str | None) -> bool:
+        """Whether something is what the team settled on, and not work that somebody has: nobody was named for it."""
+        return name in self._settled and owner is None
+
+    def _make_choice(self, decided: _Decided, changes: Sequence[_Change]) -> None:
+        """Turn a job on the board into an idea if the team settled on it and nobody has it, so people can be asked."""
+        card = self._cards.get(decided.card)
+        if card is None or card.kind != "job" or card.withdrawn is not None or card.due is not None:
+            return
+        named = [self._person(change.owner) for change in changes if change.card == card.id]
+        if not self._is_a_choice(card.id, next(filter(None, named), card.owner)):
+            return
+        if self._propose(decided.lines, ChangeCard(card=card.id, changes=CardChanges(kind="idea"))):
+            self._cards[card.id] = card.model_copy(update={"kind": "idea", "status": None})
+            self._kinds[card.id] = "idea"
 
     def _change(self, change: _Change) -> None:
         card = self._live(change.card)
         if card is None:
             return
         values: dict[str, Any] = {}
+        owner = self._person(change.owner)
         if card.kind != "decision":
-            if change.kind and card.kind != "reason":
+            choice = change.kind == "job" and self._is_a_choice(card.id, owner or card.owner)
+            if change.kind and card.kind != "reason" and not choice:
                 values["kind"] = change.kind
                 if change.kind != "option":
                     values["parent"] = None
             if change.text and change.text.strip():
                 values["text"] = change.text.strip()
         kind = values.get("kind", card.kind)
-        if owner := self._person(change.owner):
+        if owner:
             values["owner"] = owner
         if kind == "job" and (due := self._day(change.due)):
             values["due"] = due
@@ -236,9 +286,13 @@ class _Reader:
             self._propose(change.lines, ChangeCard(card=card.id, changes=CardChanges(**values)))
 
     def _ask(self, decided: _Decided) -> FinalQuestion | None:
-        card = self._id(decided.card)
+        card = self._id(decided.card) or self._closed
         if card is None or not decided.settles.strip():
             return None
+        if self._kinds[card] == "question":
+            card = self._answer_to(card, decided)
+            if card is None:
+                return None
         there = self._cards.get(card)
         if self._kinds[card] not in ("idea", "option") or (there and there.withdrawn is not None):
             log.info("%s can't be settled, so nobody is asked about it", card)
@@ -253,6 +307,20 @@ class _Reader:
         asked = {question.id for question in self._state.questions.values()}
         name = name_for("question", f"{card.removeprefix('card-')} {lines[-1].removeprefix('line-')}", asked)
         return FinalQuestion(id=name, card=card, text=decided.settles.strip(), lines=tuple(lines))
+
+    def _answer_to(self, question: str, decided: _Decided) -> str | None:
+        """A card for the answer, when Claude names the question that was settled, or an answer that has no card."""
+        cards = self._cards.values()
+        if any(card.parent == question and card.kind == "decision" and card.withdrawn is None for card in cards):
+            return None
+        if not self._new.intersection(decided.lines):
+            return None
+        text = decided.settles.strip()
+        card = name_for("card", text, self._kinds)
+        if not self._propose(decided.lines, AddCard(card=card, kind="option", text=text, parent=question)):
+            return None
+        self._kinds[card] = "option"
+        return card
 
     def _propose(self, lines: Sequence[str], *actions: StepAction) -> bool:
         known = self._known(lines)

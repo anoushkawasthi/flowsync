@@ -35,7 +35,7 @@ from buildberry.notes.follow import TAKEN, Notes, NotesSettings
 
 HUB = HubSettings(port=8790, pages="", last_words_seconds=0.05, busy_load=1000, busy_memory_mb=0)
 SETTINGS = NotesSettings(batch_seconds=5, lines_before=24, most_new_lines=40, lines_around=4)
-NOTHING: dict[str, Any] = {"decided": [], "new": [], "changes": [], "withdraw": []}
+NOTHING: dict[str, Any] = {"heard": [], "decided": [], "new": [], "changes": [], "withdraw": []}
 
 
 class Room:
