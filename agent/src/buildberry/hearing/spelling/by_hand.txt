@@ -1,0 +1,788 @@
+# Words in Hindi script and how people type them in English letters.
+# A word alone is spelled by rule. It's here because it sounds like an English word that isn't meant.
+
+# The small words
+के ke
+में mein
+मे mein
+मेँ mein
+की ki
+कि ki
+से se
+और aur
+पर par
+एक ek
+ने ne
+ही hi
+भी bhi
+हो ho
+इस is
+उस us
+जो jo
+ये yeh
+यह yeh
+वो woh
+वह woh
+वे woh
+ओ o
+आप aap
+हम hum
+तुम tum
+या ya
+जी ji
+मैं main
+मै main
+फिर phir
+दो do
+दे de
+दी di
+दि di
+दें dein
+दूं doon
+दूँ doon
+था tha
+थी thi
+थे the
+थीं thi
+ना na
+न na
+मत mat
+हर har
+सब sab
+सबको sabko
+सबसे sabse
+अब ab
+अभी abhi
+कब kab
+तब tab
+जब jab
+तक tak
+तो toh
+कई kai
+कोई koi
+कुछ kuch
+किस kis
+किसी kisi
+किसने kisne
+कौन kaun
+कौनसा kaunsa
+क्या kya
+क्यों kyun
+क्यूं kyun
+क्योंकि kyunki
+क्यूंकि kyunki
+कैसे kaise
+कैसा kaisa
+ऐसे aise
+ऐसा aisa
+ऐसी aisi
+वैसे waise
+जैसे jaise
+इसे ise
+इसका iska
+इसकी iski
+इसके iske
+इसको isko
+इसमें ismein
+इससे isse
+इसलिए isliye
+उसे use
+उसका uska
+उसकी uski
+उसके uske
+उसको usko
+उसमें usmein
+उससे usse
+उसने usne
+इन in
+इनका inka
+इनकी inki
+इनके inke
+इनको inko
+इनसे inse
+इन्हें inhe
+उन un
+उनका unka
+उनकी unki
+उनके unke
+उनको unko
+उनसे unse
+उन्हें unhe
+उन्होंने unhone
+जिस jis
+जिन jin
+जिनसे jinse
+जिसे jise
+पे pe
+लिए liye
+लिये liye
+हां haan
+हाँ haan
+नहीं nahi
+नही nahi
+नहि nahi
+हूं hoon
+हूँ hoon
+हु hoon
+हू hoon
+हैं hain
+है hai
+हें hain
+हुआ hua
+हुई hui
+हुए hue
+हुईं hui
+हों ho
+होंगे honge
+बस bas
+बहुत bahut
+ज्यादा zyada
+थोड़ा thoda
+कम kam
+सिर्फ sirf
+सारी saari
+सारा saara
+सारे saare
+मगर magar
+अगर agar
+लेकिन lekin
+बल्कि balki
+जबकि jabki
+जोकि joki
+एवं evam
+ओर or
+अरे arre
+हे he
+ऐ ae
+अबे abe
+वाह wah
+हम्म hmm
+ह्म्म hmm
+हूंम hmm
+उम्म umm
+अच्छा accha
+अच्छी acchi
+अच्छे acche
+ओके okay
+वरना warna
+वर्ना warna
+शायद shayad
+बिल्कुल bilkul
+बिलकुल bilkul
+सच sach
+सही sahi
+गलत galat
+गलती galti
+ठीक theek
+यार yaar
+भाई bhai
+दरअसल darasal
+मतलब matlab
+
+# Doing things
+कर kar
+करो karo
+करे kare
+करें karein
+करूं karoon
+करूँ karoon
+करा
+कराई
+करवा
+करवाना
+करते karte
+करना karna
+आ aa
+आई aayi
+आओ aao
+आए aaye
+आये aaye
+आना aana
+आकर aakar
+गए gaye
+गये gaye
+गई gayi
+गयी gayi
+गया gaya
+जा ja
+जाओ jao
+जाए jaye
+जाये jaye
+जाएं jayein
+ले le
+लो lo
+ली li
+लें lein
+लूं loon
+लूँ loon
+लेन
+लेना lena
+लेकर lekar
+देन
+देना dena
+देकर dekar
+बोल bol
+बोलो bolo
+बोला bola
+बोलना bolna
+सुन sun
+सुनो suno
+सुनना sunna
+देख dekh
+देखो dekho
+देखते dekhte
+देखना dekhna
+मिल mil
+मिले mile
+मिला mila
+मिलना milna
+मिट
+मिटा
+मिटाना
+बन ban
+बना bana
+बनी bani
+बने bane
+बनाई banayi
+बनाना banana
+बनाने banane
+बनना banna
+बनने banne
+बनकर bankar
+डाल daal
+डाला daala
+डाले daale
+डाली daali
+डालना daalna
+डालो daalo
+डालें daalein
+निकल nikal
+निकला nikla
+निकले nikle
+निकली nikli
+निकाल nikaal
+निकालना nikaalna
+निकालो nikaalo
+लग lag
+लगा laga
+लगता lagta
+लगना lagna
+रख rakh
+रखो rakho
+रखना rakhna
+रुक ruk
+रुको ruko
+रुकना rukna
+रोक rok
+रोको roko
+रोकना rokna
+चल chal
+चलो chalo
+चला chala
+चलाना chalana
+चलना chalna
+चलेगा chalega
+चलने chalne
+मार maar
+मारो maaro
+मारना maarna
+मर mar
+मरने marne
+मान maan
+मानी maani
+मानो maano
+मानना maanna
+मांग maang
+मांगा maanga
+मांगी maangi
+मांगो maango
+काट kaat
+काटना kaatna
+काटने kaatne
+कट kat
+कटा kata
+हट hat
+हटा hata
+हटाओ hatao
+हटाना hatana
+हटाने hatane
+गिर gir
+गिरा gira
+बेच bech
+बेचना bechna
+लौट laut
+पी pee
+पा pa
+पाए paye
+पाकर pakar
+पाना pana
+पाई payi
+पूछ pooch
+पूछा poocha
+पूछो poocho
+पूछना poochna
+सोच soch
+सोचो socho
+सोचते sochte
+सोना
+सोने
+सो so
+सकें sakein
+सके sake
+सकी saki
+सका saka
+सकता sakta
+समझ samajh
+समझा samjha
+समझो samjho
+समझना samajhna
+बता bata
+बताओ batao
+लिख likh
+लिखा likha
+लिखो likho
+लिखना likhna
+पढ़ padh
+पढ़ना padhna
+बदल badal
+बदलना badalna
+बदलो badlo
+भेज bhej
+भेजो bhejo
+भेजना bhejna
+भूल bhool
+संभाल sambhaal
+जोड़ jod
+जोड़ना jodna
+तोड़ tod
+छोड़ chhod
+छोड़ो chhodo
+उठा utha
+बैठ baith
+फेर pher
+फेंक phenk
+
+# Things, people and time
+बात baat
+बातें baatein
+बाद baad
+आज aaj
+कल kal
+परसों parson
+दिन din
+रात raat
+साल saal
+लोग log
+लोगों logon
+काम kaam
+कामों kaamon
+नाम naam
+बार baar
+पास paas
+बारे baare
+वाला wala
+वाले wale
+वाली wali
+वालों walon
+पहले pehle
+पहला pehla
+पहली pehli
+बीच beech
+अलग alag
+अलावा alawa
+तीन teen
+चार chaar
+पांच paanch
+पाँच paanch
+सात saat
+आठ aath
+नौ nau
+दस das
+बीस bees
+सौ sau
+हजार hazaar
+लाख lakh
+करोड़ crore
+आम aam
+चीज cheez
+चीजें cheezein
+चीजों cheezon
+काफी kaafi
+जरूरी zaroori
+जरूरत zaroorat
+जरूर zaroor
+रोज roz
+नजर nazar
+जल्दी jaldi
+सर sir
+हल hal
+हाल haal
+नया naya
+नई nayi
+नए naye
+नये naye
+पुराना purana
+अंदर andar
+अन्दर andar
+बाहर bahar
+ऊपर upar
+नीचे neeche
+आगे aage
+पीछे peeche
+दूर door
+करीब kareeb
+देर der
+दर dar
+डर dar
+बाकी baaki
+बाजार bazaar
+पैसा paisa
+पैसे paise
+मेरा mera
+मेरी meri
+मेरे mere
+तेरा tera
+तेरी teri
+तेरे tere
+हमारा hamara
+हमारे hamare
+हमने humne
+हमें humein
+हमको humko
+अपना apna
+अपने apne
+अपनी apni
+मुझे mujhe
+सामान samaan
+समान samaan
+सवाल sawaal
+जवाब jawab
+हिसाब hisaab
+तरीका tareeka
+तरीके tareeke
+फैसला faisla
+वजह wajah
+कारण kaaran
+असर asar
+असल asal
+असली asli
+अगला agla
+अगली agli
+अगले agle
+आखिर aakhir
+आखिरी aakhri
+अनेक
+अन्य
+अंत ant
+अर्थ arth
+कान kaan
+काल kaal
+काली
+काला
+खाली khaali
+कीमत keemat
+जान jaan
+जंगल
+दम
+दर्ज
+दान daan
+दाम daam
+पालन
+पार paar
+पेट
+फूल phool
+फल phal
+बे be
+बाप baap
+मां maa
+माँ maa
+राय
+लायक laayak
+शोर
+शौक
+शेर
+सिर
+हित
+हासिल haasil
+हानि
+बेकार bekaar
+बेटा beta
+बेटे
+बेटी beti
+सटीक sateek
+सफर safar
+सफल safal
+सफलता safalta
+परेशान pareshaan
+कानून kanoon
+निजी
+आदर
+आपस aapas
+आसान aasaan
+अमित Amit
+राम Ram
+गली
+गाली gaali
+गाना gaana
+गाने gaane
+गोली
+योग yoga
+कमी
+कमरे
+कमर
+कमल
+कला
+कलम
+मिट्टी
+संग
+संपत्ति
+सन
+सन्
+बिन
+बिना bina
+बकरी
+बाग
+बीज
+बालक
+बिल्ली
+मामा
+लूट
+लोहा
+वीर
+सम
+समिति
+समुद्र
+साफ saaf
+आराम aaraam
+एकदम ekdum
+जल्द jald
+धीरे dheere
+शुरू shuru
+शुरुआत shuruaat
+खत्म khatam
+खुद khud
+दोनों dono
+दूसरा doosra
+दूसरे doosre
+दूसरी doosri
+तीसरा teesra
+यहां yahan
+यहाँ yahan
+वहां wahan
+वहाँ wahan
+कहां kahan
+कहाँ kahan
+जहां jahan
+इधर idhar
+उधर udhar
+कितना kitna
+इतना itna
+उतना utna
+इतनी itni
+इतने itne
+दिक्कत dikkat
+मुश्किल mushkil
+मौका mauka
+कोशिश koshish
+इस्तेमाल istemaal
+हमेशा hamesha
+वापस wapas
+साथ saath
+हाथ haath
+चाहिए chahiye
+चाहिये chahiye
+रहा raha
+रहे rahe
+रही rahi
+रहता rehta
+रहते rehte
+रहती rehti
+रहना rehna
+रहने rehne
+रहेगा rahega
+कहना kehna
+कहते kehte
+कहता kehta
+पड़ेगा padega
+देंगे denge
+लेंगे lenge
+डालेंगे daalenge
+इंडिया India
+भारत Bharat
+इसी isi
+मैंने maine
+मैने maine
+जिसने jisne
+जिन्होंने jinhone
+जिनके jinke
+जिनका jinka
+जिनकी jinki
+जिनको jinko
+तुम्हें tumhe
+हमसे humse
+हमे humein
+कह keh
+पूरा poora
+पूरी poori
+पूरे poore
+गांव gaon
+गाँव gaon
+वक्त waqt
+खराब kharaab
+आवाज awaaz
+मजबूत majboot
+गरीब gareeb
+फायदा fayda
+जमीन zameen
+जिंदगी zindagi
+जोर zor
+तेज tez
+तैयार taiyaar
+खास khaas
+छूट chhoot
+छह chhe
+हफ्ता hafta
+हफ्ते hafte
+महीना mahina
+महीने mahine
+सुबह subah
+शाम shaam
+सम्मान
+योगी
+करनी
+ग्राम
+रोग
+चीनी
+बनाकर
+होली
+अरब
+निगम
+पाप
+आस
+सपने
+अचानक
+फसल
+मौके
+सूरज
+अनिल Anil
+विमान
+हवाई
+वित्त
+अमीर
+वकील
+हरी
+हरे
+हरि
+सांस
+साँस
+शव
+नाक
+कर्ज karz
+मोर
+कपिल Kapil
+अहम aham
+अफसर
+इनकार
+इंकार
+प्रसन्न
+गम
+टक्कर
+प्रकाशन
+मील
+कामना
+फांसी
+मानक
+पिटाई
+गौर
+पान
+उत्तरी
+परे
+वाकई waakai
+डाक
+नकली
+नीच
+सलाम
+नगरी
+वीं
+मारकर
+सकल
+सेवक
+पांडे
+नम
+काश kaash
+वर
+कुल kul
+स्वामी
+गाय gaay
+बाई
+माई
+रेत
+चाट
+करेंगे karenge
+करेगा karega
+करेगी karegi
+करने karne
+नाराज naraaz
+रुपये rupaye
+रुपए rupaye
+
+# English words that are written unlike they sound
+रीजन reason
+रीज़न reason
+डाटा data
+डेटा data
+यूआरएल URL
+पीएम PM
+पीआर PR
+सीएसएस CSS
+एचटीएमएल HTML
+जेएस JS
+जेसन JSON
+जैसन JSON
+एसक्यूएल SQL
+एडब्ल्यूएस AWS
+यूआई UI
+यूएक्स UX
+मिडलवे middleware
+मिडिलवे middleware
+बट but
+डन done
+गुड good
+मेबी maybe
+वेरी very
+लास्ट last
+थैंक्स thanks
+थैंक्यू thank you
+सॉरी sorry
+प्लीज please
+हेलो hello
+हैलो hello
+हाय hi
+गिटहब GitHub
+गिट git
+मर्ज merge
+डेव dev
+टेक tech
+रोल role
+रोल्स roles
+रूल rule
+साइट site
+वन one
+टू two
+थ्री three
+फोर four
+फाइव five
+थाउजेंड thousand
+थाउज़ेंड thousand
+हंड्रेड hundred
+जनवरी January
+फरवरी February
+अप्रैल April
+अगस्त August
+सितंबर September
+नवंबर November
+दिसंबर December
+पुल pull
+ओऑथ OAuth
+ज्वाइन join
+ईजी easy

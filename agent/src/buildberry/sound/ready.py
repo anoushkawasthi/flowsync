@@ -19,6 +19,7 @@ from ..claude.errors import ClaudeError
 from ..claude.limit import counter
 from ..claude.options import ClaudeSettings
 from ..contracts.events import Money, ServerHealth, ServiceHealth, SoundHealth
+from ..hearing.choose import before_a_meeting
 from ..hub.engine import HubSettings
 from ..places import AGENT, SETTINGS, data_folder
 from ..settings import Service, Settings, SettingsError, key, load
@@ -90,7 +91,7 @@ async def check(
     found = [*_sound(line, hub)]
     found += [answers["address"]] if "address" in answers else []
     found += [answers[f"{service}-key"] for service in KEYS if f"{service}-key" in answers]
-    found.append(said.pop("hearing", _HEARING_OFF))
+    found.append(said.pop("hearing", before_a_meeting()))
     found.append(await asyncio.to_thread(_money))
     found += said.values()
     found += [*_server(server, hub), _disk(settings)]
@@ -102,11 +103,6 @@ async def check(
 
 def _health(name: str, label: str, state: State, note: str) -> ServiceHealth:
     return ServiceHealth(name=name, label=label, state=state, note=note)
-
-
-_HEARING_OFF = _health(
-    "hearing", "Hearing service", "off", "Meetings are saved as sound, without live text, until one is connected."
-)
 
 
 def _sound(line: SoundLine | None, hub: HubSettings) -> list[ServiceHealth]:

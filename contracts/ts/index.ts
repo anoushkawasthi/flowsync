@@ -977,7 +977,7 @@ export interface Line {
    */
   speaker: SpeakerId | null;
   /**
-   * What was heard, in the language and letters it was heard in.
+   * What was heard, always in English letters. Hindi is spelled the way people type it, such as `Haan, woh karna zaroori hai`.
    */
   text: string;
   start: Ms;
