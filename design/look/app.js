@@ -17,20 +17,14 @@ function go(next) {
   clearTimeout(timer);
   Motion.stop();
   const places = Motion.before(app);
-  const draw = () => {
-    Object.assign(state, next);
-    const { id, selectionStart: at } = document.activeElement || {};
-    document.documentElement.classList.toggle('on-board', state.page === 'board');
-    app.innerHTML = VIEWS[state.page](state);
-    const field = id && document.getElementById(id);
-    if (field) { field.focus(); if (at != null) field.setSelectionRange(at, at); }
-  };
-  if (was.page && was.page !== next.page && next.page) {
-    Motion.turn(() => { draw(); scrollTo(0, 0); if (state.page === 'decisions') Motion.draw(app); });
-  } else {
-    draw();
-    if (was.page) Motion.change(app, was, state, places);
-  }
+  Object.assign(state, next);
+  const { id, selectionStart: at } = document.activeElement || {};
+  document.documentElement.classList.toggle('on-board', state.page === 'board');
+  app.innerHTML = VIEWS[state.page](state);
+  const field = id && document.getElementById(id);
+  if (field) { field.focus(); if (at != null) field.setSelectionRange(at, at); }
+  if (was.page !== state.page) scrollTo(0, 0);
+  if (was.page) Motion.change(app, was, state, places);
   const then = state.page === 'board' && NEXT[state.state];
   if (then) timer = setTimeout(() => { location.hash = `#board/${then[0]}`; }, then[1]);
 }

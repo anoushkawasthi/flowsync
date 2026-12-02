@@ -7,7 +7,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-BERRIES = ["buildberry", "mulberry", "elderberry", "cranberry", "blueberry"]
+MARKS = ["buildberry", "agent"]
 TEXT = {".html", ".css", ".js", ".md", ".svg", ".py", ".txt"}
 PAGE = {".html", ".css", ".js", ".svg"}
 OLD_NAME = "flow" + "sync"
@@ -64,18 +64,24 @@ for name in re.findall(r"icon\('([\w-]+)'\)", views):
     if name not in icons:
         problems.append(f"views.js uses the icon {name}, which is missing")
 
-for berry in BERRIES:
-    svg = read(f"marks/{berry}.svg")
+for mark in MARKS:
+    svg = read(f"marks/{mark}.svg")
     try:
         if svg and ET.fromstring(svg).tag != SVG:
-            problems.append(f"marks/{berry}.svg is not an SVG")
+            problems.append(f"marks/{mark}.svg is not an SVG")
     except ET.ParseError as error:
-        problems.append(f"marks/{berry}.svg does not parse: {error}")
+        problems.append(f"marks/{mark}.svg does not parse: {error}")
+
+agent = re.search(r"const AGENT = '(\w+)'", read("data.js"))
+if not agent:
+    problems.append("data.js doesn't name the agent")
 
 for path in sorted(p for p in HERE.rglob("*") if p.is_file() and p.suffix in TEXT):
     text, name = path.read_text(encoding="utf-8"), path.relative_to(HERE)
     if OLD_NAME in text.lower() or OLD_NAME in str(name).lower():
         problems.append(f"{name} has the old product name")
+    if agent and len(re.findall(rf"\b{agent[1]}\b", text)) != (1 if path.name == "data.js" else 0):
+        problems.append(f"{name} spells out the agent's name instead of taking it from data.js")
     if path.suffix in PAGE:
         if re.search(r"[\u0900-\u097f]", text):
             problems.append(f"{name} has Hindi script, and talk is shown in English letters")
@@ -86,4 +92,4 @@ for path in sorted(p for p in HERE.rglob("*") if p.is_file() and p.suffix in TEX
 if problems:
     print("\n".join(problems))
     sys.exit(1)
-print(f"design/look is complete: {len(pages)} pages, {len(states)} board states, {len(BERRIES)} marks")
+print(f"design/look is complete: {len(pages)} pages, {len(states)} board states, {len(MARKS)} marks")

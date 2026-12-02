@@ -6,9 +6,9 @@ const clock = (s) => `0:${String(Math.floor(s)).padStart(2, '0')}`;
 const byId = Object.fromEntries(DECISIONS.map((d) => [d.id, d]));
 const spoken = (words, from, to) => words.split(' ').map((w, i, all) => `<span data-at="${(from + ((to - from) * i) / all.length).toFixed(2)}">${w}</span>`).join(' ');
 
-// The words of a title, each with the spoken word it comes from.
+// A title with each word on its own, so words can travel. data-from is the spoken word it comes from.
 const FROM = { requests: 'requests', 100: 'hundred', minute: 'minute.', login: 'login', sessions: 'Sessions', Redis: 'Redis' };
-const heard = (title) => title.split(' ').map((w) => `<span data-from="${FROM[w] || ''}">${w}</span>`).join(' ');
+const words = (title) => title.split(' ').map((w) => (w.startsWith('<del>') ? w.replace('<del>', '<del data-w>') : `<span data-w data-from="${FROM[w] || ''}">${w}</span>`)).join(' ');
 
 // How a decision is tied to others, as [words, ids].
 function ties(d) {
@@ -23,13 +23,12 @@ function ties(d) {
 
 // ---- shared parts
 const BG = '<i class="bg"></i>'; // a block's colour, on its own so it can travel
-const bar = (on) => `<header class="bar"><a class="brand" href="#start">${mark('buildberry').replace('class="', 'class="vt-brand ')}BuildBerry</a><nav aria-label="Pages"><a href="#start"${on === 'start' ? ' aria-current="page"' : ''}>Meetings</a><a href="#decisions"${on === 'decisions' ? ' aria-current="page"' : ''}>Decisions</a></nav></header>`;
-const elder = `<p class="elder">${mark('elderberry')}<span><b>Elderberry</b>, decision site</span></p>`;
-const player = (length) => `<div class="player vt-clip" data-length="${length}"><button class="play" type="button" data-do="play" aria-label="Play the clip">${icon('play')}${icon('pause')}</button><div class="track"><i></i></div><span class="time"><span data-now>0:00</span> / ${clock(length)}</span></div>`;
+const bar = (on) => `<header class="bar"><a class="brand" href="#start">${mark('buildberry')}BuildBerry Board</a><nav aria-label="Pages"><a href="#start"${on === 'start' ? ' aria-current="page"' : ''}>Meetings</a><a href="#decisions"${on === 'decisions' ? ' aria-current="page"' : ''}>Decisions</a></nav></header>`;
+const player = (length) => `<div class="player" data-length="${length}"><button class="play" type="button" data-do="play" aria-label="Play the clip">${icon('play')}${icon('pause')}</button><div class="track"><i></i></div><span class="time"><span data-now>0:00</span> / ${clock(length)}</span></div>`;
 
 // ---- start a meeting
-const PLACES = [['table', 'users-three', 'At the table', 'This laptop listens and speaks'], ['meet', 'video-camera', 'Google Meet', 'Mulberry joins your call'], ['recording', 'waveform', 'A recording', 'Play a sound file into a board']];
-const READY = { table: ['Microphone hears you', 'Speaker works'], meet: ['Meet link works', 'Mulberry can ask to join'], recording: ['File opens', 'Voices are clear'] };
+const PLACES = [['table', 'users-three', 'At the table', 'This laptop listens and speaks'], ['meet', 'video-camera', 'Google Meet', `${AGENT} joins your call`], ['recording', 'waveform', 'A recording', 'Play a sound file into a board']];
+const READY = { table: ['Microphone hears you', 'Speaker works'], meet: ['Meet link works', `${AGENT} can ask to join`], recording: ['File opens', 'Voices are clear'] };
 const FIX = 'Allow the microphone in Chrome’s address bar, then this checks again';
 
 function startView(s) {
@@ -43,13 +42,13 @@ function startView(s) {
 <div class="field"><label for="who">Who’s here</label><ul class="names">${s.names.map((n) => `<li>${n}<button type="button" data-do="drop" data-id="${n}" aria-label="Remove ${n}">${icon('x')}</button></li>`).join('')}<li><input id="who" placeholder="Add a name"></li></ul></div>
 <div class="field"><label for="words">Listen for</label><input id="words" value="Redis, Postgres, JWT, GraphQL, Vite"></div>
 </div><ul class="ready" aria-label="Ready to start">${lines.map((l, i) => (blocked && i === 0 ? `<li class="fix">${icon('warning')}${FIX}</li>` : `<li>${icon('check')}${l}</li>`)).join('')}</ul></div>
-<section class="slot agree vt-mulberry${blocked ? ' quiet' : ''}">${BG}<p><small>Read this aloud first</small>${ALOUD}</p>${blocked ? '<button class="btn" type="button" disabled>Everyone agreed, start</button>' : '<a class="btn y" href="#board">Everyone agreed, start</a>'}</section>
+<section class="slot agree${blocked ? ' quiet' : ''}">${BG}<p><small>Read this aloud first</small>${ALOUD}</p>${blocked ? '<button class="btn" type="button" disabled>Everyone agreed, start</button>' : '<a class="btn y" href="#board/empty">Everyone agreed, start</a>'}</section>
 </main>
-<aside class="rail vt-side">${elder}<h2>Past meetings</h2>${PAST.map(([t, when, sum]) => `<a class="trip" href="#decisions"><b>${t}</b><span>${when}</span><span class="c">${sum}</span></a>`).join('')}</aside></div>`;
+<aside class="rail side">${BG}<h2>Past meetings</h2>${PAST.map(([t, when, sum]) => `<a class="trip" href="#decisions"><b>${t}</b><span>${when}</span><span class="c">${sum}</span></a>`).join('')}</aside></div>`;
 }
 
 // ---- live board
-// state: [items in the record, minutes, Mulberry's word, the line under it]
+// state: [items in the record, minutes, the agent's word, the line under it]
 const BOARD = {
   empty: [0, 0, 'Listening'],
   talk: [4, 24, 'Listening'],
@@ -73,7 +72,7 @@ const question = (off = '') => `<p class="q">Final, or just an idea?</p><div cla
 const answered = (a) => `<p class="q">${ASKING[a][2]}</p><div class="set"><button class="btn g" type="button" data-do="answer" data-id="">${icon('arrow-u-up-left')}Undo</button></div>`;
 const talk = (lines) => `<dl class="talk" aria-label="What’s being said">${lines.map(([who, words]) => `<div><dt>${who}</dt><dd>${words.split(' ').map((w) => `<span data-src="${w.replace(/[,?]/g, '')}">${w}</span>`).join(' ')}</dd></div>`).join('')}</dl>`;
 const skip = (to, time) => `<a class="skip" href="#board/${to}">Skip ahead to ${time}</a>`;
-const point = (n, title) => `<section class="point"><span class="n">${n}</span><h1>${heard(title)}</h1></section>`;
+const point = (n, title) => `<section class="point"><span class="n">${n}</span><h1>${words(title)}</h1></section>`;
 const PAST_ONE = 'Keep login sessions in Postgres, <del>Redis</del>';
 
 function boardStage(s) {
@@ -83,9 +82,9 @@ function boardStage(s) {
     case 'talk': return `${point(4, ITEMS[3].title)}${talk(TALK.limit)}`;
     case 'redis': return `${point(8, ITEMS[7].title)}${talk(TALK.redis)}`;
     case 'thinking': return `<section class="point"><h1 class="asked">What limit did we set on the API?</h1></section>${talk(TALK.ask)}`;
-    case 'hand': return `${point(8, ITEMS[7].title)}${slot(`<p class="rule">Goes against number 1, settled at 14:12</p><h2>${PAST_ONE}</h2><div class="set"><a class="btn k" href="#board/speaking">Call on Mulberry</a><button class="btn w" type="button" data-do="hear">${icon('play')}Hear 14:12</button><button class="btn c" type="button" data-do="later">Not now</button></div>`)}${talk(TALK.redis)}`;
-    case 'speaking': return `${point(8, ITEMS[7].title)}${slot(`<p class="rule">Mulberry says</p><p class="speech">${ANSWER.split(' ').map((w) => `<span>${w}</span>`).join(' ')}</p><div class="set"><a class="btn k" href="#board/hand">${icon('stop')}Stop</a><a class="btn w" href="#decision">Open the decision</a></div>`)}${talk(TALK.redis)}`;
-    case 'said': return `${point(8, ITEMS[7].title)}${slot(`<p class="rule">Mulberry said</p><p class="speech">${ANSWER}</p><div class="set"><a class="btn" href="#decision">Open the decision</a></div>`, 'quiet')}${talk(TALK.redis)}`;
+    case 'hand': return `${point(8, ITEMS[7].title)}${slot(`<p class="rule">Goes against number 1, settled at 14:12</p><h2>${words(PAST_ONE)}</h2><div class="set"><a class="btn k" href="#board/speaking">Call on ${AGENT}</a><button class="btn w" type="button" data-do="hear">${icon('play')}Hear 14:12</button><button class="btn c" type="button" data-do="later">Not now</button></div>`)}${talk(TALK.redis)}`;
+    case 'speaking': return `${point(8, ITEMS[7].title)}${slot(`<p class="rule">${AGENT} says</p><p class="speech">${ANSWER.split(' ').map((w) => `<span>${w}</span>`).join(' ')}</p><div class="set"><a class="btn k" href="#board/hand">${icon('stop')}Stop</a><a class="btn w" href="#decision">Open the decision</a></div>`)}${talk(TALK.redis)}`;
+    case 'said': return `${point(8, ITEMS[7].title)}${slot(`<p class="rule">${AGENT} said</p><p class="speech">${ANSWER}</p><div class="set"><a class="btn" href="#decision">Open the decision</a></div>`, 'quiet')}${talk(TALK.redis)}`;
     case 'muted': case 'paused': return `${point(7, ITEMS[6].title)}${s.state === 'muted' ? talk(TALK.tests) : ''}`;
     case 'reconnecting': return `${point(5, ITEMS[4].title)}${slot(question(' disabled'), 'quiet')}${talk(TALK.limit)}`;
     case 'catching-up': return `${point(5, ITEMS[4].title)}${slot(question(' disabled'), 'quiet')}${talk([['Kabir', 'Theek hai, final.']])}`;
@@ -95,12 +94,10 @@ function boardStage(s) {
   }
 }
 
-function disc(state) {
-  if (state === 'hand' || state === 'speaking') return `<span class="disc vt-mulberry ${state}">${state === 'speaking' ? '<i class="ring"></i><i class="ring"></i>' : ''}<span class="face hand-disc">${icon('hand-palm')}</span></span>`;
-  const flag = { muted: 'speaker-slash', paused: 'pause', reconnecting: 'warning' }[state];
-  const off = ['paused', 'reconnecting', 'over'].includes(state);
-  return `<span class="disc vt-mulberry ${state}${off ? ' off' : ''}">${off || state === 'muted' ? '' : '<i class="ring"></i>'}<span class="face">${mark('mulberry')}</span>${flag ? `<span class="flag">${icon(flag)}</span>` : ''}</span>`;
-}
+// The agent's mark: three bars that show what it's doing, or a raised hand.
+const LOOKS = { thinking: 'thinking', 'catching-up': 'thinking', speaking: 'speaking', hand: 'hand', muted: 'still', paused: 'off', reconnecting: 'off', over: 'off' };
+const FLAGS = { muted: 'speaker-slash', paused: 'pause', reconnecting: 'warning' };
+const disc = (state) => `<span class="disc"><span class="face ${LOOKS[state] || 'listening'}">${state === 'hand' ? icon('hand-palm') : '<b></b><b></b><b></b>'}</span>${FLAGS[state] ? `<span class="flag">${icon(FLAGS[state])}</span>` : ''}</span>`;
 
 function boardActs(state) {
   const ask = `<button class="btn" type="button"${['reconnecting', 'catching-up'].includes(state) ? ' disabled' : ''}>${icon('microphone')}Ask</button>`;
@@ -112,7 +109,7 @@ function boardActs(state) {
 }
 
 function boardView(s) {
-  const [count, min, word, under = 'Mulberry, meeting agent'] = BOARD[s.state];
+  const [count, min, word, under = `${AGENT}, meeting agent`] = BOARD[s.state];
   const waiting = { asking: 5, reconnecting: 5, 'catching-up': 5, over: 10 }[s.state];
   const up = s.state === 'hand' || s.state === 'speaking';
   const row = (item, i) => {
@@ -120,15 +117,15 @@ function boardView(s) {
     if (n > count) return `<li class="free"><span class="n">${n}</span></li>`;
     const [cls, tag] = n === waiting ? (s.answer ? ASKING[s.answer] : ['wait', 'Final?']) : [item.kind, { final: 'Final', idea: 'Idea', open: 'Open', job: item.owner }[item.kind]];
     const title = item.html || item.title;
-    return `<li class="${n === waiting && !s.answer ? '' : cls}${up && n === 1 ? ' lit' : ''}${n === waiting ? ' is-waiting' : ''}">${up && n === 1 ? BG : ''}<span class="n">${n}</span>${item.open ? `<a class="t vt-title" href="#decision">${title}</a>` : `<span class="t">${title}</span>`}<span class="tag ${cls}">${BG}<b>${tag}</b></span></li>`;
+    return `<li class="${n === waiting && !s.answer ? '' : cls}${up && n === 1 ? ' lit' : ''}${n === waiting ? ' is-waiting' : ''}">${up && n === 1 ? BG : ''}<span class="n">${n}</span>${item.open ? `<a class="t the-title" href="#decision">${words(title)}</a>` : `<span class="t">${words(title)}</span>`}<span class="tag ${cls}">${BG}<b>${tag}</b></span></li>`;
   };
   const tools = s.state === 'over'
     ? '<a class="tool" href="#start">All meetings</a>'
     : `${s.state === 'paused' ? '' : `<a class="tool" href="#board/paused" aria-label="Pause listening">${icon('pause')}<span>Pause</span></a>`}<a class="tool" href="#board/over" aria-label="End the meeting">${icon('sign-out')}<span>End</span></a>`;
   return `<div class="live${up || s.state === 'said' ? ' up' : ''}"><main class="stage">
-<section class="mul" aria-label="Mulberry" aria-live="polite">${disc(s.state)}<div><p class="state">${word}</p><p class="who">${under}</p></div><div class="acts">${boardActs(s.state)}</div></section>
+<section class="agent" aria-label="${AGENT}" aria-live="polite">${disc(s.state)}<div><p class="state">${word}</p><p class="who">${under}</p></div><div class="acts">${boardActs(s.state)}</div></section>
 ${boardStage(s)}</main>
-<aside class="rec vt-side"><header>${mark('buildberry').replace('class="', 'class="vt-brand ')}<h2>Login and API</h2><span class="min">${min} min</span><div class="tools">${tools}</div></header>
+<aside class="rec side">${BG}<header>${mark('buildberry')}<h2>Login and API</h2><span class="min">${min} min</span><div class="tools">${tools}</div></header>
 <ol class="rows" aria-label="This meeting so far">${ITEMS.map(row).join('')}</ol></aside></div>`;
 }
 
@@ -140,19 +137,19 @@ function decisionView(s) {
     : player(24);
   return `<div class="site"><main class="stage one">${bar('decisions')}
 <p class="crumb"><span class="tag final">${BG}<b>Final</b></span>Wed 2 Dec, 14:12, in Login and API</p>
-<h1 class="vt-title">${PAST_ONE}</h1>
+<h1 class="the-title">${words(PAST_ONE)}</h1>
 <p class="why">${byId.sessions.why}</p>
 <section class="slot quiet" data-clip>${BG}<h2>Hear it being decided</h2>${clip}
 <dl class="lines">${CLIP.map(([who, words, from, to], i) => `<div${i === 1 ? ' class="key"' : ''}><dt>${who}</dt><dd>${spoken(words, from, to)}</dd></div>`).join('')}</dl></section>
 <p class="after">Meera tapped Final. <a class="link" href="#board">Open the meeting</a></p></main>
-<aside class="rail vt-side">${elder}<dl class="facts">
+<aside class="rail side">${BG}<dl class="facts">
 ${fact('Not chosen', '<del>Redis</del><small>Faster, but one more server to run and watch.</small>')}
 ${fact('Holds while', 'There are fewer than 10,000 users')}
 ${fact('Owner', '<button type="button" class="link">No owner yet, choose one</button>')}
 ${fact('Replaces', '<a class="link" href="#decisions/jwt">Use JWT tokens for login</a><small>12 Nov</small>')}
 ${fact('Depends on', '<a class="link" href="#decisions/postgres">Postgres is the only database</a><small>5 Nov</small>')}
-${fact('Covers', `src/auth, db/sessions<span class="mk">${mark('cranberry')}<span>Cranberry<small>pull request check, warns on changes here</small></span></span><span class="mk">${mark('blueberry')}<span>Blueberry<small>VS Code extension, shows this beside the files</small></span></span>`)}
-${fact('History', '<span class="h">14:12 Made final by Meera<br>14:37 Redis came up again. Mulberry raised its hand.</span>')}
+${fact('Covers', 'src/auth, db/sessions<small>BuildBerry Review warns when a pull request goes against this. BuildBerry for VS Code shows it beside these files.</small>')}
+${fact('History', `<span class="h">14:12 Made final by Meera<br>14:37 Redis came up again. ${AGENT} raised its hand.</span>`)}
 </dl></aside></div>`;
 }
 
@@ -166,7 +163,7 @@ const x = (v) => `${((v / W) * 100).toFixed(2)}%`, y = (v) => `${((v / H) * 100)
 const matches = (d, q) => !q || [d.title, d.choice, d.why, d.area].join(' ').toLowerCase().includes(q.trim().toLowerCase());
 
 function mapPart(s) {
-  const line = (cls, d) => `<path class="${cls}" pathLength="1" d="${d}"/>`;
+  const line = (cls, d) => `<path class="${cls}" d="${d}"/>`;
   return `<div class="scroll"><div class="plan">
 <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${BANDS.map(([, top]) => line('rule', `M0 ${top}H${W}`)).join('')}
 ${line('join', 'M120 108V130H993V162')}${line('join', 'M522 108V130')}${line('join', 'M723 108V130')}${line('join', 'M924 232V262')}${line('join', 'M924 408V436')}${line('join', 'M256 569H294')}
@@ -174,7 +171,7 @@ ${line('swap', 'M470 197H888')}${line('swap', 'M878 188L890 197L878 206')}${line
 ${MEETINGS.map(([date, name], i) => `<p class="m" style="left: ${x(COLS[i] + 8)}; top: 0">${date}<small>${name}</small></p>`).join('')}
 ${BANDS.map(([name, top]) => `<p class="b" style="left: 0; top: ${y(top + 20)}; width: 8%">${name}</p>`).join('')}
 <p class="pill" style="left: ${x(680)}; top: ${y(197)}">replaced by</p><p class="pill y" style="left: ${x(792)}; top: ${y(471)}">conflict</p>
-${DECISIONS.map((d) => { const [c, top, h] = NODES[d.id]; return `<button type="button" class="node${d.replacedBy ? ' gone' : ''}${d.id === s.id ? ' picked' : ''}${matches(d, s.q) ? '' : ' dim'}" data-do="pick" data-id="${d.id}" aria-pressed="${d.id === s.id}" data-col="${c}" style="left: ${x(COLS[c])}; top: ${y(top)}; width: ${x(186)}; height: ${y(h)}">${d.id === s.id ? BG : ''}<span${d.id === 'sessions' && d.id === s.id ? ' class="vt-title"' : ''}>${d.title.replace('every night', 'nightly')}</span></button>`; }).join('')}
+${DECISIONS.map((d) => { const [c, top, h] = NODES[d.id]; return `<button type="button" class="node${d.replacedBy ? ' gone' : ''}${d.id === s.id ? ' picked' : ''}${matches(d, s.q) ? '' : ' dim'}" data-do="pick" data-id="${d.id}" aria-pressed="${d.id === s.id}" data-col="${c}" style="left: ${x(COLS[c])}; top: ${y(top)}; width: ${x(186)}; height: ${y(h)}">${d.id === s.id ? BG : ''}<span${d.id === 'sessions' && d.id === s.id ? ' class="the-title"' : ''}>${words(d.title.replace('every night', 'nightly'))}</span></button>`; }).join('')}
 </div></div><p class="key">A thin line joins a decision to the one it depends on.</p>`;
 }
 
@@ -194,7 +191,7 @@ function decisionsView(s) {
   return `<div class="site${s.view === 'list' ? ' as-list' : ''}"><main class="stage wide">${bar('decisions')}
 <div class="find"><h1>Decisions</h1><label>${icon('magnifying-glass')}<input id="search" type="search" value="${s.q.replace(/"/g, '&quot;')}" placeholder="Search decisions" aria-label="Search decisions"></label><div class="switch" role="group" aria-label="View">${show('map', 'tree-structure', 'Map')}${show('list', 'list-bullets', 'List')}</div></div>
 ${s.view === 'map' ? mapPart(s) : listPart(s)}</main>
-<aside class="rail vt-side">${elder}<div class="panel" data-clip aria-live="polite"><span class="tag ${d.replacedBy ? 'gone' : 'final'}">${BG}<b>${d.replacedBy ? 'Replaced' : 'Final'}</b></span><h2>${d.title}</h2><p class="choice">${d.choice}</p><p>${d.why}</p>
+<aside class="rail side">${BG}<div class="panel" data-clip aria-live="polite"><span class="tag ${d.replacedBy ? 'gone' : 'final'}">${BG}<b>${d.replacedBy ? 'Replaced' : 'Final'}</b></span><h2>${d.title}</h2><p class="choice">${d.choice}</p><p>${d.why}</p>
 ${d.clash ? `<p class="clash">${CLASH}</p>` : ''}${player(d.clip)}<p class="from">${d.meeting}, ${d.date}</p>
 <dl class="ties">${ties(d).map(([word, ids]) => `<div><dt>${word}</dt><dd>${ids.map((i) => `<button type="button" data-do="pick" data-id="${i}">${byId[i].title}</button>`).join('')}</dd></div>`).join('')}</dl>
 ${d.id === 'sessions' ? '<a class="link" href="#decision">Open the decision</a>' : ''}</div></aside></div>`;

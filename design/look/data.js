@@ -1,3 +1,6 @@
+// The meeting agent's name. Every page takes it from here.
+const AGENT = 'Nova';
+
 // Made-up content for every page: one software team, its order management product, five meetings.
 
 // every final decision, from all meetings
@@ -38,11 +41,11 @@ const ITEMS = [
 const TALK = {
   limit: [['Meera', 'Haan, woh karna zaroori hai. Middleware mein daal denge, hundred requests per minute.'], ['Kabir', 'Theek hai, final.']],
   redis: [['Meera', 'Waise login thoda slow lag raha hai. Sessions ko Redis mein daal dein kya?'], ['Kabir', 'Hmm, Redis fast toh hoga. Kar dete hain.']],
-  ask: [['Tara', 'Mulberry, humne API limit kitni rakhi thi?']],
+  ask: [['Tara', `${AGENT}, humne API limit kitni rakhi thi?`]],
   tests: [['Tara', 'Tests main GitHub Actions mein laga dungi, kal tak ho jayega.'], ['Meera', 'Perfect.']],
 };
 
-const ALOUD = '“Mulberry is an AI agent. It records this meeting and writes down our decisions. Is everyone okay with that?”';
+const ALOUD = `“${AGENT} is an AI agent. It records this meeting and writes down our decisions. Is everyone okay with that?”`;
 const ANSWER = 'Aapne 14:12 par sessions Postgres mein rakhe the, kyunki Redis ek extra server hai.';
 
 // the clip on the decision page: who, words, from and to in seconds

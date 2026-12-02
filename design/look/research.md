@@ -15,7 +15,7 @@ Notes on products known for calm, clear interfaces, and what BuildBerry's pages 
 
 ## Saying what the system is doing
 
-- **Nielsen Norman Group**, in [Visibility of system status](https://www.nngroup.com/articles/visibility-system-status/): people need to know what a system is doing, soon after it changes. *Here:* Mulberry's state is always one word in one fixed place, with its picture beside it.
+- **Nielsen Norman Group**, in [Visibility of system status](https://www.nngroup.com/articles/visibility-system-status/): people need to know what a system is doing, soon after it changes. *Here:* The agent's state is always one word in one fixed place, with its mark beside it.
 
 ## Motion
 
