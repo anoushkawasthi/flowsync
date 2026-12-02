@@ -1,0 +1,121 @@
+"""What becomes of Claude's replies to the talk: what's made up is left out, and the rest lands on the board."""
+
+from datetime import date
+from typing import TYPE_CHECKING, Any
+
+import pytest
+
+from buildberry.brand import brand
+from buildberry.contracts.events import StepRequest
+from buildberry.contracts.steps import CardChanges, ChangeCard
+
+if TYPE_CHECKING:
+    from .conftest import Room
+
+
+def decided(card: str, *lines: str) -> list[dict[str, Any]]:
+    return [{"card": card, "settles": "The reports are sent by a cron job.", "lines": list(lines)}]
+
+
+async def test_each_card_points_to_exactly_the_lines_it_came_from(room: "Room") -> None:
+    question = room.new("How are the reports sent?", "question", ("line-1",), name="q")
+    option = room.new("Send the reports with a cron job", "option", ("line-2",), name="o", about="q")
+    reason = room.new("Cron is there already", "reason", ("line-1", "line-2"), about="o", stance="supports")
+    await room.hear(1, "Reports kaise bhejein?")
+    await room.hear(2, "Cron job se, woh already hai.", {"new": [reason, option, question]} | NOTHING_ELSE)
+    cards = room.cards
+    assert {name: card.lines for name, card in cards.items()} == {
+        "card-how-are-the-reports-sent": ("line-1",),
+        "card-send-the-reports-with-a-cron-job": ("line-2",),
+        "card-cron-is-there-already": ("line-1", "line-2"),
+    }
+    assert cards["card-send-the-reports-with-a-cron-job"].parent == "card-how-are-the-reports-sent"
+    (link,) = room.shown.board.links
+    assert (link.kind, link.source, link.target) == (
+        "supports",
+        "card-cron-is-there-already",
+        "card-send-the-reports-with-a-cron-job",
+    )
+
+
+NOTHING_ELSE: dict[str, Any] = {"decided": [], "changes": [], "withdraw": []}
+
+
+async def test_a_card_that_rests_on_nothing_real_is_left_out_and_counted(room: "Room") -> None:
+    made_up_line = room.new("Made up", lines=("line-99",))
+    about_nothing = room.new("It's fast", "reason", about="card-nowhere", stance="supports")
+    real = room.new("Dark mode", lines=("line-1", "line-98"))
+    await room.hear(1, "Dark mode?", {"new": [made_up_line, about_nothing, real]} | NOTHING_ELSE)
+    assert {name: card.lines for name, card in room.cards.items()} == {"card-dark-mode": ("line-1",)}
+    assert {one.value for one in room.server.traces[-1].dropped} == {"line-99", "line-98", "card-nowhere"}
+
+
+@pytest.mark.parametrize(
+    ("owner", "found"),
+    [("asha", "Asha"), ("Rohan", "Rohan"), ("Vikram", None), (brand().agent.name, None), (None, None)],
+)
+async def test_an_owner_is_in_the_meeting_or_was_named(room: "Room", owner: str | None, found: str | None) -> None:
+    job = room.new("Write the docs", "job", owner=owner, due="2026-12-04")
+    await room.hear(1, f"{brand().agent.name}, docs Rohan likh dega, Friday tak.", {"new": [job]} | NOTHING_ELSE)
+    card = room.cards["card-write-the-docs"]
+    assert (card.owner, card.due) == (found, date(2026, 12, 4))
+
+
+@pytest.mark.parametrize("due", ["Friday", "2026-11-27"])
+async def test_a_day_that_makes_no_sense_is_left_out(room: "Room", due: str) -> None:
+    await room.hear(1, "Docs?", {"new": [room.new("Write the docs", "job", due=due)]} | NOTHING_ELSE)
+    assert room.cards["card-write-the-docs"].due is None
+
+
+async def test_the_board_asks_when_something_sounds_decided(room: "Room") -> None:
+    idea = room.new("Send the reports with a cron job", name="cron")
+    await room.hear(1, "Cron se bhejein?", {"new": [idea]} | NOTHING_ELSE)
+    assert room.questions == ()
+    card = "card-send-the-reports-with-a-cron-job"
+    await room.hear(2, "Haan, final.", NOTHING_ELSE | {"new": [], "decided": decided(card, "line-2", "line-1")})
+    (question,) = room.questions
+    assert (question.card, question.lines) == (card, ("line-1", "line-2"))
+    assert room.cards[card].kind == "idea", "only a person makes it final"
+    assert room.asked()["before"][0]["id"] == "line-1"
+
+    await room.hear(3, "Haan haan.", NOTHING_ELSE | {"new": [], "decided": decided(card, "line-3")})
+    assert room.questions == (question,), "it's asked once"
+    assert room.asked()["board"][0]["asked"] is True
+
+
+async def test_nothing_is_asked_about_what_was_said_to_the_agent(room: "Room") -> None:
+    text = f"{brand().agent.name}, reports ke liye kya final hua?"
+    reply = NOTHING_ELSE | {"new": [room.new("Reports by cron", name="r")], "decided": decided("r", "line-1")}
+    await room.hear(1, text, reply)
+    assert room.questions == ()
+    assert room.asked()["new"][0]["to_agent"] is True
+
+
+async def test_old_lines_alone_settle_nothing(room: "Room") -> None:
+    await room.hear(1, "Cron?", {"new": [room.new("Reports by cron")]} | NOTHING_ELSE)
+    reply = NOTHING_ELSE | {"new": [], "decided": decided("card-reports-by-cron", "line-1")}
+    await room.hear(2, "Achha, aur logs?", reply)
+    assert room.questions == ()
+
+
+async def test_a_card_that_a_person_edited_gets_a_suggestion(room: "Room") -> None:
+    await room.hear(1, "Dark mode?", {"new": [room.new("Dark mode")]} | NOTHING_ELSE)
+    by_hand = ChangeCard(card="card-dark-mode", changes=CardChanges(text="Dark mode at night"))
+    await room.publish(StepRequest(request="edit", actions=(by_hand,)))
+    change = room.change("card-dark-mode", ("line-2",), text="A dark theme")
+    await room.hear(2, "Poora dark theme.", NOTHING_ELSE | {"new": [], "changes": [change]})
+    assert room.cards["card-dark-mode"].text == "Dark mode at night"
+    (suggestion,) = room.shown.suggestions
+    assert suggestion.lines == ("line-2",)
+
+
+async def test_changes_and_withdrawals(room: "Room") -> None:
+    cards = [room.new("Who pays?", "question", name="q"), room.new("The canteen", "option", name="o", about="q")]
+    await room.hear(1, "Paise kaun dega? Canteen?", {"new": cards} | NOTHING_ELSE)
+    later = room.change("card-the-canteen", ("line-2",), kind="idea", text="The canteen pays, later")
+    drop = {"card": "card-who-pays", "why": "Put off", "lines": ["line-2"]}
+    await room.hear(2, "Baad ka idea hai.", {"decided": [], "new": [], "changes": [later], "withdraw": [drop]})
+    card = room.cards["card-the-canteen"]
+    assert (card.kind, card.text, card.parent) == ("idea", "The canteen pays, later", None)
+    assert room.cards["card-who-pays"].withdrawn == "Put off"
+    assert card.lines == ("line-1", "line-2")
