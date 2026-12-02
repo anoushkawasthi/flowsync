@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en" class="board">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login and API - BuildBerry</title>
+<link rel="icon" href="marks/buildberry.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="hand" data-hand="up">
+<script src="icons.js"></script>
+<header class="strip"><span class="brand"><img src="marks/buildberry.svg" alt=""><span>BuildBerry</span></span><h1>Login and API</h1><div class="tools"><button class="tool" type="button" aria-label="Pause listening"><svg class="i"><use href="#pause"/></svg><span>Pause</span></button><a class="tool" href="start.html" aria-label="End meeting"><svg class="i"><use href="#sign-out"/></svg><span>End meeting</span></a></div></header>
+<main class="stage">
+  <section class="now" aria-live="assertive">
+    <div class="point">
+      <h2 class="said if-up">Move login sessions to Redis</h2>
+      <p class="against if-up">goes against what you settled at 14:12</p>
+      <h2 class="past if-up">Keep login sessions in Postgres, not Redis</h2>
+      <p class="speech if-speaking" lang="hi">आपने 14:12 पर sessions Postgres में रखे थे, क्योंकि Redis एक extra server है.</p>
+      <h2 class="if-down">Move login sessions to Redis</h2>
+      <div class="ask">
+        <button class="btn call if-up" type="button" data-hand="speaking">Call on Mulberry</button>
+        <span data-clip data-length="24" class="if-up"><button class="btn" type="button" data-play><svg class="i"><use href="#play"/></svg>Hear 14:12</button></span>
+        <button class="btn clear if-up" type="button" data-hand="down">Not now</button>
+        <button class="btn call if-speaking" type="button" data-hand="up"><svg class="i"><use href="#stop"/></svg>Stop</button>
+        <button class="btn if-down" type="button" data-hand="up"><svg class="i"><use href="#arrow-u-up-left"/></svg>Undo</button>
+      </div>
+    </div>
+    <dl class="talk" lang="hi" aria-label="What’s being said"><div><dt>Meera</dt><dd>वैसे login थोड़ा slow लग रहा है. Sessions को Redis में डाल दें क्या?</dd></div><div><dt>Kabir</dt><dd>हम्म, Redis fast तो होगा. कर देते हैं.</dd></div></dl>
+  </section>
+  <aside class="mul" aria-label="Mulberry"><svg class="mark"><use href="#hand-palm"/></svg><p class="state"><span class="if-up">Hand up</span><span class="if-speaking">Speaking</span><span class="if-down">Listening</span></p><p class="who"><b>Mulberry</b>, meeting agent</p><div class="acts"><button class="btn" type="button"><svg class="i"><use href="#microphone"/></svg>Ask</button><button class="btn" type="button"><svg class="i"><use href="#speaker-slash"/></svg>Mute</button></div></aside>
+</main>
+<div class="line-box" aria-hidden="true">
+  <svg class="arc if-up" viewBox="0 0 600 30" preserveAspectRatio="none"><path d="M370 22C365 3 345 3 300 3H190C145 3 125 3 120 22"/></svg>
+  <div class="hour"><span class="stalk"><i style="--to:37"></i></span><span class="b final hot" style="--m:12">1</span><span class="b idea" style="--m:16">2</span><span class="b final" style="--m:19">3</span><span class="b job" style="--m:21">4</span><span class="b final" style="--m:24">5</span><span class="b open" style="--m:31">6</span><span class="b job" style="--m:34">7</span><span class="b idea" style="--m:37">8</span></div>
+  <div class="marks"><time style="--m:0">14:00</time><time style="--m:15">14:15</time><time style="--m:30">14:30</time><time style="--m:45">14:45</time><time style="--m:60">15:00</time></div>
+</div>
+<section class="quarters" aria-label="This meeting so far">
+  <ol>
+    <li class="lit"><span class="b final">1</span><a class="t" href="decision.html">Keep login sessions in Postgres, not Redis</a><span class="s"><b>Final</b></span></li></ol>
+  <ol>
+    <li><span class="b idea">2</span><span class="t">Move to Vite</span><span class="s"><b>Idea</b></span></li>
+    <li><span class="b final">3</span><span class="t">Use REST, not GraphQL</span><span class="s"><b>Final</b></span></li>
+    <li><span class="b job">4</span><span class="t">Write the API docs</span><span class="s job-s"><b>Ishaan</b>, by Fri 4 Dec</span></li>
+    <li><span class="b final">5</span><span class="t">Limit the API to 100 requests a minute</span><span class="s"><b>Final</b></span></li></ol>
+  <ol>
+    <li><span class="b open">6</span><span class="t">Deploy to Vercel or AWS Lambda?</span><span class="s"><b>Open</b></span></li>
+    <li><span class="b job">7</span><span class="t">Set up tests in GitHub Actions</span><span class="s job-s"><b>Tara</b></span></li>
+    <li><span class="b idea">8</span><span class="t">Move login sessions to Redis</span><span class="s"><b>Idea</b></span></li></ol>
+  <ol></ol>
+</section>
+<script src="../pages.js"></script>
+</body>
+</html>

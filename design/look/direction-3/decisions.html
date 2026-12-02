@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions - BuildBerry</title>
+<link rel="icon" href="marks/buildberry.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="map">
+<script src="icons.js"></script>
+<header class="top">
+  <a class="brand" href="start.html"><img src="marks/buildberry.svg" alt=""><span>BuildBerry</span></a>
+  <nav aria-label="Pages"><a href="start.html">Meetings</a><a href="decisions.html" aria-current="page">Decisions</a></nav>
+  <p class="site"><img src="marks/elderberry.svg" alt=""><span><b>Elderberry</b>, decision site</span></p>
+</header>
+<main class="page">
+  <div class="find">
+    <h1>Decisions</h1>
+    <label><svg class="i"><use href="#magnifying-glass"/></svg><input type="search" data-search placeholder="Search decisions" aria-label="Search decisions"></label>
+    <div class="switch" role="group" aria-label="View"><button type="button" data-show="map" aria-pressed="true"><svg class="i"><use href="#tree-structure"/></svg>Map</button><button type="button" data-show="list" aria-pressed="false"><svg class="i"><use href="#list-bullets"/></svg>List</button></div>
+  </div>
+  <div class="atlas">
+    <div>
+    <div class="map" data-map>
+    <svg viewBox="0 0 1000 650" aria-label="Map of 14 decisions: each one hangs from what it depends on">
+      <defs><marker id="tip" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--ink)"/></marker></defs>
+      <path class="stem" data-line="postgres search" d="M186 157Q156 149 136 125"/><path class="stem" data-line="postgres backup" d="M186 254Q157 261 138 285"/><path class="stem" data-line="postgres sessions" d="M352 205Q386 193 420 205"/><path class="stem" data-line="sessions index" d="M571 169Q598 141 637 135"/><path class="stem" data-line="rest limit" d="M900 152Q892 187 900 222"/><path class="stem" data-line="server compose" d="M194 514Q166 511 142 527"/>
+      <path class="arrow" data-line="jwt sessions" d="M500 372V304" marker-end="url(#tip)"/><text class="word" x="572" y="344">replaced by</text>
+      <path class="clash" data-line="limit refresh" d="M900 372V424"/><text class="word" style="fill:var(--rasp)" x="942" y="404">conflict</text>
+      <g data-d="postgres" role="button" tabindex="0" aria-pressed="false" aria-label="Postgres is the only database" class="big" style="--c:var(--mul)"><circle cx="262" cy="205" r="92"/><circle class="ring" cx="262" cy="205" r="98"/><text x="262" y="188">Postgres</text><text x="262" y="211">is the only</text><text x="262" y="234">database</text></g>
+      <g data-d="search" role="button" tabindex="0" aria-pressed="false" aria-label="Search the menu with Postgres" style="--c:var(--mul)"><circle cx="84" cy="92" r="64"/><circle class="ring" cx="84" cy="92" r="70"/><text x="84" y="79">Search the</text><text x="84" y="98">menu with</text><text x="84" y="117">Postgres</text></g>
+      <g data-d="backup" role="button" tabindex="0" aria-pressed="false" aria-label="Back up the database every night" style="--c:var(--mul)"><circle cx="86" cy="318" r="64"/><circle class="ring" cx="86" cy="318" r="70"/><text x="86" y="305">Back up the</text><text x="86" y="324">database</text><text x="86" y="343">every night</text></g>
+      <g data-d="sessions" role="button" tabindex="0" aria-pressed="false" aria-label="Keep login sessions in Postgres, not Redis" style="--c:var(--mul)"><circle cx="500" cy="205" r="82"/><circle class="ring" cx="500" cy="205" r="88"/><text x="500" y="182.5">Keep login</text><text x="500" y="201.5">sessions in</text><text x="500" y="220.5">Postgres,</text><text x="500" y="239.5">not Redis</text></g>
+      <g data-d="index" role="button" tabindex="0" aria-pressed="false" aria-label="Index user_id, with no query cache" style="--c:var(--mul)"><circle cx="690" cy="108" r="62"/><circle class="ring" cx="690" cy="108" r="68"/><text x="690" y="95">Index user_id,</text><text x="690" y="114">with no</text><text x="690" y="133">query cache</text></g>
+      <g data-d="jwt" role="button" tabindex="0" aria-pressed="false" aria-label="Use JWT tokens for login" class="gone" style="--c:var(--mul)"><circle cx="500" cy="436" r="58"/><circle class="ring" cx="500" cy="436" r="64"/><text x="500" y="423">Use JWT</text><text x="500" y="442">tokens</text><text x="500" y="461">for login</text></g>
+      <g data-d="rest" role="button" tabindex="0" aria-pressed="false" aria-label="Use REST, not GraphQL" style="--c:var(--blue)"><circle cx="900" cy="92" r="62"/><circle class="ring" cx="900" cy="92" r="68"/><text x="900" y="88.5">Use REST,</text><text x="900" y="107.5">not GraphQL</text></g>
+      <g data-d="limit" role="button" tabindex="0" aria-pressed="false" aria-label="Limit the API to 100 requests a minute" style="--c:var(--blue)"><circle cx="900" cy="290" r="70"/><circle class="ring" cx="900" cy="290" r="76"/><text x="900" y="277">Limit the API</text><text x="900" y="296">to 100 requests</text><text x="900" y="315">a minute</text></g>
+      <g data-d="refresh" role="button" tabindex="0" aria-pressed="false" aria-label="Refresh the order list twice a second" style="--c:var(--blue)"><circle cx="900" cy="506" r="70"/><circle class="ring" cx="900" cy="506" r="76"/><text x="900" y="493">Refresh the</text><text x="900" y="512">order list twice</text><text x="900" y="531">a second</text></g>
+      <g data-d="server" role="button" tabindex="0" aria-pressed="false" aria-label="Run everything on one server" style="--c:var(--elder)"><circle cx="262" cy="498" r="72"/><circle class="ring" cx="262" cy="498" r="78"/><text x="262" y="485">Run</text><text x="262" y="504">everything on</text><text x="262" y="523">one server</text></g>
+      <g data-d="compose" role="button" tabindex="0" aria-pressed="false" aria-label="Start it all with Docker Compose" style="--c:var(--elder)"><circle cx="86" cy="540" r="60"/><circle class="ring" cx="86" cy="540" r="66"/><text x="86" y="527">Start it all</text><text x="86" y="546">with Docker</text><text x="86" y="565">Compose</text></g>
+      <g data-d="email" role="button" tabindex="0" aria-pressed="false" aria-label="Log in with a college email" class="lone" style="--c:var(--mul)"><circle cx="708" cy="540" r="56"/><circle class="ring" cx="708" cy="540" r="62"/><text x="708" y="527">Log in with a</text><text x="708" y="546">college</text><text x="708" y="565">email</text></g>
+      <g data-d="tests" role="button" tabindex="0" aria-pressed="false" aria-label="Tests pass before a merge" class="lone" style="--c:var(--mul)"><circle cx="560" cy="574" r="56"/><circle class="ring" cx="560" cy="574" r="62"/><text x="560" y="561">Tests pass</text><text x="560" y="580">before</text><text x="560" y="599">a merge</text></g>
+      <g data-d="approval" role="button" tabindex="0" aria-pressed="false" aria-label="One approval on every pull request" class="lone" style="--c:var(--mul)"><circle cx="400" cy="580" r="60"/><circle class="ring" cx="400" cy="580" r="66"/><text x="400" y="567">One approval</text><text x="400" y="586">on every pull</text><text x="400" y="605">request</text></g>
+    </svg>
+    </div>
+    <div data-list></div>
+    </div>
+    <aside class="panel" data-panel="sessions" aria-live="polite">
+      <p><span class="state" data-f="state"></span><span class="from">, <span data-f="from"></span></span></p>
+      <h2 data-f="title"></h2>
+      <p data-f="choice"></p>
+      <p data-f="why"></p>
+      <p data-f="clash"></p>
+      <div class="clip" data-clip data-length="24"><div class="bar"><button class="play" type="button" data-play aria-label="Play the clip" aria-pressed="false"><svg class="i on"><use href="#play"/></svg><svg class="i off"><use href="#pause"/></svg></button><div class="dots" aria-hidden="true"><i data-bar style="--h:6"></i><i data-bar style="--h:2"></i><i data-bar style="--h:1"></i><i data-bar style="--h:3"></i><i data-bar style="--h:5"></i><i data-bar style="--h:6"></i><i data-bar style="--h:1"></i><i data-bar style="--h:3"></i><i data-bar style="--h:2"></i><i data-bar style="--h:4"></i><i data-bar style="--h:2"></i><i data-bar style="--h:7"></i><i data-bar style="--h:3"></i><i data-bar style="--h:2"></i><i data-bar style="--h:3"></i><i data-bar style="--h:3"></i><i data-bar style="--h:4"></i><i data-bar style="--h:6"></i><i data-bar style="--h:6"></i><i data-bar style="--h:2"></i></div><span class="time"><span data-now>0:00</span> of <span data-len>0:24</span></span></div></div>
+      <dl class="ties" data-f="ties"></dl>
+      <a class="link" href="decision.html">Open the decision</a>
+    </aside>
+  </div>
+</main>
+<script src="../pages.js"></script>
+</body>
+</html>

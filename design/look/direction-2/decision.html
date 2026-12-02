@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Keep login sessions in Postgres, not Redis - BuildBerry</title>
+<link rel="icon" href="marks/buildberry.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script src="icons.js"></script>
+<div class="book">
+  <main class="leaf left">
+    <header class="top">
+      <a class="brand" href="start.html"><img src="marks/buildberry.svg" alt=""><span>BuildBerry</span></a>
+      <nav aria-label="Pages"><a href="start.html">Meetings</a><a href="decisions.html" aria-current="page">Decisions</a></nav>
+    </header>
+    <div class="in title"><span class="m"></span><div>
+      <p class="s"><b>Final</b>, Wednesday 2 Dec at 14:12, in Login and API</p>
+      <h1>Keep login sessions in Postgres, <del>Redis</del></h1>
+      <p class="why">It’s one less server to run. With tokens, logout didn’t work until the token ran out.</p>
+    </div></div>
+    <section class="clip" data-clip data-length="24" aria-labelledby="moment">
+      <div class="in bar"><button class="play" type="button" data-play aria-label="Play the clip" aria-pressed="false"><svg class="i on"><use href="#play"/></svg><svg class="i off"><use href="#pause"/></svg></button><div><h2 id="moment">Hear it being decided</h2><p class="time"><span data-now>0:00</span> of 0:24</p></div></div>
+      <dl class="lines" lang="hi">
+        <div class="in"><dt class="m">Kabir</dt><dd data-from="0" data-to="7">और free tier पे memory भी कम है. मुझे Postgres better लग रहा है, वो already है.</dd></div>
+        <div class="in key"><dt class="m">Meera</dt><dd data-from="8" data-to="18">Okay, final करते हैं. Sessions Postgres में, Redis नहीं. Reason, एक server कम manage करना है.</dd></div>
+        <div class="in"><dt class="m">Kabir</dt><dd data-from="19" data-to="24">Done. जब तक thousand users से कम हैं, तब तक यह चलेगा.</dd></div>
+      </dl>
+      <div class="in after"><span></span><p>Meera tapped Final. <a class="link" href="hand.html">Open the meeting at 14:12</a></p></div>
+    </section>
+  </main>
+  <aside class="leaf right">
+    <div class="top"><p class="site"><img src="marks/elderberry.svg" alt=""><span><b>Elderberry</b>, decision site</span></p></div>
+    <dl class="notes">
+      <div><dt>Not chosen</dt><dd>Redis<small>Faster, but one more server, and the free tier is short on memory.</small></dd></div>
+      <div><dt>Holds while</dt><dd>There are fewer than 1,000 users</dd></div>
+      <div><dt>Owner</dt><dd><button type="button" class="link">No owner yet, choose one</button></dd></div>
+      <div><dt>Replaces</dt><dd><a class="link" href="decisions.html">Use JWT tokens for login</a><small>12 Nov</small></dd></div>
+      <div><dt>Depends on</dt><dd><a class="link" href="decisions.html">Postgres is the only database</a><small>5 Nov</small></dd></div>
+      <div><dt>Covers</dt><dd>src/auth, db/sessions<ul class="seen"><li><img src="marks/cranberry.svg" alt=""><span>Cranberry<small>pull request check, warns on changes here</small></span></li><li><img src="marks/blueberry.svg" alt=""><span>Blueberry<small>VS Code extension, shows this beside the files</small></span></li></ul></dd></div>
+      <div><dt>History</dt><dd><ul class="story"><li><time>14:12</time>Made final by Meera</li><li><time>14:37</time>Redis came up again. Mulberry raised its hand.</li></ul></dd></div>
+    </dl>
+  </aside>
+</div>
+<script src="../pages.js"></script>
+</body>
+</html>

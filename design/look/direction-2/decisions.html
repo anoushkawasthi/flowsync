@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Decisions - BuildBerry</title>
+<link rel="icon" href="marks/buildberry.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="maps" data-view="map">
+<script src="icons.js"></script>
+<div class="book">
+  <main class="leaf left">
+    <header class="top">
+      <a class="brand" href="start.html"><img src="marks/buildberry.svg" alt=""><span>BuildBerry</span></a>
+      <nav aria-label="Pages"><a href="start.html">Meetings</a><a href="decisions.html" aria-current="page">Decisions</a></nav>
+    </header>
+    <div class="find">
+      <h1>Decisions</h1>
+      <label><svg class="i"><use href="#magnifying-glass"/></svg><input type="search" data-search placeholder="Search decisions" aria-label="Search decisions"></label>
+      <div class="switch" role="group" aria-label="View"><button type="button" data-show="map" aria-pressed="true"><svg class="i"><use href="#tree-structure"/></svg>Map</button><button type="button" data-show="list" aria-pressed="false"><svg class="i"><use href="#list-bullets"/></svg>List</button></div>
+    </div>
+    <div class="map" data-map>
+    <svg viewBox="0 0 1010 690" aria-label="Map of 14 decisions: each one stands to the right of what it depends on">
+      <defs><marker id="tip" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 10 5 0 10z" fill="var(--mul)"/></marker></defs>
+      <path class="brace" data-line="postgres search backup sessions" d="M336 52Q318 52 318 66V144Q318 158 302 158Q318 158 318 172V204Q318 218 336 218"/>
+      <path class="brace" data-line="sessions index" d="M662 206H716"/>
+      <path class="arrow" d="M362 310V276" marker-end="url(#tip)"/><text class="word" x="380" y="300">replaced by</text>
+      <path class="brace" data-line="rest limit" d="M246 426H336"/>
+      <path class="clash" data-line="limit refresh" d="M550 426L559.7647058823529 421L569.5294117647059 431L579.2941176470588 421L589.0588235294117 431L598.8235294117648 421L608.5882352941177 431L618.3529411764706 421L628.1176470588235 431L637.8823529411765 421L647.6470588235294 431L657.4117647058823 421L667.1764705882352 431L676.9411764705883 421L686.7058823529412 431L696.4705882352941 421L706.2352941176471 431L716 426"/><text class="word" style="fill:var(--red)" x="633" y="410" text-anchor="middle">conflict</text>
+      <path class="brace" data-line="server compose" d="M292 534H336"/>
+      <text class="group" x="20" y="612">Nothing depends on these</text>
+      <g data-d="postgres" role="button" tabindex="0" aria-pressed="false" aria-label="Postgres is the only database"><rect class="hit" x="10" y="126" width="164" height="78"/><text x="20" y="150">Postgres is the</text><text x="20" y="173">only database</text><text class="when" x="20" y="195">5 Nov</text></g>
+      <g data-d="search" role="button" tabindex="0" aria-pressed="false" aria-label="Search the menu with Postgres"><rect class="hit" x="340" y="34" width="298" height="55"/><text x="350" y="58">Search the menu with Postgres</text><text class="when" x="350" y="80">19 Nov</text></g>
+      <g data-d="backup" role="button" tabindex="0" aria-pressed="false" aria-label="Back up the database every night"><rect class="hit" x="340" y="104" width="327" height="55"/><text x="350" y="128">Back up the database every night</text><text class="when" x="350" y="150">26 Nov</text></g>
+      <g data-d="sessions" role="button" tabindex="0" aria-pressed="false" aria-label="Keep login sessions in Postgres, not Redis"><rect class="hit" x="340" y="188" width="327" height="78"/><text x="350" y="212">Keep login sessions in Postgres,</text><text x="350" y="235">not Redis</text><text class="when" x="350" y="257">2 Dec</text></g>
+      <g data-d="index" role="button" tabindex="0" aria-pressed="false" aria-label="Index user_id, with no query cache"><rect class="hit" x="720" y="188" width="202" height="78"/><text x="730" y="212">Index user_id, with</text><text x="730" y="235">no query cache</text><text class="when" x="730" y="257">2 Dec</text></g>
+      <g data-d="jwt" role="button" tabindex="0" aria-pressed="false" aria-label="Use JWT tokens for login" class="gone"><rect class="hit" x="340" y="314" width="250" height="55"/><text x="350" y="338">Use JWT tokens for login</text><text class="when" x="350" y="360">12 Nov</text></g>
+      <g data-d="rest" role="button" tabindex="0" aria-pressed="false" aria-label="Use REST, not GraphQL"><rect class="hit" x="10" y="408" width="222" height="55"/><text x="20" y="432">Use REST, not GraphQL</text><text class="when" x="20" y="454">2 Dec</text></g>
+      <g data-d="limit" role="button" tabindex="0" aria-pressed="false" aria-label="Limit the API to 100 requests a minute"><rect class="hit" x="340" y="408" width="212" height="78"/><text x="350" y="432">Limit the API to 100</text><text x="350" y="455">requests a minute</text><text class="when" x="350" y="477">2 Dec</text></g>
+      <g data-d="refresh" role="button" tabindex="0" aria-pressed="false" aria-label="Refresh the order list twice a second"><rect class="hit" x="720" y="408" width="231" height="78"/><text x="730" y="432">Refresh the order list</text><text x="730" y="455">twice a second</text><text class="when" x="730" y="477">19 Nov</text></g>
+      <g data-d="server" role="button" tabindex="0" aria-pressed="false" aria-label="Run everything on one server"><rect class="hit" x="10" y="516" width="289" height="55"/><text x="20" y="540">Run everything on one server</text><text class="when" x="20" y="562">5 Nov</text></g>
+      <g data-d="compose" role="button" tabindex="0" aria-pressed="false" aria-label="Start it all with Docker Compose"><rect class="hit" x="340" y="516" width="327" height="55"/><text x="350" y="540">Start it all with Docker Compose</text><text class="when" x="350" y="562">12 Nov</text></g>
+      <g data-d="email" role="button" tabindex="0" aria-pressed="false" aria-label="Log in with a college email"><rect class="hit" x="10" y="624" width="279" height="55"/><text x="20" y="648">Log in with a college email</text><text class="when" x="20" y="670">12 Nov</text></g>
+      <g data-d="tests" role="button" tabindex="0" aria-pressed="false" aria-label="Tests pass before a merge"><rect class="hit" x="340" y="624" width="260" height="55"/><text x="350" y="648">Tests pass before a merge</text><text class="when" x="350" y="670">26 Nov</text></g>
+      <g data-d="approval" role="button" tabindex="0" aria-pressed="false" aria-label="One approval on every pull request"><rect class="hit" x="680" y="624" width="346" height="55"/><text x="690" y="648">One approval on every pull request</text><text class="when" x="690" y="670">2 Dec</text></g>
+    </svg>
+    </div>
+    <div data-list></div>
+  </main>
+  <aside class="leaf right">
+    <div class="top"><p class="site"><img src="marks/elderberry.svg" alt=""><span><b>Elderberry</b>, decision site</span></p></div>
+    <section class="panel" data-panel="sessions" aria-live="polite">
+      <p><span class="state" data-f="state"></span><span class="from">, <span data-f="from"></span></span></p>
+      <h2 data-f="title"></h2>
+      <p data-f="choice"></p>
+      <p data-f="why"></p>
+      <p data-f="clash"></p>
+      <div class="clip" data-clip data-length="24"><button class="play" type="button" data-play aria-label="Play the clip" aria-pressed="false"><svg class="i on"><use href="#play"/></svg><svg class="i off"><use href="#pause"/></svg></button><div class="track"><i></i></div><span class="time"><span data-now>0:00</span> of <span data-len>0:24</span></span></div>
+      <dl class="ties" data-f="ties"></dl>
+      <a class="link" href="decision.html">Open the decision</a>
+    </section>
+  </aside>
+</div>
+<script src="../pages.js"></script>
+</body>
+</html>

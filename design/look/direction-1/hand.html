@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en" class="board">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login and API - BuildBerry</title>
+<link rel="icon" href="marks/buildberry.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="hand" data-hand="up">
+<script src="icons.js"></script>
+<header class="strip">
+  <span class="brand"><img src="marks/buildberry.svg" alt=""><span>BuildBerry</span></span>
+  <h1>Login and API</h1><span class="min">37 min</span>
+  <div class="tools">
+    <button class="tool" type="button" aria-label="Pause listening"><svg class="i"><use href="#pause"/></svg><span>Pause</span></button>
+    <a class="tool" href="start.html" aria-label="End meeting"><svg class="i"><use href="#sign-out"/></svg><span>End meeting</span></a>
+  </div>
+</header>
+<main class="now">
+  <div class="say">
+    <section class="point" aria-live="assertive">
+      <div class="said if-up"><span class="n">8</span><h2>Move login sessions to Redis</h2></div>
+      <p class="against if-up">goes against what you settled at 14:12</p>
+      <div class="past if-up"><span class="n">1</span><h2>Keep login sessions in Postgres, not Redis</h2></div>
+      <p class="speech if-speaking" lang="hi">आपने 14:12 पर sessions Postgres में रखे थे, क्योंकि Redis एक extra server है.</p>
+      <div class="said if-down"><span class="n">8</span><h2>Move login sessions to Redis</h2></div>
+      <div class="ask">
+        <button class="btn ink if-up" type="button" data-hand="speaking">Call on Mulberry</button>
+        <span data-clip data-length="24" class="if-up"><button class="btn plain" type="button" data-play><svg class="i"><use href="#play"/></svg>Hear 14:12</button></span>
+        <button class="btn clear if-up" type="button" data-hand="down">Not now</button>
+        <button class="btn ink if-speaking" type="button" data-hand="up"><svg class="i"><use href="#stop"/></svg>Stop</button>
+        <button class="btn plain if-down" type="button" data-hand="up"><svg class="i"><use href="#arrow-u-up-left"/></svg>Undo</button>
+      </div>
+    </section>
+    <dl class="talk" lang="hi" aria-label="What’s being said">
+      <dt>Meera</dt><dd>वैसे login थोड़ा slow लग रहा है. Sessions को Redis में डाल दें क्या?</dd>
+      <dt>Kabir</dt><dd>हम्म, Redis fast तो होगा. कर देते हैं.</dd>
+    </dl>
+  </div>
+  <aside class="mul" aria-label="Mulberry">
+    <svg class="mark"><use href="#hand-palm"/></svg>
+    <p class="state"><span class="if-up">Hand up</span><span class="if-speaking">Speaking</span><span class="if-down">Listening</span></p>
+    <p class="who"><b>Mulberry</b>, meeting agent</p>
+    <div class="acts">
+      <button class="btn ask-it" type="button"><svg class="i"><use href="#microphone"/></svg>Ask</button>
+      <button class="btn quiet" type="button"><svg class="i"><use href="#speaker-slash"/></svg>Mute</button>
+    </div>
+  </aside>
+</main>
+<ol class="rows" aria-label="This meeting so far">
+  <li class="row lit"><span class="n">1</span><a class="t" href="decision.html">Keep login sessions in Postgres, not Redis</a><span class="tag final">Final</span></li>
+  <li class="row"><span class="n">2</span><span class="t">Move to Vite</span><span class="tag idea">Idea</span></li>
+  <li class="row"><span class="n">3</span><span class="t">Use REST, not GraphQL</span><span class="tag final">Final</span></li>
+  <li class="row"><span class="n">4</span><span class="t">Write the API docs<small>by Fri 4 Dec</small></span><span class="tag job">Ishaan</span></li>
+  <li class="row"><span class="n">5</span><span class="t">Limit the API to 100 requests a minute</span><span class="tag final">Final</span></li>
+  <li class="row"><span class="n">6</span><span class="t">Deploy to Vercel or AWS Lambda?</span><span class="tag open">Open</span></li>
+  <li class="row"><span class="n">7</span><span class="t">Set up tests in GitHub Actions</span><span class="tag job">Tara</span></li>
+  <li class="row"><span class="n">8</span><span class="t">Move login sessions to Redis</span><span class="tag idea">Idea</span></li>
+  <li class="row free"><span class="n">9</span></li>
+  <li class="row free"><span class="n">10</span></li>
+  <li class="row free"><span class="n">11</span></li>
+  <li class="row free"><span class="n">12</span></li>
+</ol>
+<script src="../pages.js"></script>
+</body>
+</html>

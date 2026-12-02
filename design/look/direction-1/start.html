@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meetings - BuildBerry</title>
+<link rel="icon" href="marks/buildberry.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-place="table">
+<script src="icons.js"></script>
+<header class="top">
+  <a class="brand" href="start.html"><img src="marks/buildberry.svg" alt=""><span>BuildBerry</span></a>
+  <nav aria-label="Pages"><a href="start.html" aria-current="page">Meetings</a><a href="decisions.html">Decisions</a></nav>
+  <p class="site"><img src="marks/elderberry.svg" alt=""><span><b>Elderberry</b>, decision site</span></p>
+</header>
+<main class="page">
+  <section class="begin" aria-labelledby="begin">
+    <div class="where">
+      <h1 id="begin">Start a meeting</h1>
+      <button type="button" data-choose="table" aria-pressed="true"><svg class="i"><use href="#users-three"/></svg>At the table<small>This laptop listens and speaks</small></button>
+      <button type="button" data-choose="meet" aria-pressed="false"><svg class="i"><use href="#video-camera"/></svg>Google Meet<small>Mulberry joins your call</small></button>
+      <button type="button" data-choose="recording" aria-pressed="false"><svg class="i"><use href="#waveform"/></svg>A recording<small>Play a sound file into a board</small></button>
+    </div>
+    <div class="setup">
+      <div class="fields">
+        <div class="field"><label for="about">What’s it about?</label><input id="about" value="Login and API"></div>
+        <div class="field"><label for="who">Who’s here?</label>
+          <ul class="chips"><li>Meera<button type="button" data-drop aria-label="Remove Meera"><svg class="i"><use href="#x"/></svg></button></li><li>Kabir<button type="button" data-drop aria-label="Remove Kabir"><svg class="i"><use href="#x"/></svg></button></li><li>Ishaan<button type="button" data-drop aria-label="Remove Ishaan"><svg class="i"><use href="#x"/></svg></button></li><li>Tara<button type="button" data-drop aria-label="Remove Tara"><svg class="i"><use href="#x"/></svg></button></li><input id="who" placeholder="Add a name"></ul></div>
+        <div class="field"><label for="words">Words to listen for <span class="hint">names and tools</span></label><input id="words" value="Redis, Postgres, JWT, GraphQL, Vite, middleware"></div>
+      </div>
+      <div class="ready">
+        <h2>Ready to start</h2>
+        <ul>
+          <li><svg class="i"><use href="#check"/></svg><span>Microphone hears you <span class="level" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span></span></li>
+          <li><svg class="i"><use href="#check"/></svg>Speaker works</li>
+          <li><svg class="i"><use href="#check"/></svg>Connection is good</li>
+          <li><svg class="i"><use href="#check"/></svg>Server has room for a meeting</li>
+        </ul>
+      </div>
+      <div class="agree">
+        <p><span>Read this aloud first</span>“Mulberry is an AI agent. It records this meeting and writes down our decisions. Is everyone okay with that?”</p>
+        <a class="btn go" href="board.html">Everyone agreed, start</a>
+      </div>
+    </div>
+  </section>
+  <section class="past" aria-labelledby="past">
+    <h2 id="past">Past meetings</h2>
+    <a class="trip" href="decision.html"><span class="d">Thu 26 Nov</span><span class="t">Testing and backups</span><span class="l">38 min</span><span class="c"><span class="tag final">2 final</span><span class="tag idea">2 ideas</span><span class="tag open">1 open</span></span></a>
+    <a class="trip" href="decision.html"><span class="d">Thu 19 Nov</span><span class="t">Order screen</span><span class="l">52 min</span><span class="c"><span class="tag final">2 final</span><span class="tag idea">4 ideas</span><span class="tag open">2 open</span></span></a>
+    <a class="trip" href="decision.html"><span class="d">Thu 12 Nov</span><span class="t">Database and login</span><span class="l">47 min</span><span class="c"><span class="tag final">3 final</span><span class="tag idea">1 idea</span></span></a>
+    <a class="trip" href="decision.html"><span class="d">Thu 5 Nov</span><span class="t">First planning</span><span class="l">44 min</span><span class="c"><span class="tag final">2 final</span><span class="tag idea">5 ideas</span><span class="tag open">3 open</span></span></a>
+  </section>
+</main>
+<script src="../pages.js"></script>
+</body>
+</html>

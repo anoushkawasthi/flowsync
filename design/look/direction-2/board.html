@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en" class="board">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Login and API - BuildBerry</title>
+<link rel="icon" href="marks/buildberry.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<script src="icons.js"></script>
+<div class="book">
+  <main class="leaf left">
+    <section class="mul" aria-label="Mulberry"><svg class="mark"><use href="#m-mulberry"/></svg><div><p class="state">Mulberry is listening</p><p class="who">meeting agent</p></div><div class="acts"><button class="btn" type="button"><svg class="i"><use href="#microphone"/></svg>Ask</button><button class="btn" type="button"><svg class="i"><use href="#speaker-slash"/></svg>Mute</button></div></section>
+    <section class="now" aria-live="polite"><div class="in">
+      <span class="n">5</span><h2>Limit the API to 100 requests a minute</h2>
+      <span></span><div class="ask">
+        <div class="open-q"><p>Final, or just an idea?</p><div class="set"><button class="btn ink" type="button" data-answer="final">Final</button><button class="btn" type="button" data-answer="idea">Just an idea</button><button class="btn" type="button" data-answer="none">Not a decision</button></div></div>
+        <div class="done"><p><i class="was-final">Final. Nobody owns it yet.</i><i class="was-idea">Kept as an idea.</i><i class="was-none">Taken off the board.</i></p><div class="set"><button class="btn" type="button" data-answer=""><svg class="i"><use href="#arrow-u-up-left"/></svg>Undo</button></div></div>
+      </div>
+    </div></section>
+    <dl class="talk" lang="hi" aria-label="What’s being said"><div class="in"><dt>Meera</dt><dd>हाँ, वो करना ज़रूरी है. Middleware में डाल देंगे, hundred requests per minute.</dd></div><div class="in"><dt>Kabir</dt><dd>ठीक है, final.</dd></div></dl>
+  </main>
+  <aside class="leaf right">
+    <header class="rec-head"><img src="marks/buildberry.svg" alt="BuildBerry"><h1>Login and API</h1><span class="min">24 min</span><div class="tools"><button class="tool" type="button" aria-label="Pause listening"><svg class="i"><use href="#pause"/></svg><span>Pause</span></button><a class="tool" href="start.html" aria-label="End meeting"><svg class="i"><use href="#sign-out"/></svg><span>End meeting</span></a></div></header>
+    <ol class="record" aria-label="This meeting so far">
+      <li class="final"><span class="n">1</span><a class="t" href="decision.html">Keep login sessions in Postgres, <del>Redis</del></a><span class="s"><b>Final</b>, one less server to run</span></li>
+      <li class="idea"><span class="n">2</span><span class="t">Move to Vite</span><span class="s"><b>Idea</b>, fast builds but risky to switch now</span></li>
+      <li class="final"><span class="n">3</span><span class="t">Use REST, <del>GraphQL</del></span><span class="s"><b>Final</b>, GraphQL is more than this needs</span></li>
+      <li class="job"><span class="n">4</span><span class="t">Write the API docs</span><span class="s"><b>Ishaan</b>, by Friday 4 Dec</span></li>
+      <li class="final wait"><span class="n">5</span><span class="t">Limit the API to 100 requests a minute</span><span class="s"><b><i class="not-yet" style="font-style:normal">Final, or just an idea?</i><i class="was-final" style="font-style:normal">Final</i><i class="was-idea" style="font-style:normal">Idea</i><i class="was-none" style="font-style:normal">Taken off</i></b></span></li>
+      <li class="free"></li>
+      <li class="free"></li>
+      <li class="free"></li>
+      <li class="free"></li>
+      <li class="free"></li>
+      <li class="free"></li>
+      <li class="free"></li>
+    </ol>
+  </aside>
+</div>
+<script src="../pages.js"></script>
+</body>
+</html>
