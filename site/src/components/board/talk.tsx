@@ -1,6 +1,6 @@
 // The last lines of talk, word by word as they're heard, and who said them.
 
-import { useCallback, useRef, useState } from "react";
+import { Fragment, useCallback, useRef, useState } from "react";
 import { PickName } from "@/components/shared/pick-name";
 import { useDismiss } from "@/components/shared/use-dismiss";
 import type { AskProgram } from "@/lib/use-live";
@@ -52,7 +52,9 @@ export function Talk({ lines, people, readOnly, ask }: Props) {
             <dd>
               {line.words.map((word, i) => (
                 // biome-ignore lint/suspicious/noArrayIndexKey: the same line comes again with more words at its end.
-                <span key={i}>{word}</span>
+                <Fragment key={i}>
+                  <span>{word}</span>{" "}
+                </Fragment>
               ))}
             </dd>
           </div>

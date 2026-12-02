@@ -162,7 +162,6 @@
   text-underline-offset: 4px;
 }
 .talk dd span {
-  margin-right: 0.26em;
   animation: say 0.18s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 @keyframes say {

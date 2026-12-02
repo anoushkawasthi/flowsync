@@ -27,6 +27,13 @@ test("the question is answered with one press", async () => {
   expect(ask).toHaveBeenLastCalledWith(expect.objectContaining({ answer: "final" }));
 });
 
+test("the talk can be read as sentences", () => {
+  show(at(38_400));
+  expect(screen.getByLabelText("What’s being said").textContent).toContain(
+    "Okay, toh polling final, har paanch second.",
+  );
+});
+
 test("making it final can be undone right there", async () => {
   const { ask } = show(at(38_400));
   expect(screen.getByText("Final. Nobody owns it yet.")).toBeTruthy();
