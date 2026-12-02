@@ -1,0 +1,14 @@
+# The program that keeps the meetings and serves the pages. It listens only on this machine, at 127.0.0.1.
+port = 8790
+
+# The other addresses its pages may be opened at, with spaces between them, such as "https://name.example.ts.net".
+# These are the addresses of something that puts https in front of the program and passes everything on to it.
+# Pages from any other address can't connect. The program's own address always works.
+pages = ""
+
+# How long the end of a meeting waits for words that are still being heard.
+last_words_seconds = 5.0
+
+# The server is too busy for a meeting above this many jobs for each processor thread, or below this much free memory.
+busy_load = 1.5
+busy_memory_mb = 4000

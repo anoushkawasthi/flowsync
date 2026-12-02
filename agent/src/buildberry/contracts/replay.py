@@ -4,7 +4,7 @@ This is the only place that knows what a step does. The hub uses it for the live
 cards and links that came out, so they never have to work it out themselves.
 """
 
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Set
 from dataclasses import dataclass
 from typing import Any
 
@@ -87,8 +87,8 @@ class Replay:
         """Raise `StepRefused` if this author may not do this now.
 
         `records` are the decision records that exist, by ID. Nobody may name another one. The agent can't
-        settle or replace a decision, move a card, or change what a person has edited. The hub turns a
-        `locked` refusal into a suggestion.
+        settle or replace a decision, rewrite the card of a final record, move a card, or change what a person
+        has edited. The hub turns a `locked` refusal into a suggestion.
         """
         named = None
         if isinstance(action, AddCard):
@@ -107,7 +107,7 @@ class Replay:
             case LinkCards(kind="replaces"):
                 raise StepRefused("not_allowed", "only a person can replace a decision")
             case ChangeCard():
-                self._check_agents_change(action)
+                self._check_agents_change(action, records)
             case Withdraw():
                 self._refuse_if_locked(action.target)
             case Undo():
@@ -116,8 +116,9 @@ class Replay:
                     raise StepRefused("locked", f"a person made step {action.step}")
                 for edit in edits:
                     self._refuse_if_locked(edit.target)
+                    self._refuse_if_rewritten(edit.target, {edit.field}, records)
 
-    def _check_agents_change(self, action: ChangeCard) -> None:
+    def _check_agents_change(self, action: ChangeCard, records: Mapping[str, SharedDecision]) -> None:
         card, changes = self._card(action.card), action.changes
         fields = changes.model_fields_set
         if "place" in fields:
@@ -129,6 +130,7 @@ class Replay:
         if fields == {"record"} and card.record is None:
             return
         self._refuse_if_locked(card.id)
+        self._refuse_if_rewritten(card.id, fields, records)
 
     def apply(self, step: Step) -> Touched:
         """Play one step. Raise `StepRefused`, and change nothing, if it doesn't fit the board."""
@@ -146,8 +148,8 @@ class Replay:
         self._steps.append(step)
         self._edits.append(edits)
         return Touched(
-            cards=tuple(card for name, card in self._cards.items() if card != cards.get(name)),
-            links=tuple(link for name, link in self._links.items() if link != links.get(name)),
+            cards=tuple(card for name, card in self._cards.items() if _differs(card, cards.get(name))),
+            links=tuple(link for name, link in self._links.items() if _differs(link, links.get(name))),
         )
 
     def _play(self, step: Step) -> tuple[_Edit, ...]:
@@ -254,6 +256,14 @@ class Replay:
         if target.locked if isinstance(target, Card) else target.author.kind == "person":
             raise StepRefused("locked", f"a person has edited {name}")
 
+    def _refuse_if_rewritten(self, name: str, fields: Set[str], records: Mapping[str, SharedDecision]) -> None:
+        """A decision card that stands for a final record says what the team settled, and goes on saying it."""
+        card = self._cards.get(name)
+        if card is None or card.kind != "decision" or card.record is None or not fields & {"kind", "text", "record"}:
+            return
+        if (record := records.get(card.record)) and record.status == "final":
+            raise StepRefused("not_allowed", f"only a person can rewrite {name}, which stands for a final decision")
+
     def _refuse_bad_parent(self, name: str) -> None:
         seen = {name}
         parent = self._cards[name].parent
@@ -262,6 +272,10 @@ class Replay:
                 raise StepRefused("not_valid", f"{name} would end up under itself")
             seen.add(parent)
             parent = self._card(parent).parent
+
+
+def _differs(new: Card | CardLink, old: Card | CardLink | None) -> bool:
+    return new is not old and new != old  # comparing every field of every card is slow on a big board
 
 
 def _first_status(kind: str) -> Any:

@@ -49,7 +49,7 @@
     "final_questions": [],
     "hand": null,
     "answers": [],
-    "mulberry": "not_listening",
+    "agent": "not_listening",
     "health": {
       "at": 0,
       "type": "health",
@@ -97,7 +97,7 @@
   },
   {
     "at": 0,
-    "type": "mulberry",
+    "type": "agent",
     "state": "listening"
   },
   {
@@ -167,7 +167,7 @@
       "number": 1,
       "at": 9000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -197,7 +197,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 9000,
@@ -243,7 +243,7 @@
       "number": 2,
       "at": 16000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -273,7 +273,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 16000,
@@ -293,7 +293,7 @@
       "number": 3,
       "at": 16000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -323,7 +323,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 16000,
@@ -399,7 +399,7 @@
       "number": 4,
       "at": 22000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -429,7 +429,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 22000,
@@ -449,7 +449,7 @@
       "number": 5,
       "at": 22000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -471,7 +471,7 @@
         "source": "card-restart",
         "target": "card-websocket",
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "withdrawn": null
@@ -497,7 +497,7 @@
       "number": 6,
       "at": 27000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -527,7 +527,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 27000,
@@ -547,7 +547,7 @@
       "number": 7,
       "at": 27000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -569,7 +569,7 @@
         "source": "card-two-hundred",
         "target": "card-polling",
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "withdrawn": null
@@ -625,7 +625,7 @@
     "line": {
       "id": "line-6",
       "speaker": "speaker-3",
-      "text": "ठीक है। जब तक दो सौ से कम लोग हैं, तब तक चलेगा।",
+      "text": "Theek hai. Jab tak do sau se kam log hain, tab tak chalega.",
       "start": 29900,
       "end": 33800,
       "settled": true
@@ -683,7 +683,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 16000,
@@ -710,7 +710,7 @@
       "number": 9,
       "at": 40000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -732,7 +732,7 @@
         "source": "card-polling",
         "target": "card-food-ready",
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "withdrawn": null
@@ -746,7 +746,7 @@
       "number": 10,
       "at": 40000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -772,7 +772,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 9000,
@@ -793,7 +793,7 @@
       "number": 11,
       "at": 41000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [],
@@ -817,7 +817,7 @@
         "place": null,
         "record": "decision-poll-for-orders",
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 16000,
@@ -862,7 +862,7 @@
       "number": 12,
       "at": 50000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -893,7 +893,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 50000,
@@ -938,7 +938,7 @@
       "number": 13,
       "at": 57800,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -969,7 +969,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 57800,
@@ -1058,7 +1058,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 57800,
@@ -1078,7 +1078,7 @@
     "line": {
       "id": "line-11",
       "speaker": "speaker-3",
-      "text": "Hey Mulberry, API ke liye humne kya decide kiya tha?",
+      "text": "Hey Nova, API ke liye humne kya decide kiya tha?",
       "start": 63400,
       "end": 67200,
       "settled": true
@@ -1086,7 +1086,7 @@
   },
   {
     "at": 67900,
-    "type": "mulberry",
+    "type": "agent",
     "state": "thinking"
   },
   {
@@ -1107,7 +1107,7 @@
   },
   {
     "at": 69900,
-    "type": "mulberry",
+    "type": "agent",
     "state": "speaking"
   },
   {
@@ -1144,7 +1144,7 @@
   },
   {
     "at": 75200,
-    "type": "mulberry",
+    "type": "agent",
     "state": "listening"
   },
   {
@@ -1153,7 +1153,7 @@
     "line": {
       "id": "line-12",
       "speaker": "speaker-3",
-      "text": "Mulberry, ruko, yaad aa gaya.",
+      "text": "Nova, ruko, yaad aa gaya.",
       "start": 73300,
       "end": 75000,
       "settled": true
@@ -1190,7 +1190,7 @@
       "number": 15,
       "at": 87000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -1221,7 +1221,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 87000,
@@ -1314,7 +1314,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 57800,
@@ -1354,7 +1354,7 @@
     "line": {
       "id": "line-16",
       "speaker": "speaker-1",
-      "text": "Yes, Mulberry?",
+      "text": "Yes, Nova?",
       "start": 96800,
       "end": 98100,
       "settled": true
@@ -1384,7 +1384,7 @@
   },
   {
     "at": 99300,
-    "type": "mulberry",
+    "type": "agent",
     "state": "speaking"
   },
   {
@@ -1465,7 +1465,7 @@
   },
   {
     "at": 104600,
-    "type": "mulberry",
+    "type": "agent",
     "state": "listening"
   },
   {
@@ -1487,7 +1487,7 @@
       "number": 17,
       "at": 111500,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -1511,7 +1511,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 87000,
@@ -1555,7 +1555,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 50000,
@@ -1597,7 +1597,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 50000,
@@ -1630,7 +1630,7 @@
       "number": 20,
       "at": 118500,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -1660,7 +1660,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 118500,
@@ -1680,7 +1680,7 @@
       "number": 21,
       "at": 118500,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -1710,7 +1710,7 @@
         "place": null,
         "record": "decision-photos-on-disk",
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 118500,
@@ -1782,7 +1782,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 118500,
@@ -1865,7 +1865,7 @@
         "place": null,
         "record": "decision-photos-on-disk",
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 118500,
@@ -1892,7 +1892,7 @@
       "number": 25,
       "at": 128500,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [],
@@ -1916,7 +1916,7 @@
         "place": null,
         "record": "decision-photos-in-object-storage",
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 118500,
@@ -1967,7 +1967,7 @@
         },
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 9000,
@@ -2056,7 +2056,7 @@
       "number": 27,
       "at": 140000,
       "author": {
-        "kind": "mulberry",
+        "kind": "agent",
         "name": null
       },
       "lines": [
@@ -2087,7 +2087,7 @@
         "place": null,
         "record": null,
         "author": {
-          "kind": "mulberry",
+          "kind": "agent",
           "name": null
         },
         "added_at": 140000,
@@ -2103,7 +2103,7 @@
   },
   {
     "at": 142000,
-    "type": "mulberry",
+    "type": "agent",
     "state": "not_listening"
   },
   {
@@ -2145,7 +2145,7 @@
           },
           "record": null,
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 9000,
@@ -2167,7 +2167,7 @@
           "place": null,
           "record": "decision-poll-for-orders",
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 16000,
@@ -2189,7 +2189,7 @@
           "place": null,
           "record": null,
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 16000,
@@ -2210,7 +2210,7 @@
           "place": null,
           "record": null,
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 22000,
@@ -2231,7 +2231,7 @@
           "place": null,
           "record": null,
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 27000,
@@ -2252,7 +2252,7 @@
           "place": null,
           "record": null,
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 50000,
@@ -2274,7 +2274,7 @@
           "place": null,
           "record": null,
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 57800,
@@ -2297,7 +2297,7 @@
           "place": null,
           "record": null,
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 87000,
@@ -2320,7 +2320,7 @@
           "place": null,
           "record": "decision-photos-in-object-storage",
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 118500,
@@ -2342,7 +2342,7 @@
           "place": null,
           "record": "decision-photos-on-disk",
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 118500,
@@ -2364,7 +2364,7 @@
           "place": null,
           "record": null,
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "added_at": 140000,
@@ -2383,7 +2383,7 @@
           "source": "card-restart",
           "target": "card-websocket",
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "withdrawn": null
@@ -2394,7 +2394,7 @@
           "source": "card-two-hundred",
           "target": "card-polling",
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "withdrawn": null
@@ -2405,7 +2405,7 @@
           "source": "card-polling",
           "target": "card-food-ready",
           "author": {
-            "kind": "mulberry",
+            "kind": "agent",
             "name": null
           },
           "withdrawn": null
@@ -2481,7 +2481,7 @@
       {
         "id": "line-6",
         "speaker": "speaker-3",
-        "text": "ठीक है। जब तक दो सौ से कम लोग हैं, तब तक चलेगा।",
+        "text": "Theek hai. Jab tak do sau se kam log hain, tab tak chalega.",
         "start": 29900,
         "end": 33800,
         "settled": true
@@ -2521,7 +2521,7 @@
       {
         "id": "line-11",
         "speaker": "speaker-3",
-        "text": "Hey Mulberry, API ke liye humne kya decide kiya tha?",
+        "text": "Hey Nova, API ke liye humne kya decide kiya tha?",
         "start": 63400,
         "end": 67200,
         "settled": true
@@ -2529,7 +2529,7 @@
       {
         "id": "line-12",
         "speaker": "speaker-3",
-        "text": "Mulberry, ruko, yaad aa gaya.",
+        "text": "Nova, ruko, yaad aa gaya.",
         "start": 73300,
         "end": 75000,
         "settled": true
@@ -2561,7 +2561,7 @@
       {
         "id": "line-16",
         "speaker": "speaker-1",
-        "text": "Yes, Mulberry?",
+        "text": "Yes, Nova?",
         "start": 96800,
         "end": 98100,
         "settled": true
@@ -2637,7 +2637,7 @@
         "said": "API ke liye humne REST final kiya tha, kyunki GraphQL teen screens ke liye zyada kaam hai."
       }
     ],
-    "mulberry": "not_listening",
+    "agent": "not_listening",
     "health": {
       "at": 142000,
       "type": "health",

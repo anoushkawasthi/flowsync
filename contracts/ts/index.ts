@@ -198,7 +198,7 @@ export interface AgentChanged {
    * When it happened in the meeting, or null outside a meeting.
    */
   at: Ms | null;
-  type: "mulberry";
+  type: "agent";
   state: AgentState;
 }
 /**
@@ -287,7 +287,7 @@ export interface Ask {
  * Who made a step. A step a person orders aloud is that person's, even though the agent carries it out.
  */
 export interface Author {
-  kind: "mulberry" | "person";
+  kind: "agent" | "person";
   /**
    * The person's name, or null for the agent and for a person nobody named.
    */
@@ -1159,7 +1159,7 @@ export interface Snapshot {
    * All of this meeting's, oldest first.
    */
   answers: Answer[];
-  mulberry: AgentState;
+  agent: AgentState;
   health: Health;
 }
 /**

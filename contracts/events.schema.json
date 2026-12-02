@@ -108,8 +108,8 @@
           "description": "When it happened in the meeting, or null outside a meeting."
         },
         "type": {
-          "const": "mulberry",
-          "default": "mulberry",
+          "const": "agent",
+          "default": "agent",
           "type": "string"
         },
         "state": {
@@ -373,7 +373,7 @@
       "properties": {
         "kind": {
           "enum": [
-            "mulberry",
+            "agent",
             "person"
           ],
           "type": "string"
@@ -1845,7 +1845,7 @@
           },
           "type": "array"
         },
-        "mulberry": {
+        "agent": {
           "$ref": "#/$defs/AgentState"
         },
         "health": {
@@ -1864,7 +1864,7 @@
         "final_questions",
         "hand",
         "answers",
-        "mulberry",
+        "agent",
         "health"
       ],
       "title": "Snapshot",
@@ -2339,6 +2339,7 @@
     "ToPage": {
       "discriminator": {
         "mapping": {
+          "agent": "#/$defs/AgentChanged",
           "answer": "#/$defs/AnswerGiven",
           "final_answer": "#/$defs/FinalQuestionAnswered",
           "final_question": "#/$defs/FinalQuestionAsked",
@@ -2348,7 +2349,6 @@
           "health": "#/$defs/Health",
           "heard": "#/$defs/Heard",
           "hello": "#/$defs/Hello",
-          "mulberry": "#/$defs/AgentChanged",
           "refused": "#/$defs/Refused",
           "snapshot": "#/$defs/Snapshot",
           "speakers": "#/$defs/Speakers",
