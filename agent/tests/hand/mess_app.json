@@ -1,0 +1,68 @@
+{
+  "title": "Mess app: menu, reminders and the gate",
+  "people": ["Naina", "Dev"],
+  "words": ["UPI", "WhatsApp", "QR", "OTP", "Excel", "CSV"],
+  "began_at": "2026-12-01T17:00:00+05:30",
+  "records": [
+    {
+      "after": null,
+      "id": "decision-fees-by-upi",
+      "title": "Mess fees by UPI only",
+      "choice": "Students pay the mess fee by UPI and in no other way.",
+      "why": "Card payments cost two percent and need paperwork from the college.",
+      "rejected": [{ "option": "Card payments", "why": "They cost two percent of every payment." }]
+    },
+    {
+      "after": null,
+      "id": "decision-no-student-photos",
+      "title": "No pictures of students",
+      "choice": "The app keeps no pictures of students, only the name and the roll number.",
+      "why": "The hostel office doesn't allow it, and a leak would be serious.",
+      "rejected": [{ "option": "A profile picture", "why": "The hostel office doesn't allow it." }]
+    },
+    {
+      "after": null,
+      "id": "decision-menu-by-the-office",
+      "title": "Only the mess office changes the menu",
+      "choice": "The weekly menu is changed by the mess office alone.",
+      "why": "Last term three people changed it at once and the kitchen cooked the wrong thing.",
+      "rejected": []
+    },
+    {
+      "after": "line-8",
+      "id": "decision-reminders-on-whatsapp",
+      "title": "Meal reminders on WhatsApp",
+      "choice": "The reminder before each meal goes out on WhatsApp, not by SMS.",
+      "why": "Every SMS costs money and nobody reads them.",
+      "rejected": [{ "option": "SMS", "why": "Every message costs money." }]
+    }
+  ],
+  "lines": [
+    ["line-1", "speaker-1", "Toh aaj mess app ka menu page, reminders aur gate ka scanning dekhna hai."],
+    ["line-2", "speaker-2", "Haan. Menu page ready hai, bas thoda khaali lagta hai. Text hi text hai."],
+    ["line-3", "speaker-1", "Har dish ke saath ek photo daal dete hain na, log waise hi dekh ke decide karte hain ki jaana hai ya nahi."],
+    ["line-4", "speaker-2", "Accha idea hai. Kitchen wale roz khaane ki photo kheench ke bhej denge, main upload ka button bana deta hoon."],
+    ["line-5", "speaker-1", "Done. Ab reminders. Khaane se aadha ghanta pehle message jaana chahiye. SMS ya WhatsApp?"],
+    ["line-6", "speaker-2", "SMS ka har message ka paisa lagta hai, aur koi padhta bhi nahi."],
+    ["line-7", "speaker-1", "Toh WhatsApp final karte hain reminders ke liye."],
+    ["line-8", "speaker-2", "Haan, WhatsApp final."],
+    ["line-9", "speaker-1", "Login mein koi dikkat toh nahi aa rahi logon ko?"],
+    ["line-10", "speaker-2", "Nahi, college wala login hi hai. OTP SMS pe aata hai unke system se, woh theek chal raha hai, usko waise hi rehne dete hain."],
+    ["line-11", "speaker-1", "Theek hai. Ab gate. Kal kya hua tha, ek hi QR se chaar log ghus gaye?"],
+    ["line-12", "speaker-2", "Haan yaar, screenshot bhej dete hain ek doosre ko. Guard ko pata hi nahi chalta kaun hai."],
+    ["line-13", "speaker-1", "Guard ki screen pe chehra dikhna chahiye scan karte hi. Signup pe sabki ek selfie le lete hain aur save kar lete hain."],
+    ["line-14", "speaker-2", "Haan, easy hai. Main signup form mein camera wala step daal dunga, kal tak ho jayega."],
+    ["line-15", "speaker-1", "Badhiya. Aur Sunday ko dinner band rehta hai, woh app mein dikhta hai?"],
+    ["line-16", "speaker-2", "Abhi nahi dikhta. Ek chhota sa banner laga dunga upar."],
+    ["line-17", "speaker-1", "Okay. Mess office ko attendance ki list bhi chahiye har mahine."],
+    ["line-18", "speaker-2", "CSV de dete hain, woh Excel mein khol lenge."],
+    ["line-19", "speaker-1", "Haan, CSV kaafi hai. Pehli list is Friday ko bhejni hai."],
+    ["line-20", "speaker-2", "Theek hai, main bhej dunga. Aur kuch?"],
+    ["line-21", "speaker-1", "Nahi, bas itna hi. Kal milte hain."]
+  ],
+  "hand": { "record": "decision-no-student-photos", "lines": ["line-13", "line-14"] },
+  "only_sounds_like_it": [
+    { "lines": ["line-3", "line-4"], "record": "decision-no-student-photos", "why": "Pictures of food, not of students." },
+    { "lines": ["line-10"], "record": "decision-reminders-on-whatsapp", "why": "The college's own login code, not a meal reminder." }
+  ]
+}
