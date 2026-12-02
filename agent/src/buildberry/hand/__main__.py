@@ -17,7 +17,7 @@ from ..claude import Claude, Trace
 from ..claude.options import ClaudeSettings
 from ..hearing.dialogue import VERSIONS
 from ..settings import load
-from .play import Talk, play, report, talk_in, test_dialogue
+from .play import Talk, play, report, talk_in, the_dialogue
 
 
 async def main(talks: list[Talk], real: bool, save: bool, in_time: bool) -> None:
@@ -42,5 +42,5 @@ if __name__ == "__main__":
         logging.basicConfig(level=logging.INFO, format="%(message)s")
         logging.getLogger("httpx2").setLevel(logging.WARNING)
     files = [talk_in(Path(one)) for one in asked if one.endswith(".json")]
-    chosen = files or [test_dialogue(version) for version in VERSIONS]
+    chosen = files or [the_dialogue(version) for version in VERSIONS]
     asyncio.run(main(chosen, "--real" in asked, "--save" in asked, "--in-time" in asked))

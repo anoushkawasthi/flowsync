@@ -88,7 +88,7 @@ class Played:
         return self.talk.hand is not None and self.right is None
 
 
-def test_dialogue(version: Version) -> Talk:
+def the_dialogue(version: Version) -> Talk:
     known = dialogue(version)
     records: list[tuple[str | None, DecisionRecord]] = []
     for card in decisions(version):
