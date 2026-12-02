@@ -7,9 +7,11 @@ import httpx2
 import pytest
 from pydantic import BaseModel
 
+from buildberry.brand import brand
 from buildberry.claude import BadReply, CallFailed, Checker, ClaudeError, NoSavedReply, Prompt, trace
 from buildberry.claude.limit import Counter
-from buildberry.claude.offline import Replies
+from buildberry.claude.offline import Replies, SavedReply, key
+from buildberry.claude.options import Tokens
 from buildberry.claude.pretend import Reply, Server
 
 PROMPT = Prompt("test", 3, "Answer.")
@@ -265,6 +267,21 @@ async def test_saved_replies_are_replayed_without_a_key_or_cost(
     assert server.asked == [] and spent() == paid
     (saved,) = (tmp_path / "replies" / "judge.jsonl").read_text().splitlines()
     assert json.loads(saved)["text"] == '{"word": "haan"}'
+
+
+def test_the_agents_name_isnt_in_a_saved_reply(tmp_path: Path) -> None:
+    name = brand().agent.name
+    reply = SavedReply(
+        key=key("judge", PROMPT, "", "said"),
+        prompt=PROMPT.label,
+        model="claude-haiku-5-5",
+        stop="end_turn",
+        text=f"Hey {name}, {name}tion",
+        tokens=Tokens(),
+    )
+    Replies(tmp_path).save("judge", reply)
+    assert "Hey {agent}, " in (tmp_path / "judge.jsonl").read_text()
+    assert Replies(tmp_path).find("judge", PROMPT, "", "said") == reply
 
 
 async def test_a_failed_reply_isnt_saved(server: Server, tmp_path: Path) -> None:
