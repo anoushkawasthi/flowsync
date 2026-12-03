@@ -1,0 +1,109 @@
+"use client";
+
+import type { QuestionId, RequestId } from "@buildberry/contracts";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { isOn, type Live } from "@/lib/live";
+import { type AskProgram, useRecords } from "@/lib/use-live";
+import { AgentBar } from "./agent-bar";
+import { useAwake } from "./awake";
+import { useChime } from "./chime";
+import { Moves } from "./moves";
+import { Record } from "./record";
+import { type Here, sceneOf } from "./scene";
+import { PointView, SlotView } from "./stage";
+import { Talk } from "./talk";
+
+interface Props {
+  live: Live;
+  readOnly?: boolean;
+  ask: (asked: Parameters<AskProgram>[0]) => RequestId | undefined;
+  onLeave: () => void;
+}
+
+/** How long "Ask away" waits for somebody to say the question. */
+const ASKING_MS = 15_000;
+
+export function Board({ live, readOnly = false, ask, onLeave }: Props) {
+  const records = useRecords(live);
+  const [asking, setAsking] = useState<Here["asking"]>(null);
+  const [typed, setTyped] = useState<string | null>(null);
+  const [back, setBack] = useState<QuestionId | null>(null);
+  const [page, setPage] = useState<number | null>(null);
+  const [open, setOpen] = useState<number | null>(null);
+  const close = useCallback((place: number | null) => setOpen(place), []);
+
+  const scene = useMemo(
+    () => sceneOf(live, { records, asking, typed, back, page }),
+    [live, records, asking, typed, back, page],
+  );
+  useChime(live);
+  useAwake(isOn(live) && !readOnly);
+
+  // The agent has the question, or nobody asked one.
+  const busy = live.agent === "thinking" || live.agent === "speaking";
+  useEffect(() => {
+    if (busy) setAsking(null);
+  }, [busy]);
+  useEffect(() => {
+    if (asking !== "aloud") return;
+    const timer = setTimeout(() => setAsking(null), ASKING_MS);
+    return () => clearTimeout(timer);
+  }, [asking]);
+  const answers = live.answers.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new answer is what ends the wait for it.
+  useEffect(() => setTyped(null), [answers]);
+  // A new item brings the record back to its last page.
+  const places = scene.rows.length;
+  // biome-ignore lint/correctness/useExhaustiveDependencies: a new place is what turns the page.
+  useEffect(() => setPage(null), [places]);
+
+  const { slot } = scene;
+  const up = slot?.kind === "hand" || slot?.kind === "answer";
+  return (
+    <Moves scene={scene} className={`live${up ? " up" : ""}`}>
+      <main className="stage">
+        <AgentBar live={live} look={scene.agent} readOnly={readOnly} asking={asking} ask={ask} onAsking={setAsking} />
+        {live.refused && (
+          <p className="refused" role="alert" key={live.refused.request}>
+            {live.refused.message}
+          </p>
+        )}
+        <PointView point={scene.point} />
+        {slot && (!readOnly || slot.kind !== "question") && (
+          <SlotView
+            slot={slot}
+            live={live}
+            behind={scene.agent.behind}
+            ask={ask}
+            onAnswered={() => setBack(null)}
+            onTyped={(text) => {
+              ask({ type: "ask", text });
+              setTyped(text);
+              setAsking(null);
+            }}
+            onStopAsking={() => setAsking(null)}
+          />
+        )}
+        {isOn(live) && (
+          <Talk
+            lines={scene.talk}
+            people={live.meeting?.people ?? []}
+            readOnly={readOnly || scene.agent.behind}
+            ask={ask}
+          />
+        )}
+      </main>
+      <Record
+        live={live}
+        scene={scene}
+        readOnly={readOnly}
+        open={open}
+        ask={ask}
+        onOpen={close}
+        onPage={setPage}
+        onBack={(row) => setBack(row.waiting?.id ?? null)}
+        onLeave={onLeave}
+      />
+    </Moves>
+  );
+}
