@@ -26,6 +26,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     page.current = live.page;
   }, [live.page]);
   const [table] = useState(() => new TableSound(soundAddress, () => page.current));
+  useEffect(() => table.close, [table]);
   return <SoundContext value={table}>{children}</SoundContext>;
 }
 

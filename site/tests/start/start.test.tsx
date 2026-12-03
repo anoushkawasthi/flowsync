@@ -8,7 +8,7 @@ import { sumOf } from "@/components/start/past";
 import { titleToday } from "@/components/start/setup";
 import { Start, splitWords } from "@/components/start/start";
 import type { Live } from "@/lib/live";
-import { SoundContext } from "@/lib/use-sound";
+import { SoundContext, SoundProvider } from "@/lib/use-sound";
 import { at, EVENTS, play } from "../sample";
 import { closed, pretendTable } from "../sound";
 
@@ -44,6 +44,16 @@ vi.mock("@/lib/use-live", async (load) => ({
   useLive: () => ({ live, ask }),
 }));
 const microphone = { state: "heard", open: vi.fn(async () => true) };
+const tableClosed = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/sound/table", async (load) => {
+  const real = await load<typeof import("@/lib/sound/table")>();
+  return {
+    ...real,
+    TableSound: class extends real.TableSound {
+      override close = tableClosed;
+    },
+  };
+});
 vi.mock("@/components/start/microphone", () => ({ useMicrophone: () => microphone }));
 
 const last = EVENTS.at(-1);
@@ -84,6 +94,7 @@ test("the setup is filled in from last time, and starts a meeting at the table w
   render(page());
   await screen.findByText("Kabir");
   expect(screen.getByRole("link", { name: `What ${brand.product.name} does` }).getAttribute("href")).toBe("/tour");
+  expect(screen.getByRole("link", { name: `What ${brand.product.name} does` }).getAttribute("target")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Remove Meera" }));
   await userEvent.type(screen.getByLabelText("Who’s here"), "Tara{Enter}");
   await userEvent.type(screen.getByLabelText("It’s about"), "Login");
@@ -97,6 +108,12 @@ test("the setup is filled in from last time, and starts a meeting at the table w
     recording: null,
     everyone_agreed: true,
   });
+  expect(screen.getByRole("link", { name: `What ${brand.product.name} does` }).getAttribute("target")).toBe("_blank");
+});
+
+test("leaving the pages that share the microphone closes it", () => {
+  render(<SoundProvider>{null}</SoundProvider>).unmount();
+  expect(tableClosed).toHaveBeenCalled();
 });
 
 test("it goes to the board once the meeting is on", async () => {

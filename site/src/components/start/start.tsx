@@ -307,7 +307,7 @@ export function Start() {
             Play “{recordings[0]}”
           </button>
         )}
-        <Link className="link to-tour" href="/tour">
+        <Link className="link to-tour" href="/tour" target={sound.state === "closed" ? undefined : "_blank"}>
           What {brand.product.name} does
         </Link>
       </aside>
