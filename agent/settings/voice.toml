@@ -2,7 +2,7 @@
 
 # One of Sarvam's voices for Bulbul v4 Flash. The ones with `enhi` in their name speak Hindi-English:
 # https://docs.sarvam.ai/api/api-guides-tutorials/text-to-speech/voices
-speaker = "simran_enhi_customer"
+speaker = "shubh_enhi_companion"
 
 # How fast it speaks, from 0.5 to 2. 1 is the voice's own speed.
 pace = 1.0

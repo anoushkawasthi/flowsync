@@ -59,6 +59,15 @@ class RecordSaved(Pattern):
     record: DecisionRecord
 
 
+class ComparingDecisions(Pattern):
+    """A decision that was just made final is being compared with the older ones, or no longer is.
+
+    What comes of it, if anything, is published before the comparing is over. The hand stays down until then.
+    """
+
+    on: bool
+
+
 class AnswerPiece(Pattern):
     """The next few words of an answer while it's still being written. They may be spoken at once.
 

@@ -34,6 +34,13 @@
     "hand": "hand-1"
   },
   {
+    "request": "ask-30",
+    "type": "answer_conflict",
+    "by": "Asha",
+    "question": "question-9f2c41d07ab3",
+    "answer": "replace"
+  },
+  {
     "request": "ask-28",
     "type": "name_speaker",
     "speaker": null,

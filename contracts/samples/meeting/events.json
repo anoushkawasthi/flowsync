@@ -8,6 +8,7 @@
       "meet",
       "recordings",
       "final_question",
+      "conflict_question",
       "ask",
       "hand",
       "voice",
@@ -47,6 +48,7 @@
     "gaps": [],
     "suggestions": [],
     "final_questions": [],
+    "conflict_questions": [],
     "hand": null,
     "answers": [],
     "agent": "not_listening",
@@ -2610,6 +2612,7 @@
     "gaps": [],
     "suggestions": [],
     "final_questions": [],
+    "conflict_questions": [],
     "hand": null,
     "answers": [
       {
