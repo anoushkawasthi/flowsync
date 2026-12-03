@@ -108,6 +108,14 @@ interface LargeProps {
 /** The picture over the page, grown out of the small one. Escape, a click beside it, or Close takes it away. */
 function LargeView({ screen, name, from, onClose }: LargeProps) {
   const dialog = useRef<HTMLDialogElement>(null);
+  // While the dialog is open as a modal, the rest of the page can't take the focus, so it's closed before the small
+  // picture gets the focus back.
+  const shut = () => {
+    const view = dialog.current;
+    if (view && typeof view.close === "function") view.close();
+    else view?.removeAttribute("open");
+    onClose();
+  };
   useLayoutEffect(() => {
     const view = dialog.current;
     if (!view) return;
@@ -123,15 +131,15 @@ function LargeView({ screen, name, from, onClose }: LargeProps) {
       aria-label={name}
       onCancel={(event) => {
         event.preventDefault();
-        onClose();
+        shut();
       }}
       onKeyDown={(event) => {
         if (event.key !== "Escape") return;
         event.preventDefault();
-        onClose();
+        shut();
       }}
       onClick={(event) => {
-        if (event.target === event.currentTarget || event.target instanceof HTMLDivElement) onClose();
+        if (event.target === event.currentTarget || event.target instanceof HTMLDivElement) shut();
       }}
     >
       <div className="screen-frame">
@@ -143,7 +151,7 @@ function LargeView({ screen, name, from, onClose }: LargeProps) {
           height={screen.height}
         />
       </div>
-      <button className="close tool" type="button" onClick={onClose}>
+      <button className="close tool" type="button" onClick={shut}>
         <Icon name="x" />
         Close
       </button>

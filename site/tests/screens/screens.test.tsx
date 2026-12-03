@@ -123,9 +123,13 @@ test("the large view is a dialog named by the card, and works with the keyboard"
   const close = within(dialog).getByRole("button", { name: "Close" });
   expect(document.activeElement).toBe(close); // the focus goes in
   expect(within(dialog).getByRole("img").getAttribute("src")).toBe("/api/screens/screen-blue-button");
+  // A browser gives the focus to nothing behind a dialog that is still open, so it has to be closed first.
+  const openWhenFocused: boolean[] = [];
+  small.addEventListener("focus", () => openWhenFocused.push(dialog.hasAttribute("open")));
   await userEvent.keyboard("{Escape}");
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(document.activeElement).toBe(small); // and comes back
+  expect(openWhenFocused).toEqual([false]);
 
   await userEvent.click(small);
   await userEvent.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Close" }));
