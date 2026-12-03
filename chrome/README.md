@@ -6,7 +6,7 @@ Opens the board in Chrome's side panel, beside your Google Meet call.
 - **The panel** follows when you go to another call, and keeps the board after the call ends. The toolbar button opens it too.
 - **The site's address** is set on the options page, which opens after installing. It takes https, or http for an address on this computer such as `http://localhost:8790`.
 
-It asks Chrome only for `sidePanel`, `storage` and `https://meet.google.com/*`. On Meet's page it reads only the address, and it sends nothing anywhere: the panel only loads the site you set.
+It asks Chrome only for `sidePanel`, `storage` and `https://meet.google.com/*`. On Meet's page it reads only the address. The only thing it sends is the call's link, cut after the call's code, to the site you set, as `?call=` when the panel loads it.
 
 ## Install
 

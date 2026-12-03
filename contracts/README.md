@@ -1,11 +1,12 @@
 # The shared patterns
 
-Everything that one part of BuildBerry hands to another is described here: the decision record, the board and its steps, the messages between the program and its pages, the meeting's sound, and the pull request check.
+Everything that one part of BuildBerry hands to another is described here: the decision record, the board and its steps, the messages between the program and its pages, the way into a Google Meet call, the meeting's sound, and the pull request check.
 
 The Python models in `agent/src/buildberry/contracts/` are the source, and each field is explained there. The `*.schema.json` files and `ts/index.ts` are made from them. After changing a model:
 
 ```sh
-cd agent && uv run buildberry contracts
+cd contracts && npm ci   # once, for the TypeScript part
+cd ../agent && uv run buildberry contracts
 ```
 
 `scripts/check contracts` fails if they're out of date.

@@ -1,6 +1,6 @@
 # The meeting room
 
-The agent takes part in a Google Meet call from an ordinary Chrome that runs in a container on the server. Somebody asks for it on the site with the call's link, and the program opens that call there and presses Meet's *Join now* or *Ask to join*. Then it hears the call, speaks into it, and raises and lowers the agent's hand. It presses nothing else in Meet, and it never signs in: a person does that once, through a private web page.
+The agent takes part in a Google Meet call from an ordinary Chrome that runs in a container on the server. Somebody asks for it on the site with the call's link, and the program opens that call there and presses Meet's *Join now* or *Ask to join*. Then it hears the call, speaks into it, and raises and lowers the agent's hand. It presses nothing else in Meet, and it never signs in: a person does that once, through a private web page. It also takes pictures of a screen that somebody shares, for the board's cards.
 
 ```
 people in the call ─► Chrome ─► speaker ────► bridge ─► program at 127.0.0.1:8790
@@ -11,7 +11,7 @@ The speaker and the microphone are two made-up devices with nothing between them
 
 ## Use
 
-Run these in the folder `agent`:
+The room needs [Docker](https://docs.docker.com/get-docker/) with Compose, on a linux/amd64 (x86-64) machine where Docker can use the host's network, such as a Linux server. The image installs Chrome for amd64, and the bridge reaches the program over the host's network. Run these in the folder `agent`:
 
 | Command | What it does |
 |---|---|
@@ -80,6 +80,19 @@ There's nothing to install. `room start` packs the add-on into the room, and Chr
 board's hand ─► program at 127.0.0.1:8790 ─► room/hand.py ─► add-on ─► Meet's button
 ```
 
+## Pictures of a shared screen
+
+When somebody shares a screen in the call and a job, an idea or a decision comes of what's said, the card gets a picture of the screen from the moment the words were said. The same add-on takes the pictures.
+
+- It looks every 2 seconds and takes a picture only when the screen has clearly changed: WebP, or JPEG, at most 1600 pixels wide. While it stays the same, it says so every 10 seconds, and once when the sharing ends.
+- Only the shared screen's video is ever drawn, so no face, name or chat is in a picture. If it isn't sure which video that is, it takes none. `meet-helper/addon/screen.js` is everything it knows about how Meet shows a shared screen, and it knows only English.
+- `room/hand.py` posts the pictures to the program's `/api/screens`, with the room's password, while a Google Meet meeting is on. The program keeps the last 3 minutes in memory and saves only the pictures that cards need, under `screens/` in the data folder. Deleting a meeting's voices deletes them too. `agent/src/buildberry/screens/` has the rest, and `agent/settings/screens.toml` its settings.
+- A picture that fails never disturbs the call: it's one line in Chrome's log, and the hand works as before.
+
+```
+shared screen ─► add-on ─► room/hand.py ─► program at 127.0.0.1:8790 ─► the card on the board
+```
+
 ## Opening it from another computer
 
 The private view listens only on the server itself. This puts https in front of it, for the devices in the server's Tailscale network and nobody else:
@@ -99,7 +112,7 @@ Without Tailscale, `ssh -L 8791:127.0.0.1:8791 <server>` makes the page open at 
 - The container is on the server's own network, because the program listens only there. All it opens is the private view, on 127.0.0.1. The screen, the sound and Chrome's parts talk through files that only the container has.
 - Chrome's own sandbox is on. `seccomp.json` is Docker's list plus the three calls that the sandbox needs.
 - `room/policy.json` is what Chrome is told. It allows the microphone only for Google Meet, saves no passwords, and uses only the server's main network for calls, not those of its containers.
-- The add-on runs only on `https://meet.google.com`, and looks only for the buttons and for what Meet says while it keeps somebody out. It makes no connection of its own: it talks to `room/hand.py`, which Chrome starts, and which connects only to the program. No other add-on or page may talk to that file. `addon.sh` packs the add-on with a key that's made for that one build and deleted in the same step.
+- The add-on runs only on `https://meet.google.com`, and looks only for the buttons, for what Meet says while it keeps somebody out, and for the shared screen. It makes no connection of its own: it talks to `room/hand.py`, which Chrome starts, and which connects only to the program. No other add-on or page may talk to that file. `addon.sh` packs the add-on with a key that's made for that one build and deleted in the same step.
 
 ## Limits
 
@@ -118,7 +131,7 @@ BUILDBERRY_CALL=1 uv run pytest -s tests/live/test_call.py -k meeting
 BUILDBERRY_CALL=1 BUILDBERRY_CALL_MINUTES=60 uv run pytest -s tests/live/test_call.py -k long
 ```
 
-`meet-helper/` has the add-on's own tests, which `scripts/check meet-helper` runs, and `test_hand.py` tests `room/hand.py`. `test_meet_hand.py` runs all of it in the room's Chrome, where `meet.google.com` leads to a page on this computer that has the same buttons:
+`meet-helper/` has the add-on's own tests, which `scripts/check meet-helper` runs, and `test_hand.py` tests `room/hand.py`. `meet-helper/tests/screen.html` is a call with three people and one shared screen, where only the screen may be taken. `test_meet_hand.py` runs all of it in the room's Chrome, where `meet.google.com` leads to a page on this computer that has the same buttons:
 
 ```
 BUILDBERRY_CALL=1 uv run pytest -s tests/live/test_meet_hand.py

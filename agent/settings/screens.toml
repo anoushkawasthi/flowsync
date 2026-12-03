@@ -1,0 +1,13 @@
+# Pictures of the screen that somebody shares in a Google Meet call. `deploy/meet/README.md` says how they come.
+
+# How long a picture is kept in memory, in case a card needs it. Only pictures that cards need are saved.
+keep_seconds = 180
+# The add-on says every 10 seconds that the same screen is still shared. After this long without a word, it counts as
+# no longer shared.
+quiet_seconds = 30
+
+# What's taken. The add-on sends at most 1600 pixels wide.
+biggest_bytes = 2_000_000
+widest = 1600
+tallest = 2600
+smallest = 16

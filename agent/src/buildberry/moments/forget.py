@@ -6,6 +6,7 @@
 | The lines of a meeting, and what the agent was asked and answered | the hub's store | `keep_text_days` |
 | What Claude was sent and what it replied | `traces/` | `keep_text_days` |
 | Clips | `clips/` | until somebody deletes that meeting's voices |
+| Pictures of shared screens | `screens/` | the same. `hub/routes/clips.py` deletes them with the voices |
 
 With no number of days, or one that isn't above zero, nothing of that kind is deleted.
 """

@@ -1,6 +1,6 @@
-// Carries messages between Meet's pages and the program beside this Chrome, and opens the call that the program wants.
-// Chrome starts that program, and only this add-on may talk to it. Neither it nor the pages are connected to anything
-// else.
+// Carries messages between Meet's pages and the program beside this Chrome: about the hand, and pictures of a shared
+// screen. It also opens the call that the program wants. Chrome starts that program, and only this add-on may talk to
+// it. Neither it nor the pages are connected to anything else.
 
 const PROGRAM = "meeting_room.hand";
 const AGAIN_MS = 1000;
@@ -99,6 +99,14 @@ chrome.runtime.onConnect.addListener((page) => {
     pages.delete(page);
     report();
   });
+});
+
+// A picture of the shared screen, or word that it's the same or gone, from `shots.js`. It goes to the program, which runs
+// from Chrome's start on, also with no page of Meet open. While the program is being started again, it's dropped.
+chrome.runtime.onMessage.addListener((message, sender) => {
+  const fromMeet = sender.id === chrome.runtime.id && sender.url?.startsWith("https://meet.google.com/");
+  const aboutScreen = typeof message?.screen === "string" || typeof message?.sharing === "boolean";
+  if (fromMeet && aboutScreen) program?.postMessage(message);
 });
 
 // Google leads somebody who isn't signed in away from Meet. Chrome tells the add-on no address there, because it may see

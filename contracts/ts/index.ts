@@ -122,7 +122,7 @@ export type When = string;
  */
 export type DecisionStatus = "idea" | "final" | "replaced" | "needs_another_look" | "withdrawn";
 /**
- * Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `conflict_question`: it asks what to do when a new final decision goes against an older one. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo.
+ * Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `conflict_question`: it asks what to do when a new final decision goes against an older one. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo. `screens`: a card can have a picture of the screen that was shared in a Google Meet call when it was said.
  */
 export type Feature =
   | "table"
@@ -134,7 +134,8 @@ export type Feature =
   | "hand"
   | "voice"
   | "clips"
-  | "publish";
+  | "publish"
+  | "screens";
 export type FromPage =
   | StartMeeting
   | EndMeeting
@@ -176,6 +177,10 @@ export type PlayId = string;
  */
 export type RefusedBecause =
   "not_found" | "already_there" | "not_allowed" | "locked" | "changed_since" | "not_valid" | "not_now";
+/**
+ * Names one picture of a shared screen: `screen-`, then small letters, digits and single hyphens.
+ */
+export type ScreenId = string;
 export type SoundFromProgram = SoundAck | Play | PlaySent | StopPlaying | SoundClosed;
 export type SoundToProgram = SoundHello | Played | SoundEnd;
 export type ToPage =
@@ -195,6 +200,7 @@ export type ToPage =
   | HandDown
   | AnswerGiven
   | Health
+  | ScreenShown
   | Refused;
 
 /**
@@ -1295,6 +1301,43 @@ export interface Refused {
    * The same in plain words, to show to a person.
    */
   message: Text;
+}
+/**
+ * A picture of the screen somebody shared in a Google Meet call, saved because cards came of what was said then.
+ *
+ * A page shows it from `/api/screens/<id>`. Nothing but the shared screen is in it.
+ */
+export interface Screen {
+  id: ScreenId;
+  /**
+   * When it was on the screen first.
+   */
+  at: Ms;
+  /**
+   * In pixels.
+   */
+  width: number;
+  /**
+   * In pixels.
+   */
+  height: number;
+  /**
+   * The cards it belongs to, oldest first.
+   *
+   * @minItems 1
+   */
+  cards: [CardId, ...CardId[]];
+}
+/**
+ * A card got a picture of the shared screen. The same picture comes again when another card gets it too.
+ */
+export interface ScreenShown {
+  /**
+   * When it happened in the meeting, or null outside a meeting.
+   */
+  at: Ms | null;
+  type: "screen";
+  screen: Screen;
 }
 /**
  * Everything there is to show now.

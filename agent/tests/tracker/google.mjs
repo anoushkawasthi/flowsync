@@ -3,6 +3,8 @@
 //
 //   node google.mjs <the script>
 
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import vm from 'node:vm';
@@ -17,7 +19,7 @@ function typed(value) {
   if (value.startsWith('=') && value.length > 1) return { value: '#FORMULA', formula: value };
   if (/^[+-]?\d+([.,]\d+)?%?$/.test(value)) return { value: parseFloat(value) };
   if (/^(true|false)$/i.test(value)) return { value: value.toLowerCase() === 'true' };
-  if (/^\d{4}-\d\d?-\d\d?$|^\d\d?[/.-]\d\d?([/.-]\d+)?$/.test(value)) return { value: new Context.Date(value) };
+  if (/^\d{4}-\d\d?-\d\d?$|^\d\d?[/.-]\d\d?([/.-]\d+)?$/.test(value)) return { value: new Date(value) };
   return { value };
 }
 
@@ -124,6 +126,7 @@ class Tab {
 class File {
   constructor() { this.tabs = [new Tab('Sheet1', 0)]; this.named = {}; }
   getId() { return 'made-up-sheet'; }
+  getName() { return 'Orchard jobs'; }
   getSpreadsheetTimeZone() { return 'Asia/Kolkata'; }
   getSheets() { return [...this.tabs]; }
   getSheetByName(name) { return this.tabs.find((tab) => tab.name === name) ?? null; }
@@ -141,10 +144,117 @@ class File {
 
 let file = new File();
 let locked = false;
+let held = false;
 const day = (date) => new Date(date.getTime() + ZONE_MS).toISOString().slice(0, 10);
+const docs = new Map();
+let made = 0;
+let docTrouble = null;
 
-const Context = vm.createContext({
+function driveFile(id) {
+  if (id === file.getId()) return { id, parents: ['team-folder'], trashed: false };
+  if (!docs.has(id)) throw new Error(`API call to drive.files.get failed with error: File not found: ${id}.`);
+  return docs.get(id);
+}
+
+function editDoc(doc, start, end, text) {
+  assert(start >= 1 && end >= start && end <= doc.text.length, 'outside the document');
+  const delta = text.length - (end - start);
+  for (const range of [...Object.values(doc.markers).flatMap((marker) => marker.ranges), ...doc.styles]) {
+    if (start >= range.endIndex) continue;
+    range.startIndex = range.startIndex >= end ? range.startIndex + delta : Math.min(range.startIndex, start);
+    range.endIndex = range.endIndex >= end ? range.endIndex + delta : start + text.length;
+  }
+  doc.text = doc.text.slice(0, start - 1) + text + doc.text.slice(end - 1);
+}
+
+const Drive = {
+  Files: {
+    get(id) {
+      const { parents, trashed } = driveFile(id);
+      return { parents, trashed };
+    },
+    update(body, id, blob, { addParents, removeParents }) {
+      assert(held);
+      const doc = driveFile(id);
+      assert.equal(removeParents, doc.parents.join(','));
+      doc.parents = [addParents];
+      return { id };
+    },
+  },
+};
+
+function droppedSave() {
+  throw new Error('No confirmation for made-up-secret at /macros/s/made-up/exec');
+}
+
+const Docs = {
+  Documents: {
+    create({ title }) {
+      assert(held);
+      const id = `planning-${++made}`;
+      docs.set(id, { id, title, text: '\n', parents: ['root'], trashed: false, revision: 1, markers: {}, styles: [] });
+      return { documentId: id, title };
+    },
+    get(id, { fields }) {
+      const doc = driveFile(id);
+      let index = 1;
+      const content = doc.text.match(/[^\n]*\n/g).map((text) => {
+        const startIndex = index;
+        index += text.length;
+        if (fields.includes('content(endIndex)')) return { endIndex: index };
+        const run = { startIndex, endIndex: index, textRun: { content: text } };
+        return { startIndex, endIndex: index, paragraph: { elements: [run] } };
+      });
+      const namedRanges = Object.fromEntries(Object.entries(doc.markers).map(([name, marker]) => (
+        [name, { namedRanges: [structuredClone(marker)] }]
+      )));
+      return { revisionId: String(doc.revision), body: { content }, namedRanges };
+    },
+    batchUpdate({ writeControl, requests }, id) {
+      assert(held);
+      if (docTrouble === 'before save') droppedSave();
+      const doc = structuredClone(driveFile(id));
+      assert.equal(writeControl.requiredRevisionId, String(doc.revision));
+      for (const request of requests) {
+        const [name, fields] = Object.entries(request)[0];
+        switch (name) {
+          case 'insertText':
+            editDoc(doc, fields.location.index, fields.location.index, fields.text);
+            break;
+          case 'updateParagraphStyle':
+          case 'updateTextStyle':
+            assert(fields.range.startIndex < fields.range.endIndex && fields.range.endIndex <= doc.text.length);
+            doc.styles.push({ ...fields.range, heading: fields.paragraphStyle?.namedStyleType, url: fields.textStyle?.link?.url });
+            break;
+          case 'createNamedRange':
+            assert(!doc.markers[fields.name]);
+            doc.markers[fields.name] = { namedRangeId: fields.name, ranges: [{ ...fields.range }] };
+            break;
+          case 'deleteNamedRange':
+            delete doc.markers[fields.namedRangeId];
+            break;
+          case 'deleteContentRange':
+            doc.styles = doc.styles.filter((style) => (
+              style.startIndex < fields.range.startIndex || style.endIndex > fields.range.endIndex
+            ));
+            editDoc(doc, fields.range.startIndex, fields.range.endIndex, '');
+            break;
+          default:
+            throw new Error(`Unknown document request: ${name}`);
+        }
+      }
+      doc.revision += 1;
+      docs.set(id, doc);
+      if (docTrouble === 'after save') droppedSave();
+    },
+  },
+};
+
+const services = {
+  Date,
   console: { log() {} },
+  Drive,
+  Docs,
   SpreadsheetApp: {
     BandingTheme: { LIGHT_GREY: 'LIGHT_GREY' },
     getActive: () => file,
@@ -163,29 +273,68 @@ const Context = vm.createContext({
     },
   },
   LockService: {
-    getScriptLock: () => ({ tryLock: () => !locked, releaseLock() {} }),
+    getScriptLock: () => ({
+      tryLock() {
+        if (locked || held) return false;
+        held = true;
+        return true;
+      },
+      releaseLock() { held = false; },
+    }),
   },
   Utilities: {
+    DigestAlgorithm: { SHA_256: 'sha256' },
+    Charset: { UTF_8: 'utf8' },
+    computeDigest: (algorithm, text, charset) => createHash(algorithm).update(text, charset).digest(),
+    base64EncodeWebSafe: (bytes) => bytes.toString('base64url'),
     formatDate: (date, zone, format) => {
       if (format !== 'yyyy-MM-dd' || zone !== 'Asia/Kolkata') throw new Error('not made up');
       return day(date);
     },
     parseDate: (text, zone, format) => {
       if (format !== 'yyyy-MM-dd' || zone !== 'Asia/Kolkata') throw new Error('not made up');
-      return new Context.Date(Date.parse(text) - ZONE_MS);
+      return new Date(Date.parse(text) - ZONE_MS);
     },
   },
   ContentService: {
     MimeType: { JSON: 'JSON' },
     createTextOutput: (text) => ({ text, setMimeType() { return this; } }),
   },
-});
-vm.runInContext('globalThis.Date = Date', Context);
-vm.runInContext(readFileSync(process.argv[2], 'utf-8'), Context);
+};
+
+function loadScript(source) {
+  const context = vm.createContext({ ...services });
+  vm.runInContext(source, context);
+  return context;
+}
+
+let draft = loadScript(readFileSync(process.argv[2], 'utf-8'));
+let live = draft;
 
 // What a person does and sees
 const people = {
-  setup: () => { Context.setup(); },
+  paste(source) { draft = loadScript(source); },
+  setup() { draft.setup(); },
+  deploy() { live = draft; },
+  doc_trouble(kind) { docTrouble = kind; },
+  docs: () => [...docs.values()].map(({ id, title, parents, text, trashed, revision, styles }) => ({
+    id, title, parents, text, trashed, revision,
+    headings: styles.filter((style) => style.heading === 'HEADING_3')
+      .map(({ startIndex, endIndex }) => text.slice(startIndex - 1, endIndex - 1)),
+    links: styles.filter((style) => style.url)
+      .map(({ startIndex, endIndex, url }) => ({ text: text.slice(startIndex - 1, endIndex - 1), url })),
+  })),
+  edit_doc(id, before, after) {
+    const doc = driveFile(id);
+    const start = before ? doc.text.indexOf(before) + 1 : doc.text.length;
+    assert(start > 0);
+    editDoc(doc, start, start + before.length, after);
+    doc.revision += 1;
+  },
+  remove_doc(id, trash) {
+    if (trash) driveFile(id).trashed = true;
+    else docs.delete(id);
+  },
   see(name) {
     const tab = file.getSheetByName(name);
     const width = tab.getLastColumn();
@@ -222,7 +371,7 @@ const people = {
     const column = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0].indexOf(head) + 1;
     const range = tab.getRange(row + 2, column);
     range.setValue(value);
-    Context.onEdit({ range });
+    draft.onEdit({ range });
   },
   // Sheets sorts whole cells, with how they look
   sort(name, head) {
@@ -254,28 +403,31 @@ const people = {
 
 // Google's side of the network
 let trouble = null;
+let legacy = false;
 let posts = 0;
-const outputs = [];
+const outputs = new Map();
 
 const server = createServer((request, response) => {
   let body = '';
   request.on('data', (piece) => { body += piece; });
   request.on('end', () => {
-    const { pathname } = new URL(request.url, 'http://google');
+    const { pathname, searchParams } = new URL(request.url, 'http://google');
     const send = (status, text, type = 'text/html') => {
       response.writeHead(status, { 'content-type': type }).end(text);
     };
     if (pathname === '/test') {
       const { name, given } = JSON.parse(body);
       try {
-        const controls = { trouble: (kind) => { trouble = kind; }, posts: () => posts };
+        const controls = { trouble: (kind) => { trouble = kind; }, legacy: (on) => { legacy = on; }, posts: () => posts };
         send(200, JSON.stringify((controls[name] ?? people[name])(...given) ?? null), 'application/json');
       } catch (error) {
         send(500, error.stack, 'text/plain');
       }
     } else if (pathname === '/macros/echo') {
       if (request.method !== 'GET' || body) return send(405, 'Method not allowed');
-      const output = outputs.shift();
+      const key = searchParams.get('user_content_key');
+      const output = outputs.get(key);
+      outputs.delete(key);
       send(output === undefined ? 404 : 200, output ?? 'Gone', 'application/json');
     } else if (pathname !== '/macros/s/made-up/exec') {
       send(404, '<title>Page not found</title>Sorry, unable to open the file at this time.');
@@ -285,14 +437,22 @@ const server = createServer((request, response) => {
       send(500, '<title>Error</title>We are sorry, a server error occurred.');
     } else {
       posts += 1;
-      outputs.push(Context.doPost({ postData: { contents: body } }).text);
+      if (legacy) {
+        const rowRequest = JSON.parse(body);
+        delete rowRequest.idea;
+        delete rowRequest.forget_idea;
+        body = JSON.stringify(rowRequest);
+      }
+      const answer = JSON.parse(live.doPost({ postData: { contents: body } }).text);
+      if (legacy) answer.version = 1;
       if (trouble === 'hangs' || trouble === 'hangs once') { // the same, and the connection stays open
-        outputs.pop();
         if (trouble === 'hangs once') trouble = null;
         return undefined;
       }
-      if (trouble === 'lost') { outputs.pop(); return request.socket.destroy(); } // it was done, but nobody hears
-      response.writeHead(302, { location: '/macros/echo?user_content_key=one-time' }).end();
+      if (trouble === 'lost') return request.socket.destroy();
+      const key = `one-time-${posts}`;
+      outputs.set(key, JSON.stringify(answer));
+      response.writeHead(302, { location: `/macros/echo?user_content_key=${key}` }).end();
     }
     return undefined;
   });
