@@ -18,6 +18,8 @@ from buildberry.contracts.events import (
 )
 from buildberry.contracts.steps import Withdraw
 
+from .conftest import NOTHING
+
 if TYPE_CHECKING:
     from .conftest import Room, Rooms
 
@@ -27,6 +29,7 @@ CRON = "card-a-cron-job"
 async def settle_cron(room: "Room") -> None:
     """The board asks whether the cron job is final."""
     reply: dict[str, Any] = {
+        "heard": [],
         "decided": [{"card": "o", "settles": "A cron job sends the reports.", "lines": ["line-1"]}],
         "new": [
             room.new("How are the reports sent?", "question", name="q"),
@@ -45,19 +48,59 @@ def lines_asked(room: "Room") -> list[list[str]]:
     return [[line["id"] for line in room.asked(number)["new"]] for number in range(len(room.server.asked))]
 
 
-async def test_lines_wait_for_the_next_batch(room: "Room") -> None:
-    await room.hear(1, "Ek", {"decided": [], "new": [room.new("One")], "changes": [], "withdraw": []})
+def found(*cards: dict[str, Any], decided: tuple[dict[str, Any], ...] = ()) -> dict[str, Any]:
+    return {"heard": [], "decided": list(decided), "new": list(cards), "changes": [], "withdraw": []}
+
+
+async def test_lines_are_read_at_once_and_their_cards_come_in_batches(room: "Room") -> None:
+    await room.hear(1, "Ek", found(room.new("One")))
+    assert "card-one" in room.cards
+    room.replies(found(room.new("Two", lines=("line-2",))))
     await room.publish(room.line(2, "Do", at=13_000))
+    room.replies(found(room.new("Three", lines=("line-3",))))
     await room.publish(room.line(3, "Teen", at=14_000))
-    assert lines_asked(room) == [["line-1"]]
+    assert lines_asked(room) == [["line-1"], ["line-2"], ["line-3"]]
+    assert [card["id"] for card in room.asked()["board"]] == ["card-one", "card-two"], "it knows what's held back"
     await room.silence(until=17_399)
-    assert lines_asked(room) == [["line-1"]]
+    assert list(room.cards) == ["card-one"]
     await room.silence(until=17_400)  # five seconds after the first batch, which came at 12,400
+    assert list(room.cards) == ["card-one", "card-two", "card-three"]
+
+
+async def test_a_question_comes_at_once_with_its_card_and_nothing_else(room: "Room") -> None:
+    await room.hear(1, "Ek", found(room.new("One")))
+    cards = [
+        room.new("How are the reports sent?", "question", ("line-2",), name="q"),
+        room.new("A cron job", "option", ("line-2",), name="o", about="q"),
+        room.new("Cron is there already", "reason", ("line-2",), name="r", about="o", stance="supports"),
+        room.new("Buy a plant", lines=("line-2",), name="p"),
+    ]
+    settled = {"card": "o", "settles": "A cron job sends the reports.", "lines": ["line-2"]}
+    room.replies(found(*cards, decided=(settled,)))
+    await room.publish(room.line(2, "Reports cron se, final. Aur ek plant.", at=13_000))
+    (question,) = room.questions
+    assert question.card == CRON
+    assert list(room.cards) == ["card-one", "card-how-are-the-reports-sent", CRON, "card-cron-is-there-already"]
+    await room.silence(until=17_400)
+    assert "card-buy-a-plant" in room.cards
+
+
+async def test_the_lines_that_come_during_a_reading_are_read_right_after_it(room: "Room") -> None:
+    settled = {"card": "o", "settles": "Dark mode is added.", "lines": ["line-1"]}
+    first = found(room.new("Dark mode", name="o"), decided=(settled,))
+    room.server.replies = [Reply((json.dumps(first),), pause=0.05), Reply((json.dumps(NOTHING),))]
+    room.bus.publish(room.line(1, "Dark mode, final.", at=0))
+    await room.rest()
+    await room.publish(room.line(2, "Haan", at=100), room.line(3, "Haan haan", at=200))
     assert lines_asked(room) == [["line-1"], ["line-2", "line-3"]]
+    (card,) = room.asked()["board"]
+    assert (card["id"], card["asked"]) == ("card-dark-mode", True), "the hub may not have made it yet"
 
 
 async def test_only_one_batch_is_on_its_way(room: "Room") -> None:
-    room.server.replies = [Reply(('{"decided": [], "new": [], "changes": [], "withdraw": []}',), pause=0.05)]
+    room.server.replies = [
+        Reply(('{"heard": [], "decided": [], "new": [], "changes": [], "withdraw": []}',), pause=0.05)
+    ]
     for number in (1, 2, 3):
         room.bus.publish(room.line(number, "Haan"))
     await room.rest()
@@ -78,7 +121,9 @@ async def test_lines_wait_while_claude_cant_be_reached(room: "Room") -> None:
     await room.publish(room.line(1, "Dark mode?"))
     (health,) = room.shown.health.services
     assert (health.name, health.state) == ("claude", "down")
-    reply = {"decided": [], "new": [room.new("Dark mode")], "changes": [], "withdraw": []}
+    await room.silence(until=17_399)
+    assert len(room.server.asked) == 1, "it isn't tried again and again"
+    reply = {"heard": [], "decided": [], "new": [room.new("Dark mode")], "changes": [], "withdraw": []}
     await room.hear(2, "Haan", reply)
     assert lines_asked(room)[-1] == ["line-1", "line-2"]
     assert "card-dark-mode" in room.cards
@@ -95,9 +140,9 @@ async def test_lines_that_never_get_a_good_reply_are_left_out(room: "Room") -> N
     assert all(service.state == "ok" for service in room.shown.health.services), "Claude can be reached all the time"
 
 
-async def test_the_last_lines_are_read_when_the_meeting_ends(room: "Room") -> None:
-    await room.hear(1, "Ek", {"decided": [], "new": [room.new("One")], "changes": [], "withdraw": []})
-    room.replies({"decided": [], "new": [room.new("Two", lines=("line-2",))], "changes": [], "withdraw": []})
+async def test_what_was_held_back_is_shown_when_the_meeting_ends(room: "Room") -> None:
+    await room.hear(1, "Ek", {"heard": [], "decided": [], "new": [room.new("One")], "changes": [], "withdraw": []})
+    room.replies(found(room.new("Two", lines=("line-2",))))
     await room.publish(room.line(2, "Do", at=12_500))
     assert "card-two" not in room.cards
     await room.end()
@@ -162,7 +207,7 @@ async def test_a_condition_that_comes_later_gets_into_the_record(room: "Room") -
         "comparison": "below",
         "value": "50",
     }
-    reply = {"decided": [], "new": [reason], "changes": [], "withdraw": []}
+    reply = {"heard": [], "decided": [], "new": [reason], "changes": [], "withdraw": []}
     again = room.a_record(title="Another title", conditions=[condition], deciding_line="line-2")
     await room.hear(2, "Jab tak pachaas se kam hain.", reply, again)
     after = room.record
@@ -226,7 +271,7 @@ async def test_a_question_can_be_answered_after_the_meeting(rooms: "Rooms") -> N
 
 
 async def test_a_reply_for_the_last_meeting_changes_nothing_in_the_next(room: "Room") -> None:
-    reply = '{"decided": [], "new": [%s], "changes": [], "withdraw": []}'
+    reply = '{"heard": [], "decided": [], "new": [%s], "changes": [], "withdraw": []}'
     room.server.replies = [Reply((reply % json.dumps(room.new("Old")),), pause=0.05)]
     room.bus.publish(room.line(1, "Purana"))
     await room.rest()
