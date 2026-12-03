@@ -326,6 +326,23 @@ async def test_stop_isnt_a_question(room: "Room") -> None:
     assert len(room.server.asked) == 1
 
 
+async def test_a_new_question_stops_it_and_is_answered(room: "Room") -> None:
+    await speaking(room)
+    room.server.replies = [Reply((f"records: {POSTGRES}\n", "Postgres mein."), pause=0.02)]
+    await room.hear("{agent}, sessions kahan rakhenge?", at=14, speaker="speaker-2")
+    assert len(await room.published(StopSpeaking)) == 1
+    assert len(room.answers) == 2
+
+
+async def test_somebody_elses_stop_drops_what_it_has_not_answered(room: "Room") -> None:
+    await speaking(room)
+    room.server.replies = [Reply((f"records: {POSTGRES}\n", "Postgres mein."), pause=0.05)]
+    room.bus.publish(room.line(f"{room.name}, sessions kahan rakhenge?", 14, "speaker-2"))
+    await room.rest()
+    await room.publish(StopSpeaking(request="from-the-page"))
+    assert len(room.answers) == 1
+
+
 async def test_stop_while_it_thinks_drops_the_question(room: "Room") -> None:
     room.server.replies = [Reply(pause=0.05)]
     room.bus.publish(room.line(f"{room.name}, Redis kyun?", 10))
