@@ -151,6 +151,7 @@ def make_app(
     async def running(app: FastAPI) -> AsyncIterator[None]:
         store, bus = Store(data), Bus()
         app.state.bus = bus
+        app.state.data = data
         app.state.engine = engine = Engine(bus, store, settings, features)
         tasks = [asyncio.create_task(_run_part(part, bus), name=part.name) for part in parts]
         await asyncio.sleep(0)  # so every part is listening before the engine says anything

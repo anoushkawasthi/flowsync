@@ -1,11 +1,11 @@
+import asyncio
 from datetime import date
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from pydantic import BaseModel, ConfigDict
 
-from ...lookups.jobs import read
 from ...notes.names import tidy
-from ...tracker.rows import Job, Saved
+from ...tracker.rows import Job, Saved, read_saved
 
 router = APIRouter(prefix="/api/project")
 
@@ -30,8 +30,8 @@ class Person(BaseModel):
 
 
 @router.get("/jobs")
-async def jobs() -> list[Person]:
-    return people_of(await read())
+async def jobs(request: Request) -> list[Person]:
+    return people_of(await asyncio.to_thread(read_saved, None, {}, (), request.app.state.data))
 
 
 def people_of(saved: Saved) -> list[Person]:

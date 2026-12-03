@@ -118,3 +118,15 @@ def test_a_job_that_changes_is_read_again(client: TestClient) -> None:
         step = Step(number=2, at=2000, author=Author(kind="person", name="Asha"), action=change)
         store.save(before, State(meeting=before.meeting, steps=[*before.steps, step]))
     assert people(client) == [("Kabir", [("Write the pitch", None, True)])]
+
+
+def test_the_jobs_come_from_the_folder_the_hub_keeps_its_meetings_in(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setenv("BUILDBERRY_DATA", str(tmp_path / "sample"))
+    save_meeting("meeting-sample", BEGAN, AddCard(card="card-a", kind="job", text="Write the pitch", owner="Asha"))
+    sample = data_folder("hub")
+    monkeypatch.setenv("BUILDBERRY_DATA", str(tmp_path / "usual"))
+    app = make_app(SETTINGS, site=tmp_path / "site", data=sample)
+    with TestClient(app, base_url="http://127.0.0.1:8790") as client:
+        assert people(client) == [("Asha", [("Write the pitch", None, False)])]
