@@ -4,7 +4,8 @@
 - `follow.py`: when something is done, and what the board looks like meanwhile
 - `talk.py`: from new lines of talk to steps and questions, by the job `notes`
 - `record.py`: from a decision that a person settled to its record, by the job `record`
-- `words.py`: IDs for new cards, lines as Claude gets them, and finding names in text
+- `names.py`: takes people's names out of a record, also for `publish`
+- `words.py`: IDs for new cards, lines as Claude gets them, and finding a word in text
 - `dialogue.py`: plays the test dialogue through all of it and compares what came out with the right answers
 
 Claude only ever proposes. The hub makes the steps, and what it may not do is refused there. Only a person's answer

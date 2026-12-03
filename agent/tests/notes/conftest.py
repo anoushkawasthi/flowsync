@@ -4,6 +4,7 @@ import asyncio
 import json
 import os
 from collections.abc import AsyncIterator
+from datetime import timedelta
 from pathlib import Path
 from typing import Any
 
@@ -35,6 +36,7 @@ from buildberry.notes.follow import TAKEN, Notes, NotesSettings
 
 HUB = HubSettings(port=8790, pages="", last_words_seconds=0.05, busy_load=1000, busy_memory_mb=0)
 SETTINGS = NotesSettings(batch_seconds=5, lines_before=24, most_new_lines=40, lines_around=4)
+EARLIER = "meeting-earlier"
 NOTHING: dict[str, Any] = {"heard": [], "decided": [], "new": [], "changes": [], "withdraw": []}
 
 
@@ -68,16 +70,17 @@ class Room:
             "deciding_words": "cron",
         } | values
 
-    def __init__(self, data: Path, server: Server) -> None:
+    def __init__(self, data: Path, server: Server, people: tuple[str, ...]) -> None:
         self.server = server
         self.bus = Bus()
         self.store = Store(data)
-        if self.store.latest().meeting is None:
+        latest = self.store.latest().meeting
+        if latest is None or latest.id == EARLIER:
             meeting = Meeting(
                 id="meeting-reports",
                 title="Reports",
                 mode="table",
-                people=("Asha", "Kabir"),
+                people=people,
                 words=(),
                 began_at=BEGAN_AT,
                 length=None,
@@ -172,9 +175,26 @@ class Rooms:
         self._data = data
         self.opened: list[Room] = []
 
-    def open(self) -> Room:
-        self.opened.append(Room(self._data, Server()))
+    def open(self, *people: str) -> Room:
+        self.opened.append(Room(self._data, Server(), people or ("Asha", "Kabir")))
         return self.opened[-1]
+
+    def earlier_meeting(self, *people: str) -> None:
+        """One that these people were in, and that's over."""
+        began_at = BEGAN_AT - timedelta(days=7)
+        meeting = Meeting(
+            id=EARLIER,
+            title="Earlier",
+            mode="table",
+            people=people,
+            words=(),
+            began_at=began_at,
+            length=3_600_000,
+        )
+        store = Store(self._data)
+        with store.in_one_piece():
+            store.save(State(), State(meeting=meeting))
+        store.close()
 
 
 @pytest.fixture(autouse=True)
