@@ -88,8 +88,6 @@ export function Tour() {
           </p>
         </div>
         <div className="actions">
-          <p className="try">Try it in your next meeting</p>
-          <p className="where">At the table, in Google Meet, or from a recording.</p>
           <Link className="btn y" href="/">
             Start a meeting
           </Link>
