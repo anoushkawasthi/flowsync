@@ -74,6 +74,7 @@ class Agent:
         self._hand: str | None = None
         """Its raised hand."""
         self._stop_soon: asyncio.TimerHandle | None = None
+        self._ask_soon: asyncio.TimerHandle | None = None
         self._begin(store.latest())
 
     def take(self, message: Pattern) -> None:
@@ -141,6 +142,12 @@ class Agent:
         self._clock = state.clock
         self._speaker: str | None = None
         """Whose question was answered last."""
+        self._asked: Call | None = None
+        """What it was asked last."""
+        self._was_meant: bool | None = None
+        """Whether that was meant for it, once that's known."""
+        self._made_sure: Call | None = None
+        """The same once more, with its name this time."""
         self._hand = next(iter(state.hands), None)
         self._for_the_hand: Line | None = None
         """What was said to it about its hand."""
@@ -148,20 +155,31 @@ class Agent:
         self._calls.skip(line.id for line in state.lines.values() if line.settled)
 
     def _hear(self, line: Line) -> None:
-        self._stop_if_told(line)
+        question = self._calls.question_before(line)
+        self._stop_if_told(line, unless=question is not None and self._knows(question))
         self._do(self._calls.reach(line.start))
+        self._ask_before_its_settled(line, question)
         call = self._calls.hear(line).call
         begun = self._calls.begun
         if begun and begun.lines[-1].id == line.id and self._answer_the_hand(begun):
             self._for_the_hand = begun.lines[-1]
         self._do(call)
 
-    def _stop_if_told(self, line: Line) -> None:
-        """Stop the voice before the line has ended. Nothing else is decided on words that may still change."""
+    def _ask_before_its_settled(self, line: Line, question: Call | None) -> None:
+        """After a question, its name alone is enough to begin: one word can take seconds to settle."""
+        if self._ask_soon:
+            self._ask_soon.cancel()
+            self._ask_soon = None
+        if question and not line.settled:
+            loop = asyncio.get_running_loop()
+            self._ask_soon = loop.call_later(self._settings.stop_seconds, self._do, question)
+
+    def _stop_if_told(self, line: Line, unless: bool) -> None:
+        """Stop the voice before the line has ended, unless its name only goes with the question it's answering."""
         if self._stop_soon:
             self._stop_soon.cancel()
             self._stop_soon = None
-        if self._doing != "speaking" or self._calls.knows(line):
+        if unless or self._doing != "speaking" or self._calls.knows(line):
             return
         stops = self._name.stops(line.text)
         if stops == "now" or (stops and line.settled):
@@ -182,11 +200,31 @@ class Agent:
             return
         if self._answer_the_hand(call):
             return
+        if self._knows(call) and self._asked and (self._asked.how != "follow_up" or self._was_meant):
+            return
+        if self._knows(call) and self._was_meant is None:
+            self._made_sure = call
+            if not self._said_something:
+                self._think()
+            return
         self._stop_the_voice()
         if call.kind == "stop":
             self._drop_what_nobody_heard()
         else:
-            self._waiting.put_nowait(call)
+            self._ask(call)
+
+    def _knows(self, call: Call) -> bool:
+        """Whether it was asked this already, without its name or before that had settled."""
+        known = self._asked.lines if self._asked else ()
+        return bool(known and call.lines and known[0].id == call.lines[0].id)
+
+    def _ask(self, call: Call) -> None:
+        self._asked, self._was_meant, self._made_sure = call, None, None
+        self._waiting.put_nowait(call)
+
+    def _think(self) -> None:
+        self._doing = "thinking"
+        self._bus.publish(AgentChanged(at=None, state="thinking"))
 
     def _answer_the_hand(self, call: Call) -> bool:
         """Whether this calls on its raised hand or sends it down. Then that's all it does."""
@@ -210,6 +248,7 @@ class Agent:
             self._waiting.task_done()
         if self._now and not self._said_something:
             self._now.cancel()
+            self._asked = None
 
     def _drop_everything(self) -> None:
         self._said_something = False
@@ -225,16 +264,19 @@ class Agent:
         name = f"answer-{uuid4().hex[:12]}"
         asked = Asked(call.words, call.how, call.lines)
         if call.how != "follow_up":  # that may well be meant for the others
-            self._doing = "thinking"
-            self._bus.publish(AgentChanged(at=None, state="thinking"))
+            self._think()
 
         def say(piece: str) -> None:
             self._said_something = True
             self._bus.publish(AnswerPiece(answer=name, text=piece))
 
         answered = await self._find_answer(call, asked, say)
+        if self._asked is call:
+            self._was_meant = answered is not None
         if answered is None:
             log.info("%r wasn't meant for the agent", call.words)
+            if self._asked is call and self._made_sure:
+                self._ask(self._made_sure)
             return
         _, records = self._look()
         clips = [record.private.moment for one in answered.records if (record := records.get(one))]

@@ -97,6 +97,72 @@ async def test_the_name_and_the_question_can_be_two_lines(room: "Room") -> None:
     assert [answer.question for answer in room.answers][1:] == ["Postgres kyun liya tha?"]
 
 
+async def test_one_word_alone_may_seem_to_be_another_voice(room: "Room") -> None:
+    await room.hear("Sessions ke liye kya final hua tha?", at=10)
+    await room.hear("{agent},", at=12, speaker="speaker-9")
+    await room.hear("{agent}?", at=40, speaker="speaker-10")
+    await room.hear("Redis kyun reject kiya tha?", at=42)
+    questions = ["Sessions ke liye kya final hua tha?", "Redis kyun reject kiya tha?"]
+    assert [answer.question for answer in room.answers] == questions
+    await room.hear("Aur kitne users tak chalega?", at=45)
+    assert room.asked()["asked"]["how"] == "follow_up", "whoever asked can ask again, and not the voice of the name"
+
+
+async def test_the_name_after_a_question_is_not_waited_for_to_settle(room: "Room") -> None:
+    await room.hear("Sessions ke liye kya final hua tha?", at=10)
+    await room.publish(room.line(room.name, 12, settled=False))
+    assert room.server.asked == []
+    await asyncio.sleep(0.05)
+    await room.settle()
+    assert len(room.answers) == 1
+    await room.hear("{agent}?", at=12)
+    assert len(room.server.asked) == 1
+
+
+async def test_a_name_that_goes_on_is_more_than_the_name(room: "Room") -> None:
+    await room.hear("Sessions ke liye kya final hua tha?", at=10)
+    await room.publish(room.line(room.name, 12, settled=False))
+    await room.publish(room.line(f"{room.name} ne likha hoga", 12, settled=False))
+    await asyncio.sleep(0.05)
+    await room.hear("{agent} ne likha hoga.", at=12)
+    assert room.server.asked == []
+
+
+async def test_the_name_after_asking_again_doesnt_ask_twice(room: "Room") -> None:
+    await room.hear(REDIS, at=10)
+    await room.hear("Aur kitne users tak chalega?", at=13)
+    await room.hear("{agent}?", at=15)
+    assert [answer.question for answer in room.answers] == [
+        "Redis kyun reject kiya tha?",
+        "Aur kitne users tak chalega?",
+    ]
+
+
+async def test_the_name_doesnt_stop_the_answer_to_the_question_before_it(room: "Room") -> None:
+    await room.hear(REDIS, at=10)
+    await room.hear("Aur kitne users tak chalega?", at=13)
+    await room.publish(AgentChanged(at=None, state="speaking"))
+    await room.published(StopSpeaking)
+    await room.publish(room.line(room.name, 15, settled=False))
+    await asyncio.sleep(0.05)
+    await room.hear("{agent}?", at=15)
+    assert await room.published(StopSpeaking) == []
+    assert len(room.server.asked) == 2
+
+
+@pytest.mark.parametrize("pause", [0, 0.05])
+async def test_the_name_makes_sure_that_it_was_meant(room: "Room", pause: float) -> None:
+    await room.hear(REDIS, at=10)
+    room.server.replies = [
+        Reply(("not for me\n",), pause=pause),
+        Reply((f"records: {POSTGRES}\n", "Hazaar se kam tak.")),
+    ]
+    room.bus.publish(room.line("Aur kitne users tak chalega?", 13))
+    await (room.rest() if pause else room.settle())
+    await room.hear("{agent}?", at=15)
+    assert [answer.text for answer in room.answers][1:] == ["Hazaar se kam tak."]
+
+
 async def test_an_order_waits_while_the_person_still_speaks(room: "Room") -> None:
     room.replies(room.order("note", text="Look after the CI", card_kind="job", owner="Meera"))
     await room.hear("{agent}, note kar lo", at=10)

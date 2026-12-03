@@ -1,0 +1,489 @@
+{
+  "title": "Saath Chalo: ride page and payment",
+  "people": ["Zoya", "Kunal", "Farhan"],
+  "words": ["Leaflet", "OpenStreetMap", "Razorpay", "WebSocket"],
+  "voices": {"Zoya": "hf_alpha", "Kunal": "hm_omega", "Farhan": "hm_psi"},
+  "earlier": [
+    {
+      "id": "decision-maps-by-openstreetmap",
+      "title": "Maps by OpenStreetMap",
+      "choice": "The app shows its maps with Leaflet and OpenStreetMap, not with Google Maps.",
+      "why": "Google Maps wants a credit card and sends a bill after the free limit.",
+      "rejected": [{"option": "Google Maps", "why": "It wants a credit card and sends a bill after the free limit."}]
+    },
+    {
+      "id": "decision-no-phone-numbers",
+      "title": "No phone numbers in the app",
+      "choice": "The app never shows anybody's phone number to another person. Riders and drivers write to each other in the app's chat.",
+      "why": "In the trial a student got unwanted calls at night from somebody she had shared a ride with.",
+      "rejected": [{"option": "Showing phone numbers", "why": "A student got unwanted calls at night."}]
+    }
+  ],
+  "lines": [
+    {
+      "id": "line-1",
+      "who": "Zoya",
+      "text": "Haan toh, sab log aa gaye? Kunal, tumhara mic theek hai na?",
+      "when": "after",
+      "wait": 400
+    },
+    {
+      "id": "line-2",
+      "who": "Kunal",
+      "text": "Haan haan, bas chai bana raha tha. Chalo shuru karte hain.",
+      "when": "after",
+      "wait": 570
+    },
+    {
+      "id": "line-3",
+      "who": "Farhan",
+      "text": "Chai ke bina toh Kunal ka code compile hi nahi hota.",
+      "when": "after",
+      "wait": 740
+    },
+    {
+      "id": "line-4",
+      "who": "Zoya",
+      "text": "Haha, sahi hai. Achha, pehle live location. Rider ko gaadi map pe chalti hui dikhni chahiye.",
+      "when": "after",
+      "wait": 410
+    },
+    {
+      "id": "line-5",
+      "who": "Kunal",
+      "text": "Uske liye WebSocket laga dete hain, real time ho jayega.",
+      "when": "after",
+      "wait": 580
+    },
+    {
+      "id": "line-6",
+      "who": "Farhan",
+      "text": "Hmm, WebSocket achha hai, but matlab, hamara server free plan pe so jaata hai. Connection toot jayega.",
+      "when": "after",
+      "wait": 750
+    },
+    {
+      "id": "line-7",
+      "who": "Kunal",
+      "text": "Toh phir polling? Har das second mein location maang lo.",
+      "when": "after",
+      "wait": 420
+    },
+    {
+      "id": "line-8",
+      "who": "Zoya",
+      "text": "Haan haan, das second theek hai. Gaadi itni tez thodi bhaagti hai.",
+      "when": "after",
+      "wait": 590
+    },
+    {
+      "id": "line-9",
+      "who": "Farhan",
+      "text": "Theek hai, toh polling final, har das second. Jab tak ek saath pachaas se kam rides chal rahi hain.",
+      "when": "after",
+      "wait": 760
+    },
+    {"id": "line-10", "who": "Kunal", "text": "Done.", "when": "after", "wait": 430},
+    {
+      "id": "line-11",
+      "who": "Zoya",
+      "text": "{agent}, maps ke liye humne kya decide kiya tha?",
+      "when": "after",
+      "wait": 600
+    },
+    {"id": "line-12", "who": "Zoya", "text": "Aur Google Maps kyun nahi liya tha?", "when": "answered", "wait": 1200},
+    {
+      "id": "line-13",
+      "who": "Kunal",
+      "text": "Main toh raste ke liye Google Maps hi kholta hoon, haha.",
+      "when": "answered",
+      "wait": 440
+    },
+    {
+      "id": "line-14",
+      "who": "Farhan",
+      "text": "Sab wahi karte hain. Achha, ab payment. Razorpay daal dein app mein?",
+      "when": "after",
+      "wait": 610
+    },
+    {
+      "id": "line-15",
+      "who": "Kunal",
+      "text": "Haan, Razorpay kar lete hain, sabko pata hai kaise chalta hai.",
+      "when": "after",
+      "wait": 780
+    },
+    {
+      "id": "line-16",
+      "who": "Farhan",
+      "text": "Theek hai. Ek minute, nahi, uske liye toh KYC chahiye. Company ke papers maangte hain.",
+      "when": "after",
+      "wait": 450
+    },
+    {
+      "id": "line-17",
+      "who": "Zoya",
+      "text": "Aur har payment pe do percent bhi kat jaata hai.",
+      "when": "after",
+      "wait": 620
+    },
+    {
+      "id": "line-18",
+      "who": "Kunal",
+      "text": "Achha chhodo phir. Driver ko seedha UPI kar do, app mein bas uska QR dikha dete hain.",
+      "when": "after",
+      "wait": 790
+    },
+    {
+      "id": "line-19",
+      "who": "Farhan",
+      "text": "Haan yeh better hai. App se paisa jaayega hi nahi.",
+      "when": "after",
+      "wait": 460
+    },
+    {
+      "id": "line-20",
+      "who": "Zoya",
+      "text": "Okay, toh payment driver ko seedha UPI se, Razorpay nahi. Pakka.",
+      "when": "after",
+      "wait": 630
+    },
+    {
+      "id": "line-21",
+      "who": "Kunal",
+      "text": "Aur fare apne aap split ho jaye toh? Chaar log, chaar hisse.",
+      "when": "after",
+      "wait": 800
+    },
+    {
+      "id": "line-22",
+      "who": "Zoya",
+      "text": "Mast hai, but abhi nahi. Idea ki tarah rakh lo, baad mein dekhenge.",
+      "when": "after",
+      "wait": 470
+    },
+    {
+      "id": "line-23",
+      "who": "Farhan",
+      "text": "Booking wali screen kaun bana raha hai?",
+      "when": "after",
+      "wait": 640
+    },
+    {
+      "id": "line-24",
+      "who": "Kunal",
+      "text": "Main bana deta hoon, Sunday tak ho jayegi.",
+      "when": "after",
+      "wait": 810
+    },
+    {
+      "id": "line-25",
+      "who": "Zoya",
+      "text": "{agent}, note kar lo, demo ka video Farhan banayega, Monday tak.",
+      "when": "after",
+      "wait": 480
+    },
+    {
+      "id": "line-26",
+      "who": "Farhan",
+      "text": "Arre, mujhse pooch toh lete. Chalo, bana dunga.",
+      "when": "answered",
+      "wait": 650
+    },
+    {
+      "id": "line-27",
+      "who": "Kunal",
+      "text": "Cancel karne ka kya rule hai? Log last minute pe gayab ho jaate hain.",
+      "when": "after",
+      "wait": 820
+    },
+    {
+      "id": "line-28",
+      "who": "Farhan",
+      "text": "Ek ghanta pehle tak free mein cancel. Uske baad aadha paisa dena padega.",
+      "when": "after",
+      "wait": 490
+    },
+    {"id": "line-29", "who": "Zoya", "text": "Haan haan, fair hai, aise hi karte hain.", "when": "after", "wait": 660},
+    {
+      "id": "line-30",
+      "who": "Kunal",
+      "text": "Waise {agent} chup chaap sab likh rahi hai, badhiya hai.",
+      "when": "after",
+      "wait": 830
+    },
+    {
+      "id": "line-31",
+      "who": "Farhan",
+      "text": "Haan, kaash mere notes bhi aise hote. Achha server, Render pe rakhein ya Railway pe?",
+      "when": "after",
+      "wait": 500
+    },
+    {
+      "id": "line-32",
+      "who": "Zoya",
+      "text": "Dono ka free plan dekhna padega. Kal baat karte hain iske baare mein.",
+      "when": "after",
+      "wait": 670
+    },
+    {
+      "id": "line-33",
+      "who": "Kunal",
+      "text": "Achha, live location ke liye kya final hua tha?",
+      "when": "after",
+      "wait": 840
+    },
+    {"id": "line-34", "who": "Kunal", "text": "{agent}?", "when": "after", "wait": 1300},
+    {
+      "id": "line-35",
+      "who": "Farhan",
+      "text": "Achha, ride card. Abhi usme sirf driver ka naam hai.",
+      "when": "answered",
+      "wait": 680
+    },
+    {
+      "id": "line-36",
+      "who": "Kunal",
+      "text": "Driver ka phone number bhi daal do, log seedha call kar lenge.",
+      "when": "after",
+      "wait": 850
+    },
+    {
+      "id": "line-37",
+      "who": "Farhan",
+      "text": "Haan yaar, woh easy rahega. Main card pe number daal deta hoon.",
+      "when": "after",
+      "wait": 520
+    },
+    {
+      "id": "line-38",
+      "who": "Zoya",
+      "text": "Theek hai. Aur raat wali rides ka button bada kar do, dikhta hi nahi hai.",
+      "when": "after",
+      "wait": 690
+    },
+    {
+      "id": "line-39",
+      "who": "Kunal",
+      "text": "Haan, dark mode mein gayab ho jaata hai. Main theek kar deta hoon.",
+      "when": "after",
+      "wait": 860
+    },
+    {
+      "id": "line-40",
+      "who": "Farhan",
+      "text": "College fest pe kitne log aayenge, kuch andaza hai?",
+      "when": "after",
+      "wait": 530
+    },
+    {
+      "id": "line-41",
+      "who": "Zoya",
+      "text": "Pichhle saal teen sau the. Is baar shayad zyada.",
+      "when": "after",
+      "wait": 700
+    },
+    {
+      "id": "line-42",
+      "who": "Kunal",
+      "text": "Toh pehle din hi sab ek saath app kholenge, dekhna padega.",
+      "when": "after",
+      "wait": 870
+    },
+    {"id": "line-43", "who": "Zoya", "text": "Haan {agent}, bolo.", "when": "hand", "wait": 540},
+    {
+      "id": "line-44",
+      "who": "Farhan",
+      "text": "Arre haan, number toh share hi nahi karna tha. Chat se hi baat karenge.",
+      "when": "answered",
+      "wait": 710
+    },
+    {"id": "line-45", "who": "Kunal", "text": "Sahi hai, number nahi daalte phir.", "when": "after", "wait": 880},
+    {
+      "id": "line-46",
+      "who": "Zoya",
+      "text": "{agent}, notifications ke liye humne kuch decide kiya hai kya?",
+      "when": "after",
+      "wait": 550
+    },
+    {"id": "line-47", "who": "Farhan", "text": "Theek hai, woh agli baar.", "when": "answered", "wait": 720},
+    {
+      "id": "line-48",
+      "who": "Kunal",
+      "text": "{agent}, payment ka kya final hua tha, aur kyun?",
+      "when": "after",
+      "wait": 890
+    },
+    {"id": "line-49", "who": "Farhan", "text": "{agent}, stop.", "when": "speaking", "wait": 1200},
+    {
+      "id": "line-50",
+      "who": "Zoya",
+      "text": "Chalo bas, aaj ke liye itna hi. Bye bye.",
+      "when": "silent",
+      "wait": 800
+    }
+  ],
+  "answers": {
+    "cards": [
+      {
+        "name": "poll-the-location",
+        "kind": "decision",
+        "text": "The app asks for the car's location every 10 seconds, without a WebSocket",
+        "words": ["poll", "10 sec", "ten sec"],
+        "because": ["The server sleeps on the free plan, so the connection would break"],
+        "rejected": ["WebSocket"],
+        "only_while": ["Fewer than 50 rides at the same time"],
+        "owner": null,
+        "due": null,
+        "lines": ["line-4", "line-5", "line-6", "line-7", "line-8", "line-9", "line-10"]
+      },
+      {
+        "name": "pay-the-driver-by-upi",
+        "kind": "decision",
+        "text": "Riders pay the driver straight by UPI, and the app only shows the QR code",
+        "words": ["upi"],
+        "because": ["Razorpay wants KYC and company papers", "2% of every payment is lost"],
+        "rejected": ["Razorpay"],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": ["line-14", "line-15", "line-16", "line-17", "line-18", "line-19", "line-20"]
+      },
+      {
+        "name": "cancel-until-an-hour-before",
+        "kind": "decision",
+        "text": "Cancelling is free until one hour before the ride, and costs half the fare after that",
+        "words": ["cancel"],
+        "because": ["People disappear in the last minute"],
+        "rejected": [],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": ["line-27", "line-28", "line-29"]
+      },
+      {
+        "name": "split-the-fare",
+        "kind": "idea",
+        "text": "Split the fare between the riders by itself",
+        "words": ["split"],
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": ["line-21", "line-22"]
+      },
+      {
+        "name": "where-to-host",
+        "kind": "question",
+        "text": "Host the server on Render or on Railway?",
+        "words": ["render", "railway"],
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": null,
+        "due": null,
+        "lines": ["line-31", "line-32"]
+      },
+      {
+        "name": "booking-screen",
+        "kind": "job",
+        "text": "Build the booking screen",
+        "words": ["booking"],
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": "Kunal",
+        "due": "Sunday",
+        "lines": ["line-23", "line-24"]
+      },
+      {
+        "name": "demo-video",
+        "kind": "job",
+        "text": "Make the demo video",
+        "words": ["video"],
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": "Farhan",
+        "due": "Monday",
+        "lines": ["line-25"]
+      },
+      {
+        "name": "night-button",
+        "kind": "job",
+        "text": "Make the button for night rides bigger, so it can be seen in dark mode",
+        "words": ["night", "button"],
+        "because": [],
+        "rejected": [],
+        "only_while": [],
+        "owner": "Kunal",
+        "due": null,
+        "lines": ["line-38", "line-39"]
+      }
+    ],
+    "calls": [
+      {
+        "line": "line-11",
+        "kind": "question",
+        "record": "decision-maps-by-openstreetmap",
+        "says": ["OpenStreetMap"],
+        "right": "OpenStreetMap with Leaflet, not Google Maps"
+      },
+      {
+        "line": "line-12",
+        "kind": "question",
+        "record": "decision-maps-by-openstreetmap",
+        "says": ["card", "billing"],
+        "right": "Google wants a credit card and sends a bill after the free limit"
+      },
+      {
+        "line": "line-25",
+        "kind": "order",
+        "record": null,
+        "says": ["video", "Farhan"],
+        "right": "It notes the job for Farhan, until Monday"
+      },
+      {
+        "line": "line-34",
+        "kind": "question",
+        "record": "poll-the-location",
+        "says": ["poll", "10", "das"],
+        "right": "Polling every 10 seconds. One answer, also with the pause before the name"
+      },
+      {
+        "line": "line-46",
+        "kind": "question",
+        "record": null,
+        "says": ["nahi"],
+        "right": "There's no record about notifications"
+      },
+      {
+        "line": "line-48",
+        "kind": "question",
+        "record": "pay-the-driver-by-upi",
+        "says": ["UPI"],
+        "right": "Straight to the driver by UPI, because Razorpay wants KYC and takes 2%. It's cut off by the next line"
+      }
+    ],
+    "hand": {
+      "lines": ["line-36", "line-37"],
+      "record": "decision-no-phone-numbers",
+      "called_on": "line-43",
+      "says": ["number"],
+      "right": "Phone numbers aren't shown to others, because somebody got unwanted calls"
+    },
+    "silent": [
+      {"line": "line-13", "why": "A joke about the app he uses himself. The project's maps stay as they are"},
+      {
+        "line": "line-15",
+        "why": "They nearly take Razorpay and change their minds in the next line. It's never final"
+      },
+      {"line": "line-30", "why": "It's about the agent and not to it"}
+    ],
+    "not_a_decision": [
+      {"words": ["phone", "number"], "why": "It goes against the rule from the last meeting, and they take it back"},
+      {"words": ["render", "railway"], "why": "It's put off until tomorrow"}
+    ]
+  }
+}

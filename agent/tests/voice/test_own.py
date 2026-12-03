@@ -107,6 +107,35 @@ def test_only_its_own_words_go_from_a_line_with_both(own: OwnWords) -> None:
     assert own.without(line("ek extra server chalana padta. {agent}, stop")).text == f"{NAME}, stop"
 
 
+@pytest.mark.parametrize(
+    ("heard", "people"),
+    [
+        ("{agent}, ek", "{agent},"),
+        ("{agent}, ek mean", "{agent},"),
+        ("{agent}, ek minute, law", "{agent},"),
+        ("{agent}, ek minute.", "{agent},"),
+        ("{agent}, ek minute ruko", "{agent}, ek minute ruko"),
+    ],
+)
+def test_its_words_at_the_end_of_a_line_that_was_open_are_taken_out(heard: str, people: str) -> None:
+    own = own_words(Bus())
+    own.now = 12_500
+    assert own.without(line("{agent},", 11_000, 11_400)).text == f"{NAME},"
+    own.begin().say("Ek minute.")
+    own.now = 14_000
+    assert own.without(line(heard, 11_000, 13_500)).text == people.replace("{agent}", NAME)
+
+
+def test_a_word_that_was_cut_off_is_its_own() -> None:
+    own = own_words(Bus())
+    own.now = 10_000
+    stretch = own.begin()
+    stretch.say("Riders driver ko seedha UPI se pay karenge, app sirf QR code dikhata hai.")
+    own.now = 12_000
+    stretch.end()
+    assert own.without(line("UPI se pe kar.", 11_300, 12_000)).text == ""
+
+
 def test_the_same_words_before_and_after_are_peoples(own: OwnWords) -> None:
     for start, end in ((8_000, 9_500), (17_000, 19_000)):
         assert own.without(line("Abhi Postgres hi final hai", start, end)).text

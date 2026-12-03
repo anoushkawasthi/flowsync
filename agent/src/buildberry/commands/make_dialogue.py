@@ -114,7 +114,7 @@ def _remembering(speak: Speak) -> Speak:
     return remembering
 
 
-def _kokoro() -> Speak:
+def _kokoro(say: dict[str, dict[str, str]] | None = None) -> Speak:
     try:
         kokoro_onnx: Any = import_module("kokoro_onnx")
     except ModuleNotFoundError:
@@ -123,7 +123,7 @@ def _kokoro() -> Speak:
         ) from None
     model, voices = (_downloaded(name, checksum) for name, checksum in MODEL_FILES.items())
     kokoro = kokoro_onnx.Kokoro(str(model), str(voices))
-    to_say = _Pronunciation()
+    to_say = _Pronunciation(say)
 
     def speak(text: str, speaker: str) -> Samples:
         sounds = kokoro.tokenizer.phonemize(to_say(text), "hi")
@@ -137,8 +137,8 @@ def _kokoro() -> Speak:
 class _Pronunciation:
     """Writes Hindi words in Hindi letters, for a voice that would read them as English otherwise."""
 
-    def __init__(self) -> None:
-        say = TypeAdapter(dict[str, dict[str, str]]).validate_json((FOLDER / "say.json").read_bytes())
+    def __init__(self, say: dict[str, dict[str, str]] | None = None) -> None:
+        say = say or TypeAdapter(dict[str, dict[str, str]]).validate_json((FOLDER / "say.json").read_bytes())
         self._english = say["english"]
         self._hindi = {
             word: sanscript.transliterate(sounds, sanscript.ITRANS, sanscript.DEVANAGARI)
