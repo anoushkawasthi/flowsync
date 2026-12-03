@@ -11,7 +11,7 @@ The speaker and the microphone are two made-up devices with nothing between them
 
 ## Use
 
-The room needs [Docker](https://docs.docker.com/get-docker/) with Compose. Run these in the folder `agent`:
+The room needs [Docker](https://docs.docker.com/get-docker/) with Compose, on a linux/amd64 (x86-64) machine where Docker can use the host's network, such as a Linux server. The image installs Chrome for amd64, and the bridge reaches the program over the host's network. Run these in the folder `agent`:
 
 | Command | What it does |
 |---|---|
