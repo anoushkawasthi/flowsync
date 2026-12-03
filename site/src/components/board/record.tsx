@@ -9,6 +9,8 @@ import type { AskProgram } from "@/lib/use-live";
 import { minutes } from "@/lib/words";
 import { ItemEditor } from "./item-editor";
 import { PLACES, type Row, type Scene } from "./scene";
+import { useSure } from "./use-sure";
+import { Voices } from "./voices";
 
 interface Props {
   live: Live;
@@ -20,6 +22,7 @@ interface Props {
   onPage: (page: number) => void;
   onBack: (row: Row) => void;
   onLeave: () => void;
+  onVoicesDeleted: () => void;
 }
 
 /** A panel opens to the side of its place where there's more of the record. */
@@ -29,7 +32,7 @@ function roomFor(number: number): { room: number; up: boolean } {
   return above > below ? { room: above, up: true } : { room: below, up: false };
 }
 
-export function Record({ live, scene, readOnly, open, ask, onOpen, onPage, onBack, onLeave }: Props) {
+export function Record({ live, scene, readOnly, open, ask, onOpen, onPage, onBack, onLeave, onVoicesDeleted }: Props) {
   const { meeting } = live;
   const close = useCallback(() => onOpen(null), [onOpen]);
   const { page, pages, rows } = scene;
@@ -47,9 +50,14 @@ export function Record({ live, scene, readOnly, open, ask, onOpen, onPage, onBac
           {isOn(live) && !readOnly ? (
             <MeetingTools live={live} behind={!live.connected} ask={ask} />
           ) : (
-            <button className="tool" type="button" onClick={onLeave}>
-              All meetings
-            </button>
+            <>
+              {meeting && meeting.length !== null && live.features.includes("clips") && (
+                <Voices key={meeting.id} meeting={meeting.id} onDeleted={onVoicesDeleted} />
+              )}
+              <button className="tool" type="button" onClick={onLeave}>
+                All meetings
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -167,17 +175,9 @@ function Item({ row, behind, open, ask, onOpen, onBack, children }: ItemProps) {
   );
 }
 
-/** How long "End the meeting?" waits for the second press. */
-const SURE_MS = 4_000;
-
 function MeetingTools({ live, behind, ask }: { live: Live; behind: boolean; ask: AskProgram }) {
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useSure();
   const [ending, setEnding] = useState(false);
-  useEffect(() => {
-    if (!sure) return;
-    const timer = setTimeout(() => setSure(false), SURE_MS);
-    return () => clearTimeout(timer);
-  }, [sure]);
   useEffect(() => {
     if (live.refused) setEnding(false);
   }, [live.refused]);

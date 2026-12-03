@@ -17,7 +17,7 @@ from pydantic import Field
 from ..contracts.base import Ms
 from ..contracts.events import Line
 from ..settings import Settings, load
-from .name import Kind, Name, Said, agents_name, in_sentences, shape, split
+from .name import Kind, Name, Said, agents_name, in_sentences, shape, split, tells_to_stop
 
 type How = Literal["name", "button", "follow_up", "typed"]
 
@@ -52,6 +52,15 @@ class Call:
 
 
 @dataclass(frozen=True)
+class _Answered:
+    """An answer that's over, so people can go on without the name."""
+
+    speaker: str
+    at: Ms
+    asked_back: bool
+
+
+@dataclass(frozen=True)
 class Heard:
     """What one line means to the agent."""
 
@@ -78,7 +87,7 @@ class Calls:
         self._open: Call | None = None
         """Its name alone, or something that was begun."""
         self._pressed: Ms | None = None
-        self._follow_up: tuple[str, Ms] | None = None
+        self._answered: _Answered | None = None
 
     def skip(self, lines: Iterable[str]) -> None:
         """These lines were heard before the program was stopped."""
@@ -97,9 +106,37 @@ class Calls:
         """Somebody pressed Ask, so the next line is for the agent."""
         self._pressed = at
 
-    def answered(self, speaker: str | None, at: Ms) -> None:
-        """An answer to this person is over, so they can ask again without the name."""
-        self._follow_up = (speaker, at) if speaker else None
+    def answered(self, speaker: str | None, at: Ms, asked_back: bool = False) -> None:
+        """An answer to this person is over, so they can ask again without the name.
+
+        If the answer `asked_back`, anybody can reply to it, also with what isn't a question.
+        """
+        self._answered = _Answered(speaker, at, asked_back) if speaker else None
+
+    def stop(self) -> None:
+        """Somebody told the agent to stop, so nothing more is for it until it's called again."""
+        self._open = self._pressed = self._answered = None
+
+    def leave_the_line(self) -> None:
+        """What's being said right now isn't for the agent either."""
+        if self._growing:
+            self._seen.add(self._growing.id)
+
+    def may_go_on(self, at: Ms) -> bool:
+        """Whether something can still be said to the agent without calling it again."""
+        if self._open:
+            return True
+        until = -1.0
+        if self._pressed is not None:
+            until = self._pressed + self._settings.question_seconds * 1000
+        if self._answered:
+            until = max(until, self._answered.at + self._settings.follow_up_seconds * 1000)
+        growing = self._growing
+        return at <= until or (growing is not None and growing.id not in self._seen and growing.start <= until)
+
+    def grows(self, line: str | None) -> bool:
+        """Whether this is the newest line and may still change."""
+        return self._growing is not None and self._growing.id == line and line not in self._seen
 
     def question_before(self, line: Line) -> Call | None:
         """What a line asks that is only the name, also if it may still change: what was said just before it."""
@@ -142,12 +179,14 @@ class Calls:
             if line.start <= pressed + self._settings.question_seconds * 1000:
                 return self._found(Said(*self._all_of(line.text)), line, "button")
         if said is None and begun is not None and self._goes_on(begun, line):
-            kind, words, rest = self._all_of(f"{begun.words} {line.text}")
             self._open = None
+            if begun.kind == "bare" and tells_to_stop(line.text):
+                return Heard(Call("stop", line.text, begun.how, (*begun.lines, line)), "")
+            kind, words, rest = self._all_of(f"{begun.words} {line.text}")
             return Heard(Call(kind, words, begun.how, (*begun.lines, line)), rest)
         if said is None:
-            if self._asks_again(line):
-                return Heard(Call("question", line.text, "follow_up", (line,)), line.text)
+            if self._follows_the_answer(line):
+                return Heard(Call(shape(line.text) or "unfinished", line.text, "follow_up", (line,)), line.text)
             return Heard(None, line.text)
         self._pressed = None
         if asked:
@@ -166,21 +205,21 @@ class Calls:
 
     def _goes_on(self, begun: Call, line: Line) -> bool:
         after = line.start - begun.lines[-1].end
-        if line.speaker != begun.speaker:
-            return (
-                begun.kind == "bare" and after <= self._settings.pause_seconds * 1000 and shape(line.text) is not None
-            )
-        if after > self._patience(begun):
-            return False
         # After its name alone, people may also have gone on talking to each other.
-        return begun.kind != "bare" or shape(line.text) is not None
+        for_it = shape(line.text) is not None or tells_to_stop(line.text)
+        if line.speaker != begun.speaker:
+            return begun.kind == "bare" and after <= self._settings.pause_seconds * 1000 and for_it
+        return after <= self._patience(begun) and (begun.kind != "bare" or for_it)
 
     def _patience(self, begun: Call) -> float:
         settings = self._settings
         return 1000 * (settings.question_seconds if begun.kind == "bare" else settings.pause_seconds)
 
-    def _asks_again(self, line: Line) -> bool:
-        if self._follow_up is None or shape(line.text) != "question":
+    def _follows_the_answer(self, line: Line) -> bool:
+        """Whether this may go on with what the agent said last. Claude has the last word on it."""
+        last = self._answered
+        if last is None or line.start > last.at + self._settings.follow_up_seconds * 1000:
             return False
-        speaker, at = self._follow_up
-        return line.speaker == speaker and at <= line.start <= at + self._settings.follow_up_seconds * 1000
+        if last.asked_back:
+            return line.end >= last.at  # people reply before the question is quite over
+        return line.speaker == last.speaker and line.start >= last.at and shape(line.text) == "question"

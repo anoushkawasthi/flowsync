@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Feature, Meeting } from "@buildberry/contracts";
+import { brand, type Feature, type Meeting, type ServiceHealth } from "@buildberry/contracts";
 import meeting from "@buildberry/contracts/samples/meeting/meeting.json";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -7,13 +7,30 @@ import { beforeEach, expect, test, vi } from "vitest";
 import { sumOf } from "@/components/start/past";
 import { Start, splitWords, titleToday } from "@/components/start/start";
 import type { Live } from "@/lib/live";
+import { SoundContext } from "@/lib/use-sound";
 import { at, EVENTS, play } from "../sample";
+import { closed, pretendTable } from "../sound";
 
 const push = vi.hoisted(() => vi.fn());
 const ask = vi.fn(() => "request-1");
 let live: Live;
 let recordings: string[];
 let meetings: Meeting[];
+let checks: ServiceHealth[];
+let there: ReturnType<typeof pretendTable>;
+const readyAsked = vi.fn();
+
+const page = () => (
+  <SoundContext value={there.table}>
+    <Start />
+  </SoundContext>
+);
+const service = (name: string, label: string, state: ServiceHealth["state"], note = "") => ({
+  name,
+  label,
+  state,
+  note,
+});
 
 vi.mock("next/navigation", () => {
   const router = { push, prefetch: () => undefined };
@@ -39,15 +56,21 @@ beforeEach(() => {
   recordings = [];
   meetings = [meeting as unknown as Meeting];
   microphone.state = "heard";
+  checks = [];
+  there = pretendTable();
   vi.stubGlobal("fetch", async (path: string) => {
     if (path === "/api/meetings") return Response.json(meetings);
+    if (path === "/api/ready") {
+      readyAsked();
+      return Response.json(checks);
+    }
     if (path === "/api/recordings") return Response.json(recordings);
     return Response.json(last);
   });
 });
 
 test("the setup is filled in from last time, and starts a meeting at the table with one press", async () => {
-  render(<Start />);
+  render(page());
   await screen.findByText("Kabir");
   await userEvent.click(screen.getByRole("button", { name: "Remove Meera" }));
   await userEvent.type(screen.getByLabelText("Who’s here"), "Tara{Enter}");
@@ -65,44 +88,94 @@ test("the setup is filled in from last time, and starts a meeting at the table w
 });
 
 test("it goes to the board once the meeting is on", async () => {
-  const page = render(<Start />);
+  const { rerender } = render(page());
   await userEvent.click(screen.getByRole("button", { name: "Everyone agreed, start" }));
   expect(push).not.toHaveBeenCalled();
   live = at(0);
-  page.rerender(<Start />);
+  rerender(page());
   await waitFor(() => expect(push).toHaveBeenCalledWith("/board"));
 });
 
 test("a start that's refused says why, and can be tried again", async () => {
-  const page = render(<Start />);
+  const { rerender } = render(page());
   await userEvent.click(screen.getByRole("button", { name: "Everyone agreed, start" }));
   const message = "That isn't switched on.";
   live = { ...live, refused: { type: "refused", at: null, request: "request-1", because: "not_now", message } };
-  page.rerender(<Start />);
+  rerender(page());
   expect(screen.getByRole("alert").textContent).toBe(message);
+  expect(there.table.close).toHaveBeenCalled();
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Everyone agreed, start" }).disabled).toBe(false);
 });
 
 test("without a microphone it says what to do, and doesn't start", () => {
   microphone.state = "refused";
-  render(<Start />);
+  render(page());
   expect(screen.getByText(/^Allow the microphone/)).toBeTruthy();
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Everyone agreed, start" }).disabled).toBe(true);
 });
 
-test("the microphone is asked for before the meeting starts, and no means no meeting", async () => {
-  microphone.state = "unasked";
-  microphone.open.mockResolvedValueOnce(false);
-  render(<Start />);
+test("the microphone opens before the meeting starts, and no means no meeting", async () => {
+  there = pretendTable(undefined, [closed("refused", "Allow the microphone.")]);
+  render(page());
+  expect(there.table.open).not.toHaveBeenCalled();
   await userEvent.click(screen.getByRole("button", { name: "Everyone agreed, start" }));
-  expect(microphone.open).toHaveBeenCalled();
+  expect(there.table.open).toHaveBeenCalled();
+  expect(screen.getByRole("alert").textContent).toBe("Allow the microphone.");
   expect(ask).not.toHaveBeenCalled();
+});
+
+test("a microphone that another page has can be taken over", async () => {
+  there = pretendTable(undefined, [closed("in_use", "Another page has the microphone.")]);
+  render(page());
+  await userEvent.click(screen.getByRole("button", { name: "Everyone agreed, start" }));
+  expect(screen.getByRole("alert").textContent).toBe("Another page has the microphone.");
+  await userEvent.click(screen.getByRole("button", { name: "Use this one, and start" }));
+  expect(there.table.open).toHaveBeenLastCalledWith({ takeOver: true });
+  expect(ask).toHaveBeenCalledWith(expect.objectContaining({ mode: "table", everyone_agreed: true }));
+});
+
+test("what the ready check finds is said with how to fix it, and checked again only when asked", async () => {
+  checks = [
+    service("sarvam-key", "Sarvam key", "down", "Put it into `agent/.env`."),
+    service("soniox-key", "Soniox key", "ok"),
+    service("room", "Meeting room", "off", "It isn't running."),
+    service("memory", "Free memory", "down", "Too little for a meeting."),
+  ];
+  const { rerender } = render(page());
+  const line = (await screen.findByText("Sarvam key")).closest("li");
+  expect(line?.textContent).toBe("Sarvam key Put it into agent/.env.");
+  for (const name of ["Soniox key", "Meeting room", "Free memory"]) expect(screen.queryByText(name)).toBeNull();
+  rerender(page());
+  expect(readyAsked).toHaveBeenCalledTimes(1);
+  checks = [];
+  await userEvent.click(screen.getByRole("button", { name: "Check again" }));
+  await waitFor(() => expect(screen.queryByText("Sarvam key")).toBeNull());
+  expect(readyAsked).toHaveBeenCalledTimes(2);
+});
+
+test("Google Meet is there only while the program has it, and starts without this page's microphone", async () => {
+  checks = [
+    service("room", "Meeting room", "ok"),
+    service("call", "Sound of the call", "off", "Its browser isn't in a call."),
+  ];
+  const { rerender } = render(page());
+  expect(screen.queryByRole("button", { name: /^Google Meet/ })).toBeNull();
+  live = idle("table", "meet");
+  rerender(page());
+  await userEvent.click(screen.getByRole("button", { name: /^Google Meet/ }));
+  const way = screen.getByRole("link", { name: `Open ${brand.agent.name}’s browser` });
+  expect(way.getAttribute("href")).toBe("/api/room");
+  expect(await screen.findByText("Its browser isn't in a call.")).toBeTruthy();
+  expect(screen.getByText("Meeting room")).toBeTruthy();
+  await userEvent.click(screen.getByRole("button", { name: "Everyone agreed, start" }));
+  expect(there.table.open).not.toHaveBeenCalled();
+  expect(ask).toHaveBeenCalledWith(expect.objectContaining({ mode: "meet", recording: null, everyone_agreed: true }));
 });
 
 test("a recording from the program's list plays into a new meeting", async () => {
   live = idle("table", "recordings");
   recordings = ["canteen", "last-week"];
-  render(<Start />);
+  render(page());
   await userEvent.click(screen.getByRole("button", { name: /^A recording/ }));
   await userEvent.click(await screen.findByRole("button", { name: "last-week" }));
   await userEvent.click(screen.getByRole("button", { name: "Play it" }));
@@ -115,19 +188,19 @@ test("with no meetings yet, the first recording is offered", async () => {
   live = idle("table", "recordings");
   recordings = ["canteen"];
   meetings = [];
-  render(<Start />);
+  render(page());
   await userEvent.click(await screen.findByRole("button", { name: "Play “canteen”" }));
   expect(ask).toHaveBeenCalledWith(expect.objectContaining({ mode: "recording", recording: "canteen" }));
 });
 
 test("places that aren't switched on aren't there", () => {
   live = idle();
-  render(<Start />);
+  render(page());
   expect(screen.queryByRole("button")).toBeNull();
 });
 
 test("past meetings open their board, and say what came of them", async () => {
-  render(<Start />);
+  render(page());
   const link = await screen.findByRole("link", { name: /^Order tracking/ });
   expect(link.getAttribute("href")).toBe("/board?meeting=meeting-2026-11-30-order-tracking");
   expect(await screen.findByText("2 final, 1 idea, 1 open")).toBeTruthy();
@@ -135,7 +208,7 @@ test("past meetings open their board, and say what came of them", async () => {
 
 test("a meeting that's on has the place of the setup", async () => {
   live = at(60_000);
-  render(<Start />);
+  render(page());
   expect(screen.queryByText("Start a meeting")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Open the board" }));
   expect(push).toHaveBeenCalledWith("/board");

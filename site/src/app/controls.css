@@ -52,6 +52,23 @@
   animation: arrive 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
 
+.mic {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1.25rem 1.5rem 0;
+  font-size: 1.125rem;
+  font-weight: 600;
+  animation: arrive 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
+}
+.mic p {
+  max-width: calc(100% - 2.5rem);
+}
+.mic .btn {
+  height: 2.5rem;
+}
+
 /* board: the block */
 .slot .rule {
   text-wrap: pretty;
@@ -459,6 +476,9 @@
 }
 
 /* start a meeting */
+.field > span {
+  color: var(--soft);
+}
 .field input {
   text-overflow: ellipsis;
 }
@@ -484,19 +504,57 @@
   text-align: left;
 }
 .ready .meter {
+  margin-left: auto;
+}
+.meter {
   flex: 0 0 4.5rem;
   height: 6px;
-  margin-left: auto;
   border-radius: 3px;
   background: var(--track);
   overflow: hidden;
 }
-.ready .meter i {
+.meter i {
   display: block;
   height: 100%;
   background: var(--strong-text);
   transform: scaleX(0);
   transform-origin: 0 0;
+}
+.meter .far {
+  transition: transform 0.3s linear;
+}
+.ready li > span:not(.meter) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ready .fix > span:has(> b) {
+  font-weight: 400;
+}
+.ready code,
+.who code {
+  font-size: 0.9em;
+}
+.ready .again {
+  padding-left: 1.875rem;
+}
+.the-call {
+  display: grid;
+  gap: 0.625rem;
+  justify-items: start;
+  padding: 0.75rem 0;
+}
+.first-play {
+  display: flex;
+  gap: 0.5625rem;
+  align-items: center;
+  margin-top: 0.9375rem;
+  min-height: 2.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.first-play:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
 }
 .recordings {
   display: flex;
@@ -547,11 +605,201 @@
   font-size: 2.75rem;
 }
 
+/* decisions: the map */
+.plan .m small:empty {
+  display: none;
+}
+/* a map that's larger than its place is moved inside it, and the meetings and areas stay */
+.site:not(.as-list) .stage.wide {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 34rem;
+  padding-bottom: 1.25rem;
+}
+.wide > * {
+  flex: none;
+}
+.wide > .scroll {
+  flex: 0 1 auto;
+  min-height: 0;
+}
+.plan .heads {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--paper);
+  border-bottom: 1px solid var(--line);
+}
+.plan .heads i {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  display: block;
+  width: calc(var(--u) * 104);
+  height: 100%;
+  background: var(--paper);
+}
+.plan .areas {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  width: calc(var(--u) * 104);
+  height: 100%;
+  background: var(--paper);
+  pointer-events: none;
+}
+.plan .areas .b {
+  left: 0;
+  right: 0;
+  margin-top: -1px;
+  padding-right: 0.5em;
+  border-top: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.plan .areas .b:first-child {
+  border-color: transparent;
+}
+/* what goes under the areas fades out beside them */
+.plan .areas::after,
+.plan .heads i::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 100%;
+  width: calc(var(--u) * 8);
+  background: linear-gradient(to right, var(--paper), transparent);
+  opacity: 0;
+  transition: opacity 0.15s linear;
+}
+.plan .heads i::after {
+  width: 1.25rem;
+}
+.scroll.moved .areas::after,
+.scroll.moved .heads i::after {
+  opacity: 1;
+}
+.node > span {
+  min-width: 0;
+  text-wrap: balance;
+  max-height: 100%;
+  overflow-wrap: anywhere;
+}
+/* the column beside a long map or list stays with it */
+.panel {
+  position: sticky;
+  top: 1.375rem;
+  max-height: calc(100vh - 2.75rem);
+  overflow-y: auto;
+  margin: 0 -0.25rem;
+  padding: 0 0.25rem 0.25rem;
+}
+.panel > .link {
+  justify-self: start;
+}
+.cant-reach {
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+.nothing {
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 2.5rem 0;
+}
+.nothing h2 {
+  font-size: 2.34375rem;
+}
+.nothing p {
+  color: var(--soft);
+  max-width: 32em;
+}
+.nothing .btn {
+  margin-top: 0.75rem;
+}
+.list .open {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.25rem 0.625rem 1rem;
+  background: var(--side);
+}
+.list .open .link {
+  line-height: 2.75rem;
+}
+
+/* decisions: the voice. The bar is thin, and what can be pressed is as high as the button */
+.seek {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 2.75rem;
+  display: flex;
+  align-items: center;
+}
+.seek input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.seek input:disabled {
+  cursor: default;
+}
+.seek:has(input:focus-visible) .track {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.no-voice {
+  text-wrap: pretty;
+}
+.slot.quiet .time,
+.panel .no-voice,
+.open .no-voice {
+  color: var(--soft);
+}
+
+/* decisions: one decision */
+.one .crumb .tag {
+  flex: none;
+}
+.one .why {
+  display: grid;
+  gap: 0.5rem;
+}
+.one .choice {
+  font-weight: 600;
+}
+.one > .clash {
+  margin: 0 0 1.25rem;
+  justify-self: start;
+}
+.facts .one-of {
+  display: block;
+}
+.facts .one-of + .one-of {
+  margin-top: 0.5rem;
+}
+.facts .h .one-of + .one-of {
+  margin-top: 0.125rem;
+}
+.facts .owner .pick {
+  margin-top: 0.625rem;
+}
+.facts .chip {
+  background: var(--paper);
+}
+.facts .chip[aria-pressed="true"] {
+  background: var(--ink);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .talk dd span,
   .tag b,
   .float,
   .refused,
+  .mic,
   .rows .undo {
     animation: calm 0.15s linear backwards;
   }
@@ -606,7 +854,8 @@
   .talk dt {
     flex-basis: 3.75rem;
   }
-  .refused {
+  .refused,
+  .mic {
     margin: 1rem 0.5rem 0;
   }
   .talk .naming {

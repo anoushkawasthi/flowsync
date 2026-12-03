@@ -1,7 +1,6 @@
 """The voice as a part of the running program."""
 
 import asyncio
-from pathlib import Path
 
 import pytest
 from pydantic import SecretStr
@@ -10,7 +9,6 @@ from buildberry.bus import Bus
 from buildberry.contracts.events import Meeting, ServiceHealth
 from buildberry.contracts.inside import AnswerPiece, MeetingStarted
 from buildberry.notes.dialogue import BEGAN_AT
-from buildberry.settings import load
 from buildberry.sound.socket import line_of
 from buildberry.voice import part
 from buildberry.voice.sarvam import Sarvam
@@ -21,7 +19,7 @@ from .conftest import PretendSarvam, Speaker
 MEETING = Meeting(id="meeting-1", title="Login", mode="table", people=(), words=(), began_at=BEGAN_AT, length=None)
 
 
-async def test_it_makes_its_clips_when_a_meeting_starts_and_then_speaks(data: Path, sarvam: PretendSarvam) -> None:
+async def test_it_speaks_once_a_meeting_has_started(sarvam: PretendSarvam) -> None:
     bus = Bus()
     line = line_of(bus)
     line.on = True
@@ -36,9 +34,6 @@ async def test_it_makes_its_clips_when_a_meeting_starts_and_then_speaks(data: Pa
             while not bus._subscriptions:  # noqa: ASYNC110
                 await asyncio.sleep(0.01)
             bus.publish(MeetingStarted(meeting=MEETING))
-            clips = load("voice", VoiceSettings).one_second
-            while len(list(data.glob("voices/one-second/*/*.pcm"))) < len(clips):  # noqa: ASYNC110, ASYNC240
-                await asyncio.sleep(0.01)
             bus.publish(AnswerPiece(answer="answer-1", text="Postgres hi final hai."))
             while not any(speaker.sent.values()):  # noqa: ASYNC110
                 await asyncio.sleep(0.01)

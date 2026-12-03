@@ -8,7 +8,7 @@ from collections.abc import Iterator
 from datetime import UTC
 from pathlib import Path
 
-from pydantic import AwareDatetime, Field, ValidationError
+from pydantic import AwareDatetime, ConfigDict, Field, ValidationError
 
 from ..contracts.base import AnswerId
 from ..places import data_folder
@@ -20,12 +20,13 @@ log = logging.getLogger(__name__)
 class Timing(Settings):
     """One answer that was spoken."""
 
+    model_config = ConfigDict(extra="ignore")  # older lines say more
+
     at: AwareDatetime = Field(description="When the question was over.")
     answer: AnswerId
     typed: bool = Field(description="It was typed, so nobody had to be heard.")
     understood: int | None = Field(description="The question's text was ready and known to be for the agent.")
     first_words: int = Field(description="Claude had written the first words of the answer.")
-    first_sound: int | None = Field(description="The speaker said something, also if it was only `one second`.")
     answer_sound: int | None = Field(description="The speaker began with the answer itself.")
 
 

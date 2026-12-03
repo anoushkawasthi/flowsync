@@ -100,6 +100,11 @@ def test_each_call_gets_one_right_answer(whole: Whole) -> None:
         assert answer.records == tuple(rests_on or filter(None, [right.record]))
 
 
+def test_each_conversation_that_begins_is_over_before_the_next(whole: Whole) -> None:
+    assert whole.conversations
+    assert whole.conversations == ["began", "over"] * (len(whole.conversations) // 2)
+
+
 def test_only_the_last_answer_is_stopped(whole: Whole) -> None:
     *others, last = whole.answers.values()
     assert {answer.voice for answer in others} == {"finished"}

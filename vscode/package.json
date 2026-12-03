@@ -1,0 +1,142 @@
+{
+  "name": "buildberry",
+  "displayName": "BuildBerry for VS Code",
+  "description": "See the decisions behind the file you have open, from BuildBerry meetings.",
+  "version": "2.0.0",
+  "publisher": "vanta-thapar",
+  "private": true,
+  "license": "UNLICENSED",
+  "engines": {
+    "vscode": "^1.100.0"
+  },
+  "categories": [
+    "Other"
+  ],
+  "icon": "media/icon.png",
+  "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": true
+    },
+    "virtualWorkspaces": false
+  },
+  "contributes": {
+    "viewsContainers": {
+      "activitybar": [
+        {
+          "id": "buildberry",
+          "title": "BuildBerry",
+          "icon": "media/sidebar.svg"
+        }
+      ]
+    },
+    "views": {
+      "buildberry": [
+        {
+          "id": "buildberry.decisions",
+          "name": "Decisions"
+        }
+      ]
+    },
+    "viewsWelcome": [
+      {
+        "view": "buildberry.decisions",
+        "contents": "No decisions in this project yet. When Nova hears a final decision in a meeting, it's saved in .buildberry/decisions and shows up here.",
+        "when": "workbenchState != empty"
+      },
+      {
+        "view": "buildberry.decisions",
+        "contents": "Open a project folder to see its decisions.",
+        "when": "workbenchState == empty"
+      }
+    ],
+    "commands": [
+      {
+        "command": "buildberry.refresh",
+        "title": "Refresh",
+        "category": "BuildBerry",
+        "icon": "$(refresh)"
+      },
+      {
+        "command": "buildberry.open",
+        "title": "Open Decision",
+        "category": "BuildBerry"
+      },
+      {
+        "command": "buildberry.showText",
+        "title": "Show Text in VS Code",
+        "category": "BuildBerry"
+      },
+      {
+        "command": "buildberry.addMcpServer",
+        "title": "Let Coding Agents Read Decisions",
+        "category": "BuildBerry",
+        "icon": "$(plug)"
+      }
+    ],
+    "menus": {
+      "commandPalette": [
+        {
+          "command": "buildberry.open",
+          "when": "false"
+        },
+        {
+          "command": "buildberry.showText",
+          "when": "false"
+        }
+      ],
+      "view/title": [
+        {
+          "command": "buildberry.refresh",
+          "when": "view == buildberry.decisions",
+          "group": "navigation"
+        },
+        {
+          "command": "buildberry.addMcpServer",
+          "when": "view == buildberry.decisions"
+        }
+      ],
+      "view/item/context": [
+        {
+          "command": "buildberry.open",
+          "when": "view == buildberry.decisions && viewItem == decision",
+          "group": "1@1"
+        },
+        {
+          "command": "buildberry.showText",
+          "when": "view == buildberry.decisions && viewItem == decision",
+          "group": "1@2"
+        }
+      ]
+    },
+    "configuration": {
+      "title": "BuildBerry",
+      "properties": {
+        "buildberry.siteAddress": {
+          "type": "string",
+          "default": "",
+          "scope": "application",
+          "markdownDescription": "The address of BuildBerry Board, such as `https://board.example.com`. When it's empty, a decision opens as text in VS Code."
+        }
+      }
+    }
+  },
+  "scripts": {
+    "brand": "node scripts/brand.mjs",
+    "lint": "node scripts/brand.mjs --check && biome check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "package": "npm run brand && npm run build && vsce package --no-dependencies --allow-missing-repository --skip-license"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@buildberry/contracts": "file:../contracts",
+    "@types/node": "^22.20.7",
+    "@types/vscode": "~1.100.0",
+    "@vscode/vsce": "^4.1.1",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

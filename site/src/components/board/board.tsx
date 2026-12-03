@@ -7,6 +7,7 @@ import { type AskProgram, useRecords } from "@/lib/use-live";
 import { AgentBar } from "./agent-bar";
 import { useAwake } from "./awake";
 import { useChime } from "./chime";
+import { MicrophoneLine } from "./microphone";
 import { Moves } from "./moves";
 import { Record } from "./record";
 import { type Here, sceneOf } from "./scene";
@@ -24,7 +25,8 @@ interface Props {
 const ASKING_MS = 15_000;
 
 export function Board({ live, readOnly = false, ask, onLeave }: Props) {
-  const records = useRecords(live);
+  const [deleted, setDeleted] = useState(0);
+  const records = useRecords(live, deleted);
   const [asking, setAsking] = useState<Here["asking"]>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [back, setBack] = useState<QuestionId | null>(null);
@@ -63,6 +65,7 @@ export function Board({ live, readOnly = false, ask, onLeave }: Props) {
     <Moves scene={scene} className={`live${up ? " up" : ""}`}>
       <main className="stage">
         <AgentBar live={live} look={scene.agent} readOnly={readOnly} asking={asking} ask={ask} onAsking={setAsking} />
+        {!readOnly && <MicrophoneLine live={live} />}
         {live.refused && (
           <p className="refused" role="alert" key={live.refused.request}>
             {live.refused.message}
@@ -103,6 +106,7 @@ export function Board({ live, readOnly = false, ask, onLeave }: Props) {
         onPage={setPage}
         onBack={(row) => setBack(row.waiting?.id ?? null)}
         onLeave={onLeave}
+        onVoicesDeleted={() => setDeleted(deleted + 1)}
       />
     </Moves>
   );

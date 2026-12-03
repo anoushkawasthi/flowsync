@@ -9,6 +9,10 @@
 4. When the seconds are over, it goes up in the next pause between two lines. If somebody said something since the last
    look that may be about it, Claude looks once more first.
 
+An answer that names the decision keeps the hand down, or lowers it, if it was asked for after the proposal. One that
+was asked for before, such as a summary, says nothing about the proposal. While the agent answers, a conflict doesn't
+get too old.
+
 When a person makes a decision final that goes against an older one, the board asks about it. Then the hand goes down,
 and it isn't raised for that older decision any more in this meeting.
 
@@ -18,9 +22,9 @@ All times are the meeting's own, so kept sound that arrives late raises no hand 
 import asyncio
 import logging
 import re
-from collections.abc import Coroutine, Iterable
+from collections.abc import Coroutine, Iterable, Sequence
 from dataclasses import dataclass, field
-from itertools import pairwise
+from itertools import batched, pairwise
 from pathlib import Path
 from typing import Any
 from uuid import uuid4
@@ -28,6 +32,7 @@ from uuid import uuid4
 from pydantic import Field
 
 from ..bus import Bus
+from ..called.name import in_sentences
 from ..called.rest import Rest
 from ..claude import Claude, ClaudeError, find_quote
 from ..contracts.base import Ms, Pattern
@@ -85,7 +90,12 @@ TAKEN: tuple[type[Pattern], ...] = (
 )
 """What it has to be handed, in the order it was published."""
 
+type Place = tuple[Ms, int]
+"""Where in the talk something was said: the start of its line, and how many letters of the line come before it."""
+
 HOUR: Ms = 3_600_000
+BUSY = ("thinking", "speaking")
+"""What the agent does when it answers."""
 STILL_SPEAKING: Ms = 5000
 """A line that hasn't settled and hasn't grown for this long doesn't stand for somebody who speaks."""
 MOST_LINES = 12
@@ -126,6 +136,8 @@ class _Reason:
     """The time until the second look counts from here."""
     end: Ms
     """When it was said. For a reminder, when it was first looked at."""
+    place: Place
+    """Where it was first said."""
     looks: int = 0
     looking: bool = False
     read: set[str] = field(default_factory=set)
@@ -184,6 +196,8 @@ class Watch:
             case Ask():
                 if message.text is None:
                     self._rest.press(state.clock)
+                else:
+                    self._typed[message.text] = (state.clock, 0)
             case Speakers():
                 state.speakers = {speaker.id: speaker for speaker in message.speakers}
             case StepMade():
@@ -193,6 +207,8 @@ class Watch:
             case RecordSaved():
                 self._records[message.record.shared.id] = message.record
             case AgentChanged():
+                if (message.state in BUSY) != (state.agent in BUSY):
+                    self._busy_times.append(state.clock)
                 state.agent = message.state
             case AnswerGiven():
                 self._answered(message.answer)
@@ -238,6 +254,14 @@ class Watch:
         self._judging = False
         self._conflicts: dict[str, _Reason] = {}
         """By the decision's ID."""
+        self._typed: dict[str, Place] = {}
+        """When each typed question was asked."""
+        self._answers: set[str] = set()
+        """The answers it knows. The voice publishes them again as it speaks."""
+        self._asked_about: dict[str, Place] = {}
+        """Where the last question was asked whose answer names this decision."""
+        self._busy_times: list[Ms] = [saved.clock] if saved.agent in BUSY else []
+        """When the agent began to answer and when it was done, in turn."""
         questions = [*saved.conflict_questions.values(), *(one.question for one in saved.answered_conflicts.values())]
         self._board_asked = {older.record for question in questions for older in question.against}
         """The decisions that the board has asked about, because a new one goes against them."""
@@ -254,7 +278,8 @@ class Watch:
             said = tuple(saved.lines[line] for line in hand.lines if line in saved.lines)
             card = next((card for card in saved.replay.board.cards if card.id == hand.card), None)
             about = About(hand.reason, said, self._records.get(hand.record or ""), card)
-            self._up = _Reason(about, saved.clock, saved.clock, read=set(self._read))
+            place = (said[0].start if said else saved.clock, 0)
+            self._up = _Reason(about, saved.clock, saved.clock, place, read=set(self._read))
 
     # What's due
 
@@ -264,7 +289,7 @@ class Watch:
             return
         self._judge_new_talk()
         for reason in [*self._conflicts.values()]:
-            if not self._final(reason) or state.clock - reason.said_again > self._settings.late_seconds * 1000:
+            if not self._final(reason) or self._age(reason) > self._settings.late_seconds * 1000:
                 del self._conflicts[self._name(reason)]
             elif self._is_due(reason):
                 self._look(reason)
@@ -277,6 +302,14 @@ class Watch:
                     return
             if not self._conflicts:
                 self._remind()
+
+    def _age(self, reason: _Reason) -> Ms:
+        """How long ago somebody last said it, without the time the agent was answering."""
+        now, said = self._state.clock, reason.said_again
+        busy = sum(
+            max((until[0] if until else now) - max(began, said), 0) for began, *until in batched(self._busy_times, 2)
+        )
+        return now - said - busy
 
     def _start(self, work: Coroutine[Any, Any, None]) -> None:
         task = asyncio.create_task(work)
@@ -334,6 +367,9 @@ class Watch:
             if not self._counts(conflict.decision) or self._was_decided_later(conflict.decision, lines[-1]):
                 continue
             exchange = tuple(state.lines[line.id] for line in lines)
+            place = _place(conflict.said_words, exchange) or (exchange[0].start, 0)
+            if (asked := self._asked_about.get(conflict.decision)) and asked >= place:
+                continue
             known = self._conflicts.get(conflict.decision)
             if known:
                 if known.stands or (known.looks and known.read.issuperset(line.id for line in lines)):
@@ -342,9 +378,10 @@ class Watch:
                 # First somebody proposes it, and then somebody agrees.
                 earlier = (known.more or known).about.said
                 exchange = (*earlier, *(line for line in exchange if line not in earlier))
+                place = min(known.place, place)
             log.info("%s may go against %s", [line.id for line in exchange], conflict.decision)
             about = About("against_a_decision", exchange, record)
-            reason = _Reason(about, exchange[-1].end, exchange[-1].end)
+            reason = _Reason(about, exchange[-1].end, exchange[-1].end, place)
             if known and known.looking:
                 known.more = reason
             else:
@@ -452,7 +489,7 @@ class Watch:
             if card.id in self._looked_at or not (about := self._forgotten(card)):
                 continue
             self._looked_at.add(card.id)
-            self._reminder = _Reason(about, self._state.clock, about.said[-1].end)
+            self._reminder = _Reason(about, self._state.clock, about.said[-1].end, (about.said[0].start, 0))
             self._look(self._reminder)
             return
 
@@ -580,13 +617,36 @@ class Watch:
             self._lower("settled")
 
     def _answered(self, answer: Answer) -> None:
-        """Somebody asked about the decision by themselves, so they've heard of it."""
-        if answer.hand is not None:
+        """Who asked about the decision after the proposal has heard of it."""
+        if answer.hand is not None or answer.id in self._answers:
             return
+        self._answers.add(answer.id)
+        asked = self._asked_at(answer.question or "")
         for decision in answer.records:
-            self._conflicts.pop(decision, None)
-        if self._hand and self._hand.hand.record in answer.records:
+            self._asked_about[decision] = max(asked, self._asked_about.get(decision, asked))
+            if (reason := self._conflicts.get(decision)) and asked >= reason.place:
+                del self._conflicts[decision]
+        if self._hand and self._up and self._hand.hand.record in answer.records and asked >= self._up.place:
             self._lower("settled")
+
+    def _asked_at(self, question: str) -> Place:
+        """Where this was last asked. If that can't be found, it was just now."""
+        *_, words = in_sentences(question)
+        said = _place(words.rstrip(" ,?.!…"), settled_lines(self._state), last=True)
+        places = [place for place in (said, self._typed.get(question)) if place]
+        return max(places, default=(self._state.clock, 0))
+
+
+def _place(words: str, lines: Sequence[Line], last: bool = False) -> Place | None:
+    """Where these words were said first, or last. They may go on from one line to the next."""
+    for at in reversed(range(len(lines))) if last else range(len(lines)):
+        line = lines[at]
+        text = " ".join(one.text for one in lines[at : at + MOST_LINES])
+        if quote := find_quote(words, text):
+            start = text.rfind(quote) if last else text.find(quote)
+            if start < len(line.text):
+                return line.start, start
+    return None
 
 
 def _last(most: int, lines: list[Line]) -> list[Line]:

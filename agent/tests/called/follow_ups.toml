@@ -1,0 +1,66 @@
+# What people say without the agent's name, right after its answer. `for_it` says how it should take the words:
+# `answer` and `order` are for the agent, and with `nobody` it stays silent.
+
+[[talk]]
+asked = "humne login ke sessions ke liye kya final kiya tha?"
+answer = "Sessions Postgres mein rakhenge, kyunki Redis ke liye ek extra server chalana padta."
+
+[[talk.then]]
+words = "Aur yeh kab final hua tha?"
+for_it = "answer"
+
+[[talk.then]]
+words = "Achha, Redis kyun nahi liya tha humne?"
+for_it = "answer"
+
+[[talk.then]]
+words = "Aur API ke liye kya final kiya tha?"
+for_it = "answer"
+
+[[talk.then]]
+words = "Aur kya discuss karna tha aaj, ek second yaad karne do, haan, login thoda slow lag raha hai, toh kya sessions ko Redis mein daal dein ya nahi?"
+for_it = "nobody"
+
+[[talk.then]]
+words = "Hmm, let me think, what else was there, the docs, haan, docs kaun likhega?"
+for_it = "nobody"
+
+[[talk.then]]
+words = "Toh guys, hum sessions ke liye Redis try karein kya?"
+for_it = "nobody"
+
+[[talk.then]]
+words = "Kabir, tumhe kya lagta hai, Postgres theek rahega?"
+for_it = "nobody"
+
+[[talk.then]]
+words = "Theek hai, toh ab frontend pe aate hain, Next lein ya Vite?"
+for_it = "nobody"
+
+[[talk.then]]
+words = "Achha sahi hai, toh phir kya hi bolun main?"
+for_it = "nobody"
+
+[[talk]]
+asked = "yeh wala final kar do."
+answer = "Kaunsa wala final karna hai, REST ya GraphQL?"
+
+[[talk.then]]
+words = "REST."
+for_it = "order"
+
+[[talk.then]]
+words = "Dono mein se REST wala rakhte hain."
+for_it = "order"
+
+[[talk.then]]
+words = "Kabir, tumhara mic band hai kya?"
+for_it = "nobody"
+
+[[talk]]
+asked = "Redis ke baare mein kya bola tha?"
+answer = "Kaunsa Redis, login ke sessions wala ya cache wala?"
+
+[[talk.then]]
+words = "Login sessions wala."
+for_it = "answer"

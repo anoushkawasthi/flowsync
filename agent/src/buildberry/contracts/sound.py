@@ -116,9 +116,7 @@ class Play(Pattern):
 
     type: Literal["play"] = "play"
     play: PlayId
-    answer: AnswerId | None = Field(
-        description="The answer it's part of, or null for anything else, such as a short `one second`."
-    )
+    answer: AnswerId | None = Field(description="The answer it's part of, or null for anything else, such as a chime.")
 
 
 class PlaySent(Pattern):
