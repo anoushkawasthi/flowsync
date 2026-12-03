@@ -240,6 +240,7 @@ class Agent:
         stops = self._name.stops(line.text) if speaking else None
         if stops == "now" or (stops and line.settled):
             self._stop_the_voice()
+            stops = None
         said = self._name.said(line.text)
         ends = said.kind == "stop" if said else speaking and only_ruko(line.text)
         if ends and line.settled:

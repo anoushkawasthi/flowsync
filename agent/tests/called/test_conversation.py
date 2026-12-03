@@ -15,6 +15,14 @@ if TYPE_CHECKING:
 
 REDIS = "{agent}, Redis kyun reject kiya tha?"
 WITHOUT_THE_NAME = "Aur Vercel kyun chuna tha?"
+HAND = Hand(
+    id="hand-redis",
+    reason="against_a_decision",
+    record="decision-sessions-in-postgres",
+    card=None,
+    sentence="Redis pehle mana kiya tha.",
+    lines=(),
+)
 
 
 async def parts(room: "Room") -> list[str]:
@@ -104,15 +112,7 @@ async def test_a_typed_question_begins_none(room: "Room") -> None:
 
 
 async def test_calling_on_its_hand_begins_it(room: "Room") -> None:
-    hand = Hand(
-        id="hand-redis",
-        reason="against_a_decision",
-        record="decision-sessions-in-postgres",
-        card=None,
-        sentence="Redis pehle mana kiya tha.",
-        lines=(),
-    )
-    await room.publish(HandUp(at=None, hand=hand))
+    await room.publish(HandUp(at=None, hand=HAND))
     await room.hear("Haan {agent}, bolo.", at=10)
     assert await parts(room) == ["began"]
     await speak_until(room, at=16)
@@ -120,6 +120,15 @@ async def test_calling_on_its_hand_begins_it(room: "Room") -> None:
     assert await parts(room) == []
     await room.silence(until=27)
     assert await parts(room) == ["over"]
+
+
+async def test_calling_on_its_hand_during_an_answer_stops_only_that_answer(room: "Room") -> None:
+    await room.hear(REDIS, at=10)
+    await room.publish(HandUp(at=None, hand=HAND), AgentChanged(at=None, state="speaking"))
+    await room.hear("{agent}, bolo.", at=14)
+    await room.publish(AgentChanged(at=None, state="speaking"))
+    await asyncio.sleep(0.05)
+    assert len(await room.published(StopSpeaking)) == 1
 
 
 async def test_it_isnt_over_while_somebody_still_asks(room: "Room") -> None:

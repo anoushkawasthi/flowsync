@@ -9,7 +9,7 @@ from buildberry.settings import load
 from .follow_ups import FollowUp, follow_ups, judge, replies
 
 
-@pytest.mark.parametrize("one", follow_ups(), ids=lambda one: one.words)
+@pytest.mark.parametrize("one", list(follow_ups()), ids=lambda one: one.words)
 async def test_it_only_answers_what_is_put_to_it(one: FollowUp) -> None:
     traces: list[Trace] = []
     settings = load("claude", ClaudeSettings).model_copy(update={"offline": True})
