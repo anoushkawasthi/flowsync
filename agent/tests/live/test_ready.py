@@ -6,6 +6,7 @@ from pathlib import Path
 
 import httpx2
 import pytest
+from httpx2 import AsyncClient
 from starlette.testclient import TestClient
 from typer.testing import CliRunner
 
@@ -20,11 +21,16 @@ from buildberry.hub.engine import HubSettings
 from buildberry.hub.server import make_app
 from buildberry.settings import load
 from buildberry.sound import part, ready
-from buildberry.sound.ready import check, is_ready, tell_money
+from buildberry.sound.ready import check, is_ready, tell_money, tell_room
+from buildberry.sound.room import BridgeStatus, RoomStatus
 from buildberry.sound.socket import Connection, SoundLine
 
 GOOD = ServerHealth(load=0.2, free_memory_mb=9000, too_busy=False)
 PAGE = "https://server.example.ts.net"
+
+
+BRIDGE = BridgeStatus(program=True, meeting=False, sound=False, problem="")
+ROOM = RoomStatus(chrome=True, screen=True, bridge=BRIDGE, speaker=True, microphone=True, quiet_seconds=0)
 
 
 class Services:
@@ -32,9 +38,14 @@ class Services:
 
     def __init__(self) -> None:
         self.status: dict[str, int] = {}
+        self.room: RoomStatus | None = None
         self.asked: list[httpx2.Request] = []
 
     def answer(self, request: httpx2.Request) -> httpx2.Response:
+        if request.url.path == "/health":
+            if self.room is None:
+                raise httpx2.ConnectError("no room", request=request)
+            return httpx2.Response(200 if self.room.works else 503, content=self.room.model_dump_json())
         self.asked.append(request)
         status = self.status.get(request.url.host, 400 if request.url.host == "api.sarvam.ai" else 200)
         if status == 0:
@@ -42,7 +53,7 @@ class Services:
         return httpx2.Response(status)
 
     def client(self) -> httpx2.AsyncClient:
-        return httpx2.AsyncClient(transport=httpx2.MockTransport(self.answer))
+        return AsyncClient(transport=httpx2.MockTransport(self.answer))
 
 
 @pytest.fixture
@@ -75,12 +86,13 @@ def down(checks: Iterable[ServiceHealth]) -> dict[str, str]:
 
 async def test_all_is_well(services: Services, line: SoundLine) -> None:
     speak(line, b"\x00\x20" * (MICROPHONE_BYTES // 2))
+    services.room = ROOM
     parts = [ServiceHealth(name=name, label=name, state="ok", note="") for name in ("claude", "hearing", "publish")]
     checks = await check(line, GOOD, parts, services.client())
     assert is_ready(checks)
     assert {one.state for one in checks} == {"ok"}
     assert [one.name for one in checks] == [
-        *("microphone", "connection", "address", "claude-key", "sarvam-key", "soniox-key", "hearing"),
+        *("microphone", "connection", "room", "call", "address", "claude-key", "sarvam-key", "soniox-key", "hearing"),
         *("publish", "money", "claude", "load", "memory", "disk"),
     ]
     headers = {request.url.host: request.headers for request in services.asked}
@@ -115,7 +127,7 @@ async def test_what_is_switched_off_doesnt_make_it_fail(
     checks = await check(line, GOOD, (), services.client())
     assert is_ready(checks)
     off = {one.name for one in checks if one.state == "off"}
-    assert off == {"microphone", "connection", "hearing", "publish", "sarvam-key", "address"}
+    assert off == {"microphone", "connection", "room", "call", "hearing", "publish", "sarvam-key", "address"}
     assert "api.sarvam.ai" not in {request.url.host for request in services.asked}
 
 
@@ -151,6 +163,68 @@ async def test_a_microphone_that_brings_nothing(services: Services, bus: Bus) ->
     assert list(down(await check(line, GOOD, (), services.client()))) == ["connection"]
 
 
+def with_bridge(**now: object) -> RoomStatus:
+    return ROOM.model_copy(update={"bridge": BRIDGE.model_copy(update=now)})
+
+
+@pytest.mark.parametrize(
+    ("status", "name", "state", "says"),
+    [
+        (None, "room", "off", "buildberry room start"),
+        (ROOM.model_copy(update={"chrome": False}), "room", "down", "its browser"),
+        (ROOM.model_copy(update={"bridge": None}), "room", "down", "its sound"),
+        (with_bridge(program=False), "room", "down", "can't reach"),
+        (with_bridge(meeting=True, problem="Another page has the microphone."), "call", "down", "Another page"),
+        (ROOM.model_copy(update={"speaker": False}), "call", "off", "join the call"),
+        (with_bridge(meeting=True).model_copy(update={"speaker": False}), "call", "down", "join the call"),
+        (with_bridge(meeting=True).model_copy(update={"microphone": False}), "call", "down", "allow the microphone"),
+        (ROOM.model_copy(update={"quiet_seconds": 130}), "call", "slow", "speaker in Meet"),
+    ],
+)
+async def test_what_is_wrong_with_the_room(
+    services: Services,
+    line: SoundLine,
+    status: RoomStatus | None,
+    name: str,
+    state: str,
+    says: str,
+) -> None:
+    services.room = status
+    before = [ServiceHealth(name=one, label=one, state="ok", note="from before") for one in ("room", "call")]
+    checks = await check(line, GOOD, before, services.client())
+    assert [one.name for one in checks].count(name) == 1
+    found = {one.name: one for one in checks}
+    assert found[name].state == state
+    assert says in found[name].note
+    assert is_ready(checks) == (state != "down")
+
+
+async def test_a_call_may_be_quiet_for_longer_than_a_table(services: Services, line: SoundLine) -> None:
+    services.room = ROOM
+    connection = Connection()
+    line.read(connection, SoundHello(stream="a", source="meet", page=None).model_dump_json(), None)
+    line.read(connection, None, pack_piece(0, bytes(MICROPHONE_BYTES)))
+    line._noise_at -= 60
+    assert is_ready(await check(line, GOOD, (), services.client()))
+
+
+async def test_the_room_is_published_when_it_changes(monkeypatch: pytest.MonkeyPatch) -> None:
+    services = Services()
+    client = services.client()
+    monkeypatch.setattr(ready, "ROOM_SECONDS", 0.01)
+    monkeypatch.setattr(ready.httpx2, "AsyncClient", lambda timeout: client)
+    bus = Bus()
+    with bus.subscribe(ServiceHealth) as told:
+        telling = asyncio.create_task(tell_room(bus))
+        assert [((await anext(told)).name, "off") for _ in range(2)] == [("room", "off"), ("call", "off")]
+        services.room = ROOM
+        assert [(one := await anext(told)).state for _ in range(2)] == ["ok", "ok"]
+        assert one.name == "call"
+        await asyncio.sleep(0.05)
+        assert told._waiting.empty()
+        telling.cancel()
+
+
 async def test_the_money_left_is_published_when_it_changes(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(ready, "MONEY_SECONDS", 0.01)
     bus = Bus()
@@ -166,9 +240,8 @@ async def test_the_money_left_is_published_when_it_changes(monkeypatch: pytest.M
 
 
 def test_a_page_and_the_command_read_the_same(monkeypatch: pytest.MonkeyPatch) -> None:
-    services = Services()
-    client_of_the_test = services.client()
-    monkeypatch.setattr(ready.httpx2, "AsyncClient", lambda timeout: client_of_the_test)
+    clients = Services().client
+    monkeypatch.setattr(ready.httpx2, "AsyncClient", lambda timeout: clients())
     settings = HubSettings(port=8790, pages="", last_words_seconds=1, busy_load=1000, busy_memory_mb=0)
     app = make_app(settings, [Part("sound", part.run, part.FEATURES)])
     with TestClient(app, base_url="http://127.0.0.1:8790") as client:

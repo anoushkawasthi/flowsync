@@ -23,7 +23,7 @@ from websockets.asyncio.client import ClientConnection, connect
 
 from buildberry.bus import Bus, Subscription
 from buildberry.contracts.base import Pattern
-from buildberry.contracts.events import Meeting
+from buildberry.contracts.events import Meeting, ServiceHealth
 from buildberry.contracts.inside import MeetingStarted
 from buildberry.discover import Part
 from buildberry.hearing.base import Hearing
@@ -228,13 +228,16 @@ class Program:
                     return message
         raise AssertionError("the program stopped")
 
+    def services(self) -> dict[str, ServiceHealth]:
+        return {one.name: one for one in self._app.state.engine.health().services}
+
     async def ask(self, kind: str, **values: object) -> None:
         async with connect(f"ws://127.0.0.1:{self.port}/api/live") as page:
             await page.send(json.dumps({"type": kind, "request": os.urandom(8).hex(), **values}))
             await asyncio.sleep(0.1)
 
-    async def start_meeting(self) -> Meeting:
-        await self.ask("start_meeting", mode="table", title="At the table", everyone_agreed=True)
+    async def start_meeting(self, mode: str = "table") -> Meeting:
+        await self.ask("start_meeting", mode=mode, title="At the table", everyone_agreed=True)
         return (await self.until(MeetingStarted)).meeting
 
 
@@ -332,6 +335,7 @@ def data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
     """Saved sound goes into a temporary folder, and no key is a real one."""
     folder = tmp_path / "data"
     monkeypatch.setenv("BUILDBERRY_DATA", str(folder))
+    monkeypatch.setenv("BUILDBERRY_SOUND_ROOM_PORT", str(free_port()))  # a room that's really there isn't looked at
     for service in ("CLAUDE", "SARVAM", "SONIOX"):
         monkeypatch.setenv(f"BUILDBERRY_{service}_KEY", f"made-up-{service.lower()}-key")
     yield folder

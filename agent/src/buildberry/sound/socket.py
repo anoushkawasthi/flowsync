@@ -223,6 +223,7 @@ class _Microphone:
     def __init__(self, hello: SoundHello, now: float) -> None:
         self.stream = hello.stream
         self.page = hello.page
+        self.from_call = hello.source == "meet"
         self.connection: Connection | None = None
         self.next = 0
         self.last = now
@@ -308,6 +309,11 @@ class SoundLine:
             self._live.end()
             self._live = None
             self._close_microphone("meeting_ended")
+
+    @property
+    def from_call(self) -> bool:
+        """Whether the sound comes from a Google Meet call."""
+        return self._microphone is not None and self._microphone.from_call
 
     def silent_seconds(self) -> float:
         """How long the open microphone has brought nothing at all, not even the noise of a quiet room."""
