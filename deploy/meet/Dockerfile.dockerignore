@@ -1,0 +1,8 @@
+# Only what the room needs goes into its image.
+*
+!agent/src
+!contracts/brand.json
+!deploy/meet
+!design/look/fonts
+!design/look/marks
+**/__pycache__

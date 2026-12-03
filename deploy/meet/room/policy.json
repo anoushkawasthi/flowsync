@@ -1,0 +1,9 @@
+{
+  "AudioCaptureAllowedUrls": ["https://meet.google.com"],
+  "AutoplayAllowlist": ["https://meet.google.com"],
+  "BackgroundModeEnabled": false,
+  "DefaultNotificationsSetting": 2,
+  "EnableMediaRouter": false,
+  "PasswordManagerEnabled": false,
+  "VideoCaptureAllowed": false
+}
