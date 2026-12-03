@@ -69,6 +69,19 @@ test("the board takes the microphone over with one press", async () => {
   expect(screen.getByText("Another page took over the microphone.")).toBeTruthy();
 });
 
+test("without a microphone to plug in, it doesn't say that sound is kept", () => {
+  const { table, show } = pretendTable();
+  render(
+    <SoundContext value={table}>
+      <Board live={heard({ state: "reconnecting", level: 0 })} ask={() => "request"} onLeave={() => undefined} />
+    </SoundContext>,
+  );
+  expect(screen.getByText("Sound is kept for 60 seconds")).toBeTruthy();
+  show({ ...OPEN, state: "unplugged", problem: { because: "missing", message: "Plug one in." } });
+  expect(screen.queryByText("Sound is kept for 60 seconds")).toBeNull();
+  expect(screen.getByText("Waiting for a microphone")).toBeTruthy();
+});
+
 test("the level shows while it listens, and not while it's paused", () => {
   const { table } = pretendTable();
   const board = (live: Live) => (

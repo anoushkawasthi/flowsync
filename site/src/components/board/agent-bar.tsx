@@ -3,6 +3,7 @@ import { Icon } from "@/components/shared/icon";
 import { Note } from "@/components/shared/note";
 import { isOn, type Live } from "@/lib/live";
 import type { AskProgram } from "@/lib/use-live";
+import { useSound } from "@/lib/use-sound";
 import { Level } from "./microphone";
 import { AGENT, type AgentLook, type Here } from "./scene";
 import { useLasting } from "./use-lasting";
@@ -46,12 +47,15 @@ export function AgentBar({ live, look, readOnly, asking, ask, onAsking }: Props)
   const note = useLasting(look.note);
   const speaking = look.face === "speaking";
   const on = isOn(live) && !readOnly;
+  // The program only knows that no sound comes. This page knows that there's none to keep.
+  const unplugged = useSound().sound.state === "unplugged" && live.health?.sound.state === "reconnecting";
+  const under = on && live.connected && unplugged ? "Waiting for a microphone" : look.under;
   return (
     <section className="agent" aria-label={AGENT}>
       <Disc face={look.face} flag={look.flag} />
       <div className="doing" aria-live="polite">
         <p className="state">{look.word}</p>
-        <p className="who">{note ? <Note text={note} /> : look.under}</p>
+        <p className="who">{note ? <Note text={note} /> : under}</p>
       </div>
       {on && <Level live={live} />}
       {on && live.agent === "not_listening" && (
