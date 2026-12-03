@@ -363,10 +363,11 @@ class Notes:
             # Noted before it's tried, so what goes wrong isn't paid for again and again.
             self._written[name], _ = around(card, state)
             settled = self._settled[name]
+            others = {person for meeting in self._store.meetings() for person in meeting.people}
             record = None
             try:
                 record = await write_record(
-                    self._claude, state, card, settled, self._records, self._settings.lines_around
+                    self._claude, state, card, settled, self._records, others, self._settings.lines_around
                 )
             except (ClaudeError, SettingsError) as error:
                 log.warning("Claude didn't write the record of %s: %s", name, error)
@@ -379,7 +380,7 @@ class Notes:
                     del self._written[name]
                 return
             if record is None and card.record is None:
-                record = plain_record(state, card, settled, self._records)
+                record = plain_record(state, card, settled, self._records, others)
             if record is not None:
                 self._save(record)
                 if card.record is None:

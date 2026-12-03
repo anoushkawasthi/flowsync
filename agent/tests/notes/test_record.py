@@ -5,9 +5,11 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from buildberry.contracts.decision import DateCheck, NumberCheck, VersionCheck
+from buildberry.notes.names import People
+from buildberry.publish.shared import for_the_repo
 
 if TYPE_CHECKING:
-    from .conftest import Room
+    from .conftest import Room, Rooms
 
 
 async def record_of(room: "Room", said: str, **values: Any) -> None:
@@ -62,6 +64,34 @@ async def test_no_names_in_the_half_for_the_repo(room: "Room") -> None:
     assert "asha" not in text
     assert "kabir" not in text
     assert room.record.shared.choice == "A teammate sends the reports by cron."
+
+
+@pytest.mark.parametrize("by_claude", [True, False])
+async def test_no_part_of_a_full_name_in_the_half_for_the_repo(rooms: "Rooms", by_claude: bool) -> None:
+    rooms.earlier_meeting("Rohan Mehta")
+    room = rooms.open("Asha Verma", "Will Smith")
+    text = "Verma's cron job for Asha, Smith, Mehta and Zubin will run daily"
+    card = room.new(text, name="o")
+    reply = {"heard": [], "new": [card], "changes": [], "withdraw": []}
+    decided = [{"card": "o", "settles": "It's settled.", "lines": ["line-1"]}]
+    await room.hear(1, "Cron se, Verma ne bola hai.", reply | {"decided": decided})
+    written = room.a_record(
+        title=text,
+        choice="Will keeps the cron job, and it will run daily.",
+        why=[{"text": "Verma said so.", "said": "Verma ne bola hai"}],
+        areas=["Smith's reports"],
+        deciding_words="Cron se",
+    )
+    await room.answer("final", written if by_claude else {}, by="Zubin Patel")
+    shared = room.record.shared
+    assert shared.id == "decision-a-teammate-s-cron-job-for-a-teammate-a-teammate"
+    assert shared.title == "A teammate's cron job for a teammate, a teammate, a teammate and a teammate will run daily"
+    if by_claude:
+        assert shared.choice == "A teammate keeps the cron job, and it will run daily."
+        assert (shared.why, shared.covers.areas) == ("A teammate said so.", ("A teammate's reports",))
+    everybody = People({"Asha Verma", "Will Smith", "Rohan Mehta", "Zubin Patel"})
+    assert for_the_repo(room.record, everybody) == shared, "nothing is left to take out when it's saved in the repo"
+    assert not everybody.are_in_id(shared.id)
 
 
 @pytest.mark.parametrize(

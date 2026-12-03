@@ -4,11 +4,12 @@ Claude writes the record from the talk around the decision. Each reason, rejecte
 words that were really said, or it's left out. When Claude can't be reached, the record is made from the board alone,
 because a person's answer must not get lost.
 
-The shared half goes into the project's repo, so people's names are taken out of it.
+The shared half goes into the project's repo, so people's names are taken out of it. An ID can't be changed later, so it
+has none of the names that are known from any meeting.
 """
 
 import logging
-from collections.abc import Iterable, Mapping
+from collections.abc import Iterable, Mapping, Set
 from dataclasses import dataclass
 from datetime import date, timedelta
 from typing import Any, Literal
@@ -33,7 +34,8 @@ from ..contracts.decision import (
 from ..contracts.events import Line
 from ..contracts.steps import Card, CardLink
 from ..hub.state import State
-from .words import as_json, line_for_claude, name_for, people_in, settled_lines, speaker_of, without_names
+from .names import People, tidy
+from .words import as_json, line_for_claude, name_for, people_in, settled_lines, speaker_of
 
 log = logging.getLogger(__name__)
 
@@ -129,43 +131,47 @@ async def write_record(
     card: Card,
     settled: Settled,
     records: Mapping[str, DecisionRecord],
+    others: Set[str],
     lines_around: int,
 ) -> DecisionRecord:
-    """Write the record of a final card. If it has one, only what was said about it changes."""
+    """Write the record of a final card. If it has one, only what was said about it changes.
+
+    `others` are the names from other meetings.
+    """
     seen, cards = around(card, state)
     talk = _talk_about([card, *cards], settled, state, lines_around)
     if not talk:
-        return plain_record(state, card, settled, records)
+        return plain_record(state, card, settled, records, others)
     texts = [line.text for line in talk]
-    names = people_in(state)
 
     def check(reply: Reply, checker: Checker) -> DecisionRecord:
+        people = _people(state, settled, others)
         shared = {
-            "title": without_names(reply.title.strip() or card.text, names),
-            "choice": without_names(reply.choice.strip() or card.text, names),
+            "title": _clean(reply.title.strip() or card.text, people, in_doubt=True),
+            "choice": _clean(reply.choice.strip() or card.text, people),
             "why": " ".join(
-                without_names(why.text.strip(), names)
+                _clean(why.text.strip(), people)
                 for why in reply.why
                 if why.text.strip() and checker.quote(why.said, *texts)
             ),
             "rejected": _rejected(
-                (without_names(one.option.strip(), names), without_names(one.why.strip(), names))
+                (_clean(one.option.strip(), people), _clean(one.why.strip(), people))
                 for one in reply.rejected
                 if one.option.strip() and checker.quote(one.said, *texts)
             ),
             "conditions": tuple(
-                Condition(text=without_names(one.text.strip(), names), check=_check(one))
+                Condition(text=_clean(one.text.strip(), people), check=_check(one))
                 for one in reply.conditions
                 if one.text.strip() and checker.quote(one.said, *texts)
             ),
-            "covers": Covers(areas=tuple(without_names(area.strip(), names) for area in reply.areas if area.strip())),
+            "covers": Covers(areas=tuple(_clean(area.strip(), people) for area in reply.areas if area.strip())),
         }
         moment = None
         lines = {line.id: line for line in talk}
         if checker.known(reply.deciding_line, lines):
             line = lines[reply.deciding_line]
             moment = _moment(line, checker.quote(reply.deciding_words, line.text), state)
-        return _record(state, card, settled, records, shared, moment)
+        return _record(state, card, settled, records, people, shared, moment)
 
     data = as_json(
         {
@@ -184,25 +190,36 @@ async def write_record(
     return (await claude.ask(JOB, prompt("record", VERSION), data, reply=Reply, check=check)).value
 
 
-def plain_record(state: State, card: Card, settled: Settled, records: Mapping[str, DecisionRecord]) -> DecisionRecord:
+def plain_record(
+    state: State, card: Card, settled: Settled, records: Mapping[str, DecisionRecord], others: Set[str]
+) -> DecisionRecord:
     """The record as far as the board alone can tell."""
     seen, _ = around(card, state)
-    names = people_in(state)
-    text = without_names(card.text, names)
+    people = _people(state, settled, others)
 
     def reasons(stance: str, target: str) -> str:
         texts = [why for why, how, about in seen.reasons if how == stance and about == target]
-        return ". ".join(without_names(why.rstrip("."), names) for why in texts) + ("." if texts else "")
+        return ". ".join(_clean(why.rstrip("."), people) for why in texts) + ("." if texts else "")
 
     shared = {
-        "title": text,
-        "choice": text,
+        "title": _clean(card.text, people, in_doubt=True),
+        "choice": _clean(card.text, people),
         "why": reasons("supports", card.text),
         "rejected": tuple(
-            RejectedOption(option=without_names(other, names), why=reasons("rejects", other)) for other in seen.others
+            RejectedOption(option=_clean(other, people), why=reasons("rejects", other)) for other in seen.others
         ),
     }
-    return _record(state, card, settled, records, shared, None)
+    return _record(state, card, settled, records, people, shared, None)
+
+
+def _people(state: State, settled: Settled, others: Set[str]) -> People:
+    return People(people_in(state) | others | ({settled.by} if settled.by else set()))
+
+
+def _clean(text: str, people: People, *, in_doubt: bool = False) -> str:
+    """A text for the shared half."""
+    text = people.out_of(tidy(text), in_doubt=in_doubt)
+    return text[:1].upper() + text[1:]
 
 
 def _record(
@@ -210,6 +227,7 @@ def _record(
     card: Card,
     settled: Settled,
     records: Mapping[str, DecisionRecord],
+    people: People,
     shared: dict[str, Any],
     moment: DecisionMoment | None,
 ) -> DecisionRecord:
@@ -226,7 +244,7 @@ def _record(
         moment = _moment(state.lines[settled.lines[-1]], None, state)
     return DecisionRecord(
         shared=SharedDecision(
-            id=name_for("decision", shared["title"], records),
+            id=name_for("decision", people.out_of_id(shared["title"]), records),
             status="final",
             decided_at=meeting.began_at + timedelta(milliseconds=settled.at),
             meeting_id=meeting.id,

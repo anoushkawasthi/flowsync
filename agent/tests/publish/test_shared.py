@@ -15,7 +15,8 @@ from buildberry.contracts.decision import (
     RejectedOption,
     SharedDecision,
 )
-from buildberry.publish.shared import People, for_the_repo, people_named
+from buildberry.notes.names import People
+from buildberry.publish.shared import for_the_repo, people_named
 
 from .conftest import decided
 
