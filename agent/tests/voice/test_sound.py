@@ -1,7 +1,6 @@
-"""How a text is spelled for the voice, what the voice service is sent, and the clips that are made once."""
+"""How a text is spelled for the voice, what the voice service is sent, and how the chimes sound."""
 
 import asyncio
-import itertools
 import re
 
 import numpy as np
@@ -10,10 +9,10 @@ from pydantic import SecretStr
 
 from buildberry.contracts.events import ServiceHealth
 from buildberry.hearing.letters import HINDI
-from buildberry.voice.clips import Clips
+from buildberry.voice.chimes import chime_in, chime_out
 from buildberry.voice.sarvam import LATE_SECONDS, NoVoice, Sarvam
 from buildberry.voice.script import for_the_voice
-from buildberry.voice.silence import KEPT_MS, start_of_sound, without_silence
+from buildberry.voice.silence import KEPT_MS, start_of_sound
 
 from .conftest import PretendSarvam
 
@@ -32,9 +31,8 @@ def tone(ms: int) -> bytes:
     return np.full(24 * ms, 4000, np.int16).tobytes()
 
 
-def test_the_silence_around_the_sound_is_cut_off() -> None:
+def test_the_silence_before_the_sound_is_cut_off() -> None:
     quiet = bytes(48 * 200)
-    assert len(without_silence(quiet + tone(500) + quiet)) == 48 * (500 + 2 * KEPT_MS)
     assert start_of_sound(quiet + tone(500)) == 48 * (200 - KEPT_MS)
     assert start_of_sound(quiet) is None
     assert start_of_sound(tone(10)) == 0
@@ -91,18 +89,11 @@ async def test_a_service_that_refuses_is_told_and_comes_back(sarvam: PretendSarv
     assert [one.state for one in talker.told] == ["down", "ok"]
 
 
-async def test_the_clips_are_made_once(sarvam: PretendSarvam) -> None:
-    talker = Talker(sarvam)
-    for _ in range(2):
-        clips = Clips("somebody", ("Ek second.", "Ek minute."))
-        await clips.make(talker.sarvam.say)
-    assert len(sarvam.said) == 2
-    picked = [clips.pick() for _ in range(6)]
-    assert all(one and other and one[0] != other[0] for one, other in itertools.pairwise(picked))
-
-
-async def test_without_the_service_there_are_no_clips(sarvam: PretendSarvam) -> None:
-    sarvam.refuses = True
-    clips = Clips("somebody", ("Ek second.",))
-    await asyncio.wait_for(clips.make(Talker(sarvam).sarvam.say), 5)
-    assert clips.pick() is None
+def test_the_chimes_are_two_short_sounds_that_dont_click() -> None:
+    both = [np.frombuffer(chime(0.1), "<i2").astype(int) for chime in (chime_in, chime_out)]
+    for chime in both:
+        assert len(chime) < 24_000 / 2, "under half a second"
+        assert abs(np.abs(chime).max() - 0.1 * 32767) <= 1
+        assert (chime[0], chime[-1]) == (0, 0)
+    assert not np.array_equal(*both)
+    assert not any(chime_in(0))

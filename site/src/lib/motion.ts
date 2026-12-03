@@ -1,5 +1,6 @@
 // How things move. It works on the elements on the page, so it doesn't matter what drew them. Only transform and
-// opacity are animated. The rules behind the numbers are in design/look/ux.md, under "Motion".
+// opacity are animated, and on the map its lines and the colour of the decision that's picked. The rules behind the
+// numbers are in design/look/ux.md, under "Motion".
 
 /** One thing going to a new place. */
 const CARRY = "cubic-bezier(.32, .72, 0, 1)";
@@ -166,7 +167,17 @@ export interface Before {
   titleWords: WasWord[];
   /** The words of every title by its card, wherever it was on the left. */
   cards: Map<string, WasWord[]>;
+  /** The title that goes along when a decision is opened, or left again. */
+  theTitle: WasWord[];
+  /** The block of colour of the decision that's picked on the map. */
+  picked: Was | null;
+  /** Everything on the map or the list that keeps its name when it gets another place. */
+  places: Map<string, Was>;
+  /** The map's lines, as they were drawn. */
+  lines: Set<string>;
 }
+
+const lineOf = (line: Element) => `${line.getAttribute("data-line")} ${line.getAttribute("d")}`;
 
 export function before(root: Root): Before {
   settle();
@@ -182,6 +193,10 @@ export function before(root: Root): Before {
     side: look(one(root, ".side > .bg"), true),
     titleWords: wordsIn(one(root, ".point h1")),
     cards: new Map(cards),
+    theTitle: wordsIn(one(root, ".the-title")),
+    picked: look(one(root, ".node.picked > .bg"), true),
+    places: new Map(all(root, "[data-at]").map((el) => [el.dataset.at ?? "", look(el) as Was])),
+    lines: new Set(all(root, "[data-line]").map(lineOf)),
   };
 }
 
@@ -285,7 +300,93 @@ export const land = (rows: Element[]) =>
 /** The record turns to its other page. */
 export const turnPage = (root: Root) => rise(all(root, ".rows li"), 0, 20);
 
+// ---- the decisions
+
+const DRAW_MS = 420;
+const LINES = { join: 260, swap: 420, clash: 560 };
+/** The last column comes in this much after the first one, however many there are. */
+const COLUMNS_MS = 320;
+
+function drawLines(lines: Element[], delays: (kind: keyof typeof LINES) => number) {
+  for (const line of lines) {
+    const kind = (Object.keys(LINES) as (keyof typeof LINES)[]).find((name) => line.classList.contains(name));
+    if (!kind) continue;
+    if (line.classList.contains("head")) fade(line, 120, delays(kind) + DRAW_MS * 0.6);
+    else {
+      const drawn = [
+        { strokeDasharray: "1 1", strokeDashoffset: 1 },
+        { strokeDasharray: "1 1", strokeDashoffset: 0 },
+      ];
+      run(line, drawn, DRAW_MS, CARRY, delays(kind));
+    }
+  }
+}
+
+/**
+ * Decisions come in meeting by meeting, then the lines that join them. The picked one's words don't, when they're
+ * already on their way from another page.
+ */
+export function draw(root: Root, titleCame = false) {
+  if (!one(root, ".plan")) {
+    const around = "h2, li, .open > *, .the-title ~ *";
+    const parts = all(root, ".list section").map((section) =>
+      titleCame && one(section, ".the-title") ? all(section, around).filter((el) => !one(el, ".the-title")) : [section],
+    );
+    return parts.forEach((els, i) => {
+      rise(els, i * 40, 0);
+    });
+  }
+  const nodes = all(root, ".node");
+  const last = Math.max(1, ...nodes.map((node) => Number(node.dataset.column)));
+  const gap = Math.min(45, COLUMNS_MS / last);
+  all(root, ".plan .m").forEach((meeting, i) => {
+    run(meeting, from(6), MS.arrive, ARRIVE, i * gap);
+  });
+  fade(one(root, ".plan .areas"));
+  for (const node of nodes) {
+    const coming = titleCame && one(node, ".the-title") ? one(node, ".bg") : node;
+    run(coming, from(8), MS.arrive, ARRIVE, 60 + Number(node.dataset.column) * gap);
+  }
+  drawLines(all(root, "[data-line]"), (kind) => LINES[kind]);
+  for (const pill of all(root, ".pill")) fade(pill, MS.arrive, pill.classList.contains("y") ? 700 : 560);
+}
+
+/** Another decision is picked. The one block of colour goes there, and the column beside it tells about it. */
+export function pick(root: Root, was: Before) {
+  carry(one(root, ".node.picked > .bg"), was.picked, 0, 320);
+  const words = one(root, ".node.picked > span");
+  const body = words && getComputedStyle(document.body).color;
+  if (body && was.picked && !calm()) run(words, [{ color: body }, { color: "#fff" }], 100, "linear", 90);
+  rise(all(root, ".panel > *, .list .open > *"), 0, 22, 8);
+}
+
+/** Something was decided, replaced or found. What was there goes to its new place, and what's new comes after it. */
+export function rearrange(root: Root, was: Before) {
+  const fresh: HTMLElement[] = [];
+  for (const el of all(root, "[data-at]")) {
+    const old = was.places.get(el.dataset.at ?? "");
+    const to = el.getBoundingClientRect();
+    if (!old) fresh.push(el);
+    else if (!calm() && (Math.abs(old.box.left - to.left) > 1 || Math.abs(old.box.top - to.top) > 1)) {
+      const start = `translate(${old.box.left - to.left}px, ${old.box.top - to.top}px)`;
+      run(el, [{ transform: start }, { transform: "none" }], 420, CARRY);
+    }
+  }
+  rise(fresh, was.places.size > 0 ? 200 : 0);
+  const lines = all(root, "[data-line]").filter((line) => !was.lines.has(lineOf(line)));
+  drawLines(lines, () => 360);
+  for (const pill of all(root, ".pill")) {
+    if (lines.some((line) => line.dataset.line === pill.dataset.of)) fade(pill, 200, 700);
+  }
+}
+
+/** What was asked for has come, after the page was there. */
+export const come = (root: Root) => rise(all(root, `${PARTS}, .the-title, .panel > *`), 0);
+
 // ---- one page turning into another
+
+/** What comes up around the things that travel, on every page but the board. */
+const PARTS = ".stage > :not(.bar):not(.find):not(.the-title):not(.scroll):not(.list), .facts > div";
 
 let left: { was: Before; at: number; from: string } | null = null;
 const FRESH_MS = 3_000;
@@ -295,27 +396,39 @@ export function leave(page: string) {
   left = { was: before(document), at: performance.now(), from: page };
 }
 
-/** What is the same thing on both pages travels, and the rest comes up around it. */
-export function arrive(root: HTMLElement, page: string) {
+/**
+ * What is the same thing on both pages travels, and the rest comes up around it. It's true if a title came along from
+ * the other page.
+ */
+export function arrive(root: HTMLElement, page: string): boolean {
   const old = left;
   left = null;
-  if (!old || old.from === page || performance.now() - old.at > FRESH_MS) return;
-  if (calm()) return run(root, [], 0);
+  if (!old || old.from === page || performance.now() - old.at > FRESH_MS) return false;
+  if (calm()) {
+    run(root, [], 0);
+    return false;
+  }
   carry(one(root, ".side > .bg"), old.was.side, 0, 360);
   const parts =
     page === "board"
       ? ".agent > div, .point > *, .slot > :not(.bg), .talk, .rec header, .rows"
-      : ".stage > :not(.bar), .rail > :not(.bg)";
-  rise(all(root, parts), 60);
-  if (page !== "board") return;
+      : ".stage > :not(.bar):not(.the-title):not(.scroll):not(.list), .rail > :not(.bg)";
+  const title = one(root, ".the-title");
+  const came = title !== null && old.was.theTitle.length > 0;
+  // What's under a title that travels waits until it has passed.
+  rise(all(root, parts), came && page !== "board" ? 180 : 60);
+  if (came) carryWords(title, old.was.theTitle);
+  else if (!one(root, ".plan, .list")) rise([title]);
+  if (page !== "board") return came;
   const face = one(root, ".agent .face");
-  if (!face) return;
+  if (!face) return came;
   ghost(old.was.slot, face.getBoundingClientRect());
   const grow = [
     { opacity: 0, transform: "scale(.86)" },
     { opacity: 1, transform: "none" },
   ];
   run(face, grow, MS.arrive, ARRIVE, 240);
+  return came;
 }
 
 /** The line under the chosen place slides there, and its checks come up. */

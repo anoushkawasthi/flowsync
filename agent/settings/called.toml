@@ -4,7 +4,8 @@
 # that changes, change this line too. Common words don't belong here, because each of them would call it.
 misheard = ["nowa", "novaa", "novah", "knova"]
 
-# Seconds in which the same person can ask again without the name, after an answer.
+# Seconds in which the same person can ask again without the name, after an answer. When they have passed, the
+# conversation is over. A stop ends it at once.
 follow_up_seconds = 10.0
 
 # Seconds in which a question may begin after the name alone, or after the Ask button.
@@ -13,7 +14,8 @@ question_seconds = 10.0
 # Seconds of pause in which somebody may go on with what they were saying to it.
 pause_seconds = 2.5
 
-# Seconds without another word before its name alone, or "ruko" alone, stops an answer that's being spoken.
+# Seconds without another word before its name alone begins a conversation, and before its name or "ruko" alone stops an
+# answer that's being spoken.
 stop_seconds = 0.4
 
 # Earlier lines of talk that go along with a question or an order, so that "that one" can be understood.

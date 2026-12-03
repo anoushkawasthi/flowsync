@@ -11,7 +11,6 @@ from ..contracts.inside import MeetingEnded, MeetingStarted
 from ..hub.store import Store
 from ..settings import SettingsError, key, load
 from ..sound.socket import line_of
-from .clips import Clips
 from .own import own_words
 from .sarvam import Sarvam
 from .script import for_the_voice
@@ -38,11 +37,9 @@ async def run(bus: Bus, make_speech: Callable[[Bus, VoiceSettings], Sarvam] = sa
             async for _ in messages:
                 pass
             return
-        clips = Clips(f"{settings.speaker}-{settings.pace:g}", settings.one_second)
-        voice = Voice(bus, line_of(bus), speech, clips, own_words(bus), settings)
+        voice = Voice(bus, line_of(bus), speech, own_words(bus), settings)
         speaking = asyncio.create_task(voice.run())
         ready: asyncio.Task[None] | None = None
-        making: asyncio.Task[None] | None = None
         try:
             async for message in messages:
                 voice.take(message)
@@ -50,12 +47,11 @@ async def run(bus: Bus, make_speech: Callable[[Bus, VoiceSettings], Sarvam] = sa
                     voice.muted = store.latest().switches.muted  # it may have been on before the program was started
                     if ready is None:
                         ready = asyncio.create_task(speech.stay_ready())
-                        making = asyncio.create_task(clips.make(speech.say))
                 elif isinstance(message, MeetingEnded) and ready:
                     ready.cancel()
                     ready = None
         finally:
-            tasks = [task for task in (speaking, ready, making) if task]
+            tasks = [task for task in (speaking, ready) if task]
             for task in tasks:
                 task.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)

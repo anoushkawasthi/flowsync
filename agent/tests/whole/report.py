@@ -107,9 +107,8 @@ def _list(some: list[dict[str, Any]]) -> str:
 
 
 def calls(held: Held, meeting: WholeMeeting) -> Iterator[tuple[str, ...]]:
-    """Each call, what was answered, and the seconds from its last word to the first sound and to the answer."""
+    """Each call, what was answered, and the seconds from its last word to the answer's first sound."""
     begun = {one["answer"]: one["ms"] for one in held.of("voice_begins") if one["answer"]}
-    clips = [one["ms"] for one in held.of("voice_begins") if not one["answer"]]
     first_seen: dict[str, int] = {}
     for one in held.messages("answer"):
         first_seen.setdefault(one["message"]["answer"]["id"], one["ms"])
@@ -119,25 +118,23 @@ def calls(held: Held, meeting: WholeMeeting) -> Iterator[tuple[str, ...]]:
     for line, right, says in sorted(asked, key=lambda one: names.index(one[0])):
         text = next(one.text for one in meeting.lines if one.id == line)
         if line not in held.said:
-            yield text, right, "NOT ASKED", "", "", ""
+            yield text, right, "NOT ASKED", "", ""
             continue
         over = held.ended(line)
         later = [held.said[name]["start"] for name in names[names.index(line) + 1 :] if name in held.said]
         until = later[0] if later else over + 60_000
         mine = [name for name, at in first_seen.items() if held.said[line]["start"] < at < until + 2500]
         if not mine:
-            yield text, right, "NO ANSWER", "", "", ""
+            yield text, right, "NO ANSWER", "", ""
             continue
         answer = held.answers[mine[0]]
         sound = begun.get(mine[0])
-        waiting = [at for at in clips if over - 500 < at < (sound or over + 20_000)]
         good = any(word.lower() in answer["text"].lower() for word in says)
         more = f" AND {len(mine) - 1} MORE" if len(mine) > 1 else ""
         yield (
             text,
             right,
             ("" if good else "WRONG? ") + answer["text"] + more + f" [{', '.join(answer['records'])}]",
-            f"{(min([*waiting, sound or over]) - over) / 1000:.1f}" if sound else "",
             f"{(sound - over) / 1000:.1f}" if sound else "no voice",
             answer["voice"],
         )
@@ -154,7 +151,7 @@ def report(folder: Path) -> Iterator[str]:
     meeting, held = the_meeting(), Held(folder)
     yield from _table(("Right answer", "On the board", ""), cards(held, meeting))
     yield ""
-    yield from _table(("Said", "Right", "Answered", "First sound, s", "Answer, s", "Voice"), calls(held, meeting))
+    yield from _table(("Said", "Right", "Answered", "Began after, s", "Voice"), calls(held, meeting))
     yield ""
     late = [held.ended(line) for line in meeting.answers.hand.lines if line in held.said]
     for one in held.messages("hand_up"):

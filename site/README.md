@@ -7,6 +7,8 @@ The pages people see during and after a meeting. It's a static Next.js build tha
 | `/` | Start a meeting at the table or from a recording, with a check of what it needs. Past meetings are beside it |
 | `/board` | The live board: one large thing at a time, what the agent is doing, and every item in its numbered place |
 | `/board?meeting=<id>` | The board of a past meeting |
+| `/decisions` | Every decision on a map: a column for each meeting, a row for each area, and lines for what replaced, depends on or conflicts with what. It's also a list, which is what a phone opens. The search goes through both |
+| `/decision?id=<id>` | One decision: the choice, the reason, what was turned down, its conditions, owner and history, the exact words and the voice |
 
 ## Run it
 
@@ -33,7 +35,9 @@ npm run dev
 | `src/lib/live.ts` | Everything a page knows about the meeting, and how each message from the program changes it |
 | `src/lib/connection.ts` | The line to the program. It opens again by itself and then gets everything there is to show |
 | `src/components/board/scene.ts` | What the board shows, worked out from that. No drawing |
-| `src/components/board/moves.tsx`, `src/lib/motion.ts` | What moves when one scene becomes the next |
+| `src/components/decisions/decisions.ts` | What the decision pages show: the ties, the areas, the search, the talk around the words, and why there's no voice. No drawing |
+| `src/components/decisions/plan.ts` | Where everything on the map goes, and the way each line takes |
+| `src/components/board/moves.tsx`, `src/components/decisions/moves.tsx`, `src/lib/motion.ts` | What moves when one scene becomes the next |
 | `src/app/style.css` | The look from `design/look/`. `controls.css` has what the pages need beyond it |
 
 The messages and the names people see come from `contracts/`.
