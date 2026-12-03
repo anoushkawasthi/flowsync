@@ -1140,3 +1140,11 @@
     min-height: 0;
   }
 }
+
+/* Beside the side column, the box with the start button keeps to the page's edges, like the lines and the checks
+   above it, so it doesn't run up against the side column. */
+@media (min-width: 938px) {
+  .site:not(.meet) .start .agree {
+    margin-inline: 0;
+  }
+}
