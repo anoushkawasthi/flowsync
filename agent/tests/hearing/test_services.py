@@ -151,7 +151,7 @@ async def test_soniox_gives_a_line_to_each_voice_without_a_pause() -> None:
 
 
 async def test_one_word_alone_is_no_new_voice() -> None:
-    said = [Word(" REST", 400, 800, "1"), Word(" final?", 800, 1200, "1"), Word(" Nova?", 2500, 2900, "2")]
+    said = [Word(" REST", 400, 800, "1"), Word(" final?", 800, 1200, "1"), Word(" Suno?", 2500, 2900, "2")]
     said += [Word(" Haan.", 5000, 5400, "1")]
     async with listening(Soniox, SonioxStandIn(said).talk) as listener:
         lines = await listener.hear(pieces((0, 8000)))
