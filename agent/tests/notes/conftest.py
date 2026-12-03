@@ -38,6 +38,8 @@ HUB = HubSettings(port=8790, pages="", last_words_seconds=0.05, busy_load=1000, 
 SETTINGS = NotesSettings(batch_seconds=5, lines_before=24, most_new_lines=40, lines_around=4)
 EARLIER = "meeting-earlier"
 NOTHING: dict[str, Any] = {"heard": [], "decided": [], "new": [], "changes": [], "withdraw": []}
+QUIET = 50
+"""Turns for what was started to take its next steps."""
 
 
 class Room:
@@ -105,9 +107,15 @@ class Room:
         self.store.close()
 
     async def rest(self) -> None:
-        """Let everybody take what was published, without waiting for Claude."""
-        for _ in range(50):
+        """Let everybody take what was published, without waiting for Claude.
+
+        It returns when nobody has had anything left to read for QUIET turns of the event loop in a row.
+        """
+        quiet = 0
+        while quiet < QUIET:
             await asyncio.sleep(0)
+            readers = (self.engine._messages, self._to_notes)
+            quiet = 0 if any(one._waiting.qsize() for one in readers) else quiet + 1
 
     async def publish(self, *messages: Pattern) -> None:
         for message in messages:

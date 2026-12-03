@@ -30,6 +30,8 @@ HUB = HubSettings(port=8790, pages="", last_words_seconds=0.05, busy_load=1000, 
 NAME = brand().agent.name
 POSTGRES = "decision-sessions-in-postgres"
 ANSWER = (f"records: {POSTGRES}\n", "Ek extra server chalana padta, ", "isliye. Postgres hi hai.")
+QUIET = 60
+"""Turns for what was started to take its next steps."""
 
 
 class Room:
@@ -71,9 +73,15 @@ class Room:
         self.store.close()
 
     async def rest(self) -> None:
-        """Let everybody take what was published, without waiting for Claude."""
-        for _ in range(60):
+        """Let everybody take what was published, without waiting for Claude.
+
+        It returns when nobody has had anything left to read for QUIET turns of the event loop in a row.
+        """
+        quiet = 0
+        while quiet < QUIET:
             await asyncio.sleep(0)
+            readers = (self.engine._messages, self._to_agent)
+            quiet = 0 if any(one._waiting.qsize() for one in readers) else quiet + 1
 
     async def publish(self, *messages: Pattern) -> None:
         for message in messages:
