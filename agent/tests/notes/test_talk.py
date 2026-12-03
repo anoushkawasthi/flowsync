@@ -1,13 +1,16 @@
 """What becomes of Claude's replies to the talk: what's made up is left out, and the rest lands on the board."""
 
-from datetime import date
+from datetime import date, timedelta
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
 from buildberry.brand import brand
+from buildberry.contracts.decision import DecisionRecord, PrivateDecision, SharedDecision
 from buildberry.contracts.events import StepRequest
+from buildberry.contracts.inside import RecordWritten
 from buildberry.contracts.steps import CardChanges, ChangeCard
+from buildberry.notes.dialogue import BEGAN_AT
 
 if TYPE_CHECKING:
     from .conftest import Room
@@ -194,7 +197,7 @@ async def test_claude_is_told_which_lines_say_final(room: "Room") -> None:
 
 @pytest.mark.parametrize(("owner", "kind"), [(None, "idea"), ("Asha", "job")])
 async def test_a_job_that_nobody_has_can_be_settled(room: "Room", owner: str | None, kind: str) -> None:
-    await room.hear(1, "Index laga do.", {"new": [room.new("Add an index", "job")]} | NOTHING_ELSE)
+    await room.hear(1, "Index kaun lagayega?", {"new": [room.new("Add an index", "job")]} | NOTHING_ELSE)
     change = room.change("card-add-an-index", ("line-2",), text="Add an index on user_id", owner=owner)
     reply = NOTHING_ELSE | {"new": [], "changes": [change], "decided": decided("card-add-an-index", "line-2")}
     await room.hear(2, "Sahi hai, user_id pe.", reply)
@@ -208,3 +211,124 @@ async def test_a_made_up_card_alone_settles_nothing(room: "Room") -> None:
     await room.hear(2, "Final.", NOTHING_ELSE | {"new": [], "decided": decided("card-that-was-never-made", "line-2")})
     assert room.questions == ()
     assert list(room.cards) == ["card-cron-or-a-queue"]
+
+
+@pytest.mark.parametrize(
+    ("words", "owner", "kind"),
+    [
+        ("Reports table pe index add kar do.", None, "idea"),
+        ("Reports table pe index chahiye, kaun karega?", None, "job"),
+        ("Who adds the index?", None, "job"),
+        ("Index kisko dena hai?", None, "job"),
+        ("Main index add kar deta hoon.", None, "job"),
+        ("I'll add the index.", None, "job"),
+        ("Tum index add kar do.", None, "job"),
+        ("Kabir, index add kar do.", "Kabir", "job"),
+    ],
+)
+async def test_an_order_to_nobody_is_an_idea(room: "Room", words: str, owner: str | None, kind: str) -> None:
+    job = room.new("Add an index to the reports table", "job", owner=owner)
+    await room.hear(1, words, {"new": [job]} | NOTHING_ELSE)
+    card = room.cards["card-add-an-index-to-the-reports-table"]
+    assert (card.kind, card.status) == (kind, "open" if kind == "job" else None)
+
+
+async def test_a_yes_to_an_order_to_nobody_asks_if_its_final(room: "Room") -> None:
+    card = "card-add-an-index"
+    await room.hear(1, "Index add kar do.", {"new": [room.new("Add an index", "job")]} | NOTHING_ELSE)
+    await room.hear(2, "Haan, sahi hai.", NOTHING_ELSE | {"new": [], "decided": decided(card, "line-2")})
+    (question,) = room.questions
+    assert question.card == card
+
+
+async def test_an_order_to_nobody_is_a_job_once_somebody_has_it(room: "Room") -> None:
+    card = "card-add-an-index"
+    await room.hear(1, "Index add kar do.", {"new": [room.new("Add an index", "job")]} | NOTHING_ELSE)
+    await room.hear(
+        2, "Asha karegi.", NOTHING_ELSE | {"new": [], "changes": [room.change(card, ("line-2",), owner="Asha")]}
+    )
+    assert (room.cards[card].kind, room.cards[card].owner, room.cards[card].status) == ("job", "Asha", "open")
+
+
+async def test_a_job_with_a_day_stays_one(room: "Room") -> None:
+    job = room.new("Add an index", "job", due="2026-12-04")
+    await room.hear(1, "Index Friday tak add ho jaye.", {"new": [job]} | NOTHING_ELSE)
+    assert room.cards["card-add-an-index"].kind == "job"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Speaker recalls calling the cron job final, and now wants to change it",
+        "speaker-2 says the reports are late",
+        "The speaker now wants to change it",
+        "Somebody remembers that the queue was slow",
+        "Kabir recalls that cron was chosen",
+        "The team talked about the reports",
+    ],
+)
+async def test_a_card_never_tells_what_somebody_says(room: "Room", text: str) -> None:
+    idea = room.new("Send the reports with a cron job", name="cron")
+    tells = room.new(text, "reason", name="r", about="cron", stance="rejects")
+    await room.hear(1, "Cron job final bola tha, ab badalna hai.", {"new": [idea, tells]} | NOTHING_ELSE)
+    assert list(room.cards) == ["card-send-the-reports-with-a-cron-job"]
+    change = room.change("card-send-the-reports-with-a-cron-job", ("line-2",), text=text)
+    await room.hear(2, "Haan.", NOTHING_ELSE | {"new": [], "changes": [change]})
+    assert room.cards["card-send-the-reports-with-a-cron-job"].text == "Send the reports with a cron job"
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "Speaker volume is too low on old phones",
+        "Students say what they ate in the app",
+        "Kabir looks after the reports",
+        "The team wants fewer servers",
+    ],
+)
+async def test_a_card_about_the_project_stays(room: "Room", text: str) -> None:
+    await room.hear(1, "Toh aisa karte hain.", {"new": [room.new(text)]} | NOTHING_ELSE)
+    assert [card.text for card in room.cards.values()] == [text]
+
+
+async def test_what_an_earlier_meeting_settled_isnt_asked_again(room: "Room") -> None:
+    await room.publish(RecordWritten(record=earlier("The reports are sent by a cron job.")))
+    again = room.new("Send reports by cron job", name="cron")
+    await room.hear(
+        1, "Reports cron job se. Final.", {"new": [again]} | NOTHING_ELSE | {"decided": sent_by_cron("cron")}
+    )
+    assert (room.questions, room.cards) == ((), {})
+
+    other = room.new("Send reports by a queue", name="queue")
+    settled = [{"card": "queue", "settles": "The reports are sent by a queue.", "lines": ["line-2"]}]
+    other["lines"] = ["line-2"]
+    await room.hear(2, "Nahi, queue se. Final.", {"new": [other]} | NOTHING_ELSE | {"decided": settled})
+    assert [question.card for question in room.questions] == ["card-send-reports-by-a-queue"]
+
+
+async def test_what_this_meeting_settled_isnt_asked_again(room: "Room") -> None:
+    new = room.new("Send reports by cron job", name="cron")
+    await room.hear(1, "Cron job se. Final.", {"new": [new]} | NOTHING_ELSE | {"decided": sent_by_cron("cron")})
+    await room.answer("final")
+    again = room.new("Reports will be sent by cron job", name="cron", lines=("line-2",))
+    reply = {"new": [again]} | NOTHING_ELSE | {"decided": sent_by_cron("cron", "line-2")}
+    await room.hear(2, "Haan, cron job se hi. Final.", reply)
+    assert (room.questions, list(room.cards)) == ((), ["card-send-reports-by-cron-job"])
+
+
+def sent_by_cron(card: str, line: str = "line-1") -> list[dict[str, Any]]:
+    return [{"card": card, "settles": "Reports will be sent by cron job", "lines": [line]}]
+
+
+def earlier(choice: str) -> DecisionRecord:
+    """A decision of an earlier meeting."""
+    shared = SharedDecision(
+        id="decision-reports",
+        title="Reports",
+        choice=choice,
+        why="",
+        status="final",
+        decided_at=BEGAN_AT - timedelta(days=7),
+        meeting_id="meeting-before",
+    )
+    return DecisionRecord(shared=shared, private=PrivateDecision())

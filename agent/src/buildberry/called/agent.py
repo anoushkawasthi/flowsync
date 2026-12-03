@@ -7,6 +7,7 @@ import asyncio
 import logging
 import time
 from collections.abc import Callable, Mapping
+from contextlib import suppress
 from uuid import uuid4
 
 from ..answer import Answered, Asked, LookedUp, open_jobs, write_answer
@@ -22,6 +23,7 @@ from ..contracts.events import (
     Ask,
     CallOnHand,
     DismissHand,
+    EndMeeting,
     HandDown,
     HandUp,
     Heard,
@@ -37,10 +39,17 @@ from ..notes.words import speaker_of
 from .calls import Call, CalledSettings, Calls
 from .conversation import ConversationBegan, ConversationOver
 from .greeting import greet
-from .name import agents_name, only_ruko, shape
+from .name import Kind, agents_name, ends_the_meeting, only_ruko, shape
 from .orders import NOT_CLEAR, Order, carry_out, read_order
 
 log = logging.getLogger(__name__)
+
+NO_VOICE_SECONDS = 0.5
+"""When the voice hasn't taken a goodbye by then, it's only written."""
+GOODBYE_SECONDS = 10.0
+"""A goodbye is over by then, whatever the voice says."""
+_AT_ONCE: tuple[Kind, ...] = ("hello", "bye", "end")
+"""What's answered without Claude."""
 
 TAKEN: tuple[type[Pattern], ...] = (
     MeetingStarted,
@@ -113,7 +122,7 @@ class Agent:
                 self._calls.press(self._clock)
                 self._is_called()
             case Ask(text=str(text)):
-                self._do(Call(shape(text) or "question", text, "typed"))
+                self._do(Call("end" if ends_the_meeting(text) else shape(text) or "question", text, "typed"))
             case StopSpeaking():
                 if message.request in self._stops:  # it was told by what was said, which may be a new question
                     self._stops.remove(message.request)
@@ -210,7 +219,7 @@ class Agent:
             self._called_soon.cancel()
             self._called_soon = None
         said = self._name.said(line.text)
-        if self._talking or said is None or said.kind in ("bye", "stop") or self._calls.knows(line):
+        if self._talking or said is None or said.kind in ("bye", "stop", "end") or self._calls.knows(line):
             return
         if line.settled or len(said.words.split()) > 1:
             self._is_called(line)
@@ -297,7 +306,7 @@ class Agent:
         return bool(known and call.lines and known[0].id == call.lines[0].id)
 
     def _ask(self, call: Call) -> None:
-        if call.kind not in ("hello", "bye"):  # what follows a greeting in the next line is asked for the first time
+        if call.kind not in _AT_ONCE:  # what follows a greeting in the next line is asked for the first time
             self._asked, self._was_meant, self._made_sure = call, None, None
         self._waiting.put_nowait(call)
 
@@ -344,7 +353,7 @@ class Agent:
         started = time.monotonic()
         name = f"answer-{uuid4().hex[:12]}"
         asked = Asked(call.words, call.how, call.lines)
-        if call.how != "follow_up" and call.kind not in ("hello", "bye"):  # the first may well be meant for the others
+        if call.how != "follow_up" and call.kind not in _AT_ONCE:  # the first may well be meant for the others
             self._think()
 
         def say(piece: str) -> None:
@@ -372,6 +381,9 @@ class Agent:
             voice="off",
             said="",
         )
+        if call.kind == "end":
+            await self._end_the_meeting(answer)
+            return
         self._bus.publish(AnswerGiven(at=None, answer=answer))
         log.info("answered in %.1f s", time.monotonic() - started)
         if call.kind == "bye":
@@ -381,12 +393,29 @@ class Agent:
             self._speaker, self._asked_back = call.speaker, _asks_back(answered.text)
             self._calls.answered(call.speaker, self._clock, self._asked_back)
 
+    async def _end_the_meeting(self, goodbye: Answer) -> None:
+        """End it when the goodbye was heard, unless somebody stopped it or wants something else meanwhile."""
+        with self._bus.subscribe(AnswerGiven) as given, suppress(TimeoutError):
+            self._bus.publish(AnswerGiven(at=None, answer=goodbye))
+            async with asyncio.timeout(NO_VOICE_SECONDS) as limit:
+                async for message in given:
+                    if message.answer.id != goodbye.id or message.answer == goodbye:
+                        continue
+                    if message.answer.voice not in ("waiting", "speaking"):
+                        break
+                    limit.reschedule(asyncio.get_running_loop().time() + GOODBYE_SECONDS)
+        if self._silenced or not self._waiting.empty():
+            log.info("the meeting goes on")
+            return
+        self._end_the_conversation()
+        self._bus.publish(EndMeeting(request=uuid4().hex))
+
     async def _find_answer(self, call: Call, asked: Asked, say: Callable[[str], None]) -> Answered | None:
         """What it says, or None if it wasn't meant. The words say what it's asked, and Claude may know better.
 
         Where the words don't tell, it's read as both at once, so that nobody waits for one after the other.
         """
-        if call.kind in ("hello", "bye"):
+        if call.kind in _AT_ONCE:
             text = greet(call, self._name_of(call), self._greeted)
             self._greeted += call.kind == "hello"
             say(text)

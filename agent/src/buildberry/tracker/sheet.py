@@ -5,6 +5,7 @@ answer once. Whoever knows its address and the secret can write into the sheet, 
 an error.
 """
 
+import asyncio
 import json
 import logging
 import os
@@ -19,12 +20,17 @@ from pydantic import BaseModel, ConfigDict, SecretStr, ValidationError
 from .. import places
 from ..brand import brand
 
+log = logging.getLogger(__name__)
+
 ADDRESS, SECRET = "BUILDBERRY_SHEET_URL", "BUILDBERRY_SHEET_SECRET"
 VERSION = 1
 """The script's. They change together when an older script can't do what's asked of it."""
 
-SECONDS = 60.0
-"""Google can take long to wake a script up."""
+SECONDS = 20.0
+"""How long one request may take. Google mostly answers within a few seconds, also when it has to wake the script up."""
+
+TRIES = 3
+"""Now and then Google never answers a request, and answers the same one at once when it comes again."""
 
 _SCRIPT = Path(__file__).with_name("sheet.gs")
 _AT_GOOGLE = re.compile(r"https://script\.google\.com/(?:a/[^/]+/)?macros/s/[\w-]+/exec")
@@ -187,13 +193,20 @@ class Sheet:
         address = self._place.address.get_secret_value()
         if not is_address(address):
             raise SheetProblem("address", WRONG_ADDRESS)
-        try:
-            response = await self._http.post(address, json=body)
-        except httpx2.HTTPError as error:
-            # Its own message may hold the address.
-            note = "Google took too long to answer" if isinstance(error, httpx2.TimeoutException) else "No connection"
-            raise SheetProblem("network", f"{note}. Check this server's internet connection.") from None
-        return _read(response)
+        for _ in range(TRIES):
+            try:
+                async with asyncio.timeout(SECONDS):
+                    response = await self._http.post(address, json=body)
+                return _read(response)
+            except (TimeoutError, httpx2.TimeoutException):
+                log.info("the sheet didn't answer within %.0f s", SECONDS)
+            except httpx2.HTTPError:  # its own message may hold the address
+                raise _network("No connection") from None
+        raise _network("Google took too long to answer")
+
+
+def _network(note: str) -> SheetProblem:
+    return SheetProblem("network", f"{note}. Check this server's internet connection.")
 
 
 WRONG_ADDRESS = (

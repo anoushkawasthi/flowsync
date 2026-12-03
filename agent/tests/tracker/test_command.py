@@ -86,6 +86,14 @@ def test_google_does_not_answer(google: "Google", run: Run, trouble: str, said: 
     assert google.address not in result.output and "made-up-secret" not in result.output
 
 
+def test_google_never_answers(google: "Google", run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sheet, "SECONDS", 0.2)
+    google.do("trouble", "hangs")
+    result = run("--check")
+    assert result.exit_code == 1 and "Google took too long to answer" in result.output
+    assert google.do("posts") == sheet.TRIES
+
+
 def test_the_sheet_is_not_set_up(new_google: "Google", run: Run) -> None:
     assert "choose `setup`" in run("--check").output
 

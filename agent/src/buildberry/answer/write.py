@@ -19,7 +19,7 @@ from .reply import For, Reply
 log = logging.getLogger(__name__)
 
 JOB = "answer"
-VERSION = 4
+VERSION = 5
 NO_ANSWER = "Abhi jawab nahi mil paya. Thodi der mein phir se poochho."
 """Said when Claude can't be reached or its reply can't be used."""
 

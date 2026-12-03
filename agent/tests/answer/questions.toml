@@ -1,7 +1,8 @@
 # A made-up meeting and what somebody then says to the agent in it. Each has what a good answer must have and mustn't have.
 #
 # `kind` is what the agent has to make of it: an `answer`, an `order`, or `not_for_me`. `records` are the IDs it has to
-# name, `must` and `must_not` are patterns, and `looked_up` says that it has to search the web. `{agent}` is its name.
+# name, `must` and `must_not` are patterns, and `looked_up` says that it has to search the web. With `talk` it's asked in
+# another meeting, where only that was said and nothing is on the board. `{agent}` is its name.
 
 people = ["Asha", "Kabir", "Meera"]
 
@@ -190,6 +191,61 @@ records = []
 looked_up = true
 must = ["\\d"]
 must_not = ["https?:", "\\.org", "\\bhai\\b"]
+
+# Decisions of earlier meetings, when this one has none
+
+[[ask]]
+about = "last"
+who = "Asha"
+words = "{agent}, humne last decision kya liya tha?"
+kind = "answer"
+talk = [["Asha", "Hello, sab sun pa rahe ho?"], ["Kabir", "Haan, awaaz aa rahi hai."]]
+records = ["decision-review"]
+must = ["approval", "\\b2\\b|do dec|second|kal"]
+must_not = ["abhi decide nahi", "koi record"]
+
+[[ask]]
+about = "last"
+who = "Kabir"
+words = "{agent}, I was talking about the last decision we made."
+kind = "answer"
+talk = [["Kabir", "{agent}, what did we decide?"], ["Asha", "Screen share karun?"]]
+records = ["decision-review"]
+must = ["approval", "\\b2\\b|2nd|second|yesterday"]
+must_not = ["nothing", "no record", "abhi decide nahi"]
+
+[[ask]]
+about = "last"
+who = "Meera"
+words = "{agent}, sessions ke liye pehle kya final hua tha?"
+kind = "answer"
+talk = [["Meera", "Chalo, login wala kaam dekhte hain."]]
+records = ["decision-sessions-in-postgres"]
+must = ["Postgres"]
+
+[[ask]]
+about = "change"
+who = "Asha"
+words = "{agent}, kya yeh possible hai?"
+kind = "answer"
+talk = [
+    ["Asha", "Sessions humne Postgres mein final kiye the."],
+    ["Kabir", "Haan, par ab users badh gaye hain."],
+    ["Asha", "Main woh decision change karna chahti hoon, sessions Redis mein rakhte hain."],
+]
+records = ["decision-sessions-in-postgres"]
+must = ["^(haan|ha|bilkul|yes)", "Redis", "\\?$"]
+must_not = ["extra server", "server less", "status"]
+
+[[ask]]
+about = "change"
+who = "Kabir"
+words = "{agent}, can we still change the REST decision?"
+kind = "answer"
+talk = [["Kabir", "I looked at the API again yesterday."]]
+records = ["decision-rest"]
+must = ["^(yes|sure|of course)", "\\?$"]
+must_not = ["more than the project needs", "status", "overkill"]
 
 # Orders, and what isn't for it
 
