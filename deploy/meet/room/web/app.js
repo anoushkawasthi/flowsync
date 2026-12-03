@@ -10,9 +10,11 @@ const arrive = (...things) => things.forEach((thing, i) => still.matches || thin
   [{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }],
   { ...ARRIVE, delay: i * 40, fill: 'backwards' }));
 
+const curly = (text) => text.replaceAll("'", '’');
+
 async function post(path, body = '') {
   const answer = await fetch(path, { method: 'POST', body });
-  if (!answer.ok) throw new Error(await answer.text());
+  if (!answer.ok) throw new Error(curly(await answer.text()));
 }
 
 async function open() {
@@ -61,6 +63,7 @@ function follow() {
 }
 
 function draw(now) {
+  now.what = curly(now.what);
   if ($('state').textContent !== now.state || $('what').textContent !== now.what) {
     $('state').textContent = now.state;
     $('what').textContent = now.what;
@@ -74,13 +77,15 @@ $('test').onclick = () => {
   $('problem').textContent = '';
   post('/test-sound').catch((problem) => { $('problem').textContent = problem.message; });
 };
-// It's typed key by key, so it works from a phone too. Letters outside Latin have their number plus 0x1000000.
+// It's typed key by key and ends with Enter, so it works from a phone too. Letters outside Latin have their number
+// plus 0x1000000.
 $('type').onsubmit = (event) => {
   event.preventDefault();
   for (const letter of $('text').value) {
     const code = letter.codePointAt(0);
     rfb?.sendKey(code < 0x100 ? code : 0x1000000 + code, null);
   }
+  rfb?.sendKey(0xff0d, 'Enter');
   $('text').value = '';
 };
 

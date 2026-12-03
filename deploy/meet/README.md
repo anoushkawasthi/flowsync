@@ -28,7 +28,7 @@ Run these in the folder `agent`:
 
 **For each meeting**
 
-1. Open the private view. Click the browser's address bar, type the meeting's link into the field on the right and press **Type**. Then press Enter in the browser.
+1. Open the private view. Open a new tab in the agent's browser, put the meeting's link into the field beside it and press **Enter**.
 2. Click **Join**. The microphone is allowed already, and there's no camera. In Meet's video settings, choose to receive as little video as it offers, because that's what keeps the server busy.
 3. **Play a test sound into the call** lets people say whether they hear the agent.
 4. Start the meeting on the site with **Google Meet**. The bridge follows the board, so the agent hears the call from then on.
