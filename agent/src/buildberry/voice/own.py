@@ -5,8 +5,8 @@ it can still come through. Then a speech service writes it down as if somebody h
 misheard. Such words are found again in what the agent was saying at that moment, and taken out before anybody else
 reads the line. So it can't call itself, answer itself or put its words on the board as somebody else's.
 
-What people say meanwhile stays, also in the same line. Their lines have to come through, because that's how they stop
-it.
+What people say meanwhile stays, also in the same line, because that's how they stop it. Only one or two words over its
+voice are lost, such as "theek hai", unless they're its name, a word that stops it or a question.
 """
 
 import math
@@ -20,12 +20,17 @@ from rapidfuzz import fuzz
 from ..brand import brand
 from ..bus import Bus
 from ..called.calls import called_settings
+from ..called.name import shape
 from ..contracts.events import Line
 from ..hearing.base import Hearing
 from ..sound.clock import Piece
 
 AFTER_MS = 400
 """How long its last word can stay in the room and on its way."""
+SCRAP = 2
+"""A line with no more words than this, heard while it speaks, is a scrap of its voice, however it was misheard."""
+SCRAP_AFTER_MS = 2000
+"""For this long after it spoke, such a short line is still its own if all the words are."""
 KEPT_MS = 120_000
 """A line can be heard once more this long after it began."""
 ALIKE = 70
@@ -62,7 +67,8 @@ class OwnWords:
     """What the agent has said lately, and when."""
 
     def __init__(self, stops: Iterable[str] = ()) -> None:
-        """`stops` are the words that make it stop. If it isn't saying one itself, a line with one is a person's."""
+        """`stops` are the words that make it stop. A short line with one is always a person's. So is a longer one, if it
+        isn't saying the word itself."""
         self._stops = frozenset(word.lower() for word in stops)
         self.now = 0
         """How far the microphone's sound has come."""
@@ -76,22 +82,44 @@ class OwnWords:
 
     def without(self, line: Line) -> Line:
         """The line as people said it. It has no text if all of it was the agent."""
-        meanwhile = [one for one in self._said if line.start <= one.ended + AFTER_MS and line.end >= one.began]
-        own = [word for one in meanwhile for word in one.words]
         found = list(_WORD.finditer(line.text))
-        if not own or not found:
-            return line
         heard = [word[0].lower() for word in found]
-        mine = _find(heard, own)
+        meanwhile = self._words_around(line, AFTER_MS)
+        if len(heard) <= SCRAP:
+            if self._stops.intersection(heard):
+                return line
+            if self._is_scrap(line, heard, meanwhile):
+                return _nobodys(line)
+        if not meanwhile or not found:
+            return line
+        mine = _find(heard, meanwhile)
         told = any(word in self._stops and not its for word, its in zip(heard, mine, strict=True))
         if sum(mine) >= MOST * len(mine) and not told:
-            return line.model_copy(update={"text": "", "speaker": None})
+            return _nobodys(line)
         text = line.text
         for first, last in reversed(_rows(mine)):
             if last - first >= IN_A_ROW:
                 end = found[last].start() if last < len(found) else len(text)
                 text = text[: found[first].start()] + text[end:]
         return line if text == line.text else line.model_copy(update={"text": text.strip()})
+
+    def _is_scrap(self, line: Line, heard: list[str], meanwhile: list[str]) -> bool:
+        """Whether so short a line is its own voice. A short question isn't, unless it's saying that itself."""
+        around = self._words_around(line, SCRAP_AFTER_MS)
+        if not heard or not around:
+            return False
+        if all(any(_alike(word, its) for its in around) for word in heard):
+            return True
+        return bool(meanwhile) and shape(line.text) is None
+
+    def _words_around(self, line: Line, after: int) -> list[str]:
+        """What it was saying during this line, or until so many milliseconds before it."""
+        near = [one for one in self._said if line.start <= one.ended + after and line.end >= one.began]
+        return [word for one in near for word in one.words]
+
+
+def _nobodys(line: Line) -> Line:
+    return line.model_copy(update={"text": "", "speaker": None})
 
 
 def _words(text: str) -> list[str]:

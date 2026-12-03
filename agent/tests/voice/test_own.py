@@ -61,6 +61,8 @@ def test_its_own_words_are_taken_out(own: OwnWords, heard: str) -> None:
         "{agent}",
         "{agent}, ek server",
         "Haan theek hai",
+        "Ruk jao",
+        "JWT kyun?",
         "Toh ab frontend karte hain",
         "Mujhe lagta hai ki Kabir ko docs likhna chahiye",
         "Nahi yaar, humne Redis ke liye mana kiya tha na?",
@@ -68,6 +70,37 @@ def test_its_own_words_are_taken_out(own: OwnWords, heard: str) -> None:
 )
 def test_what_people_say_meanwhile_stays(own: OwnWords, said: str) -> None:
     assert own.without(line(said)) == line(said)
+
+
+@pytest.mark.parametrize(
+    ("says", "began", "ended", "heard", "start", "end"),
+    [
+        ("Ek second.", 28_900, 29_500, "Theek.", 28_980, 29_040),
+        ("Ek server kam chalana padta.", 29_900, 33_470, "Ek second.", 33_060, 33_360),
+        ("Ek second.", 28_900, 29_500, "Ek second.", 30_900, 31_300),
+    ],
+)
+def test_scraps_of_its_voice_are_taken_out(says: str, began: int, ended: int, heard: str, start: int, end: int) -> None:
+    own = own_words(Bus())
+    own.now = began
+    stretch = own.begin()
+    stretch.say(says)
+    own.now = ended
+    stretch.end()
+    assert own.without(line(heard, start, end)).text == ""
+
+
+def test_what_stops_it_gets_through_even_if_it_says_that_itself() -> None:
+    own = own_words(Bus())
+    own.begin().say(f"Ruko bolo, ya {NAME} bolo.")
+    for text in ("Ruko.", "{agent}", "{agent}, ruko"):
+        assert own.without(line(text)) == line(text)
+
+
+def test_short_lines_after_it_spoke_are_peoples(own: OwnWords) -> None:
+    for text in ("Theek hai", "Haan", "JWT kyun?"):
+        assert own.without(line(text, 16_900, 17_400)).text == text
+    assert own.without(line("Postgres final", 19_000, 19_500)).text == "Postgres final"
 
 
 def test_only_its_own_words_go_from_a_line_with_both(own: OwnWords) -> None:
