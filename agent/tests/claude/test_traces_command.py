@@ -2,7 +2,7 @@ import pytest
 from pydantic import BaseModel
 
 from buildberry.claude import BadReply, Checker, Prompt, trace
-from buildberry.claude.pretend import Reply, Server
+from buildberry.claude.pretend import Reply, Searched, Server
 from buildberry.commands.traces import run
 
 
@@ -31,3 +31,14 @@ async def test_it_shows_what_went_wrong_and_the_money(server: Server, capsys: py
 
     run(which=server.traces[1].id)
     assert '"outcome": "bad_pattern"' in capsys.readouterr().out
+
+
+async def test_a_tool_that_failed_is_counted(server: Server, capsys: pytest.CaptureFixture[str]) -> None:
+    searched = (Searched("one"), Searched("two", error="unavailable"))
+    server.replies = [Reply(("Haan.",), searched=searched)]
+    async with server.claude() as claude:
+        await claude.ask_with_tools("look_up", Prompt("test", 1, "Answer."), "data", check=lambda text, _: text)
+    run(problems=True, days=20000)
+    shown = capsys.readouterr().out
+    assert "1 good, 1 of 2 uses of web_search failed" in shown
+    assert "web_search 'two': unavailable" in shown

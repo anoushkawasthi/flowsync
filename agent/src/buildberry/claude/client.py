@@ -8,7 +8,7 @@ its pattern and its IDs and quotes against the real records (`quotes.py`), and a
 
 The job says which model does it and how, in `agent/settings/claude.toml`. The prompt is a file. What people said or
 wrote is never part of the prompt: it goes in as `stable` and `data`. `stable` is the part that's the same in the next
-call, and Claude remembers it for five minutes at a lower price.
+call. Claude remembers it and the prompt for five minutes, and then reads them faster and at a lower price.
 
 `stream` is the same for a reply that's used while it comes in, such as one that's spoken:
 
@@ -532,7 +532,7 @@ def _request(now: _Try, pattern: dict[str, Any] | None) -> dict[str, Any]:
         **({} if now.how.thinking else {"thinking": {"type": "disabled"}}),
         "model": now.how.model,
         "max_tokens": now.how.most_tokens,
-        "system": now.prompt.text,
+        "system": [{"type": "text", "text": now.prompt.text, "cache_control": {"type": "ephemeral"}}],
         "messages": messages,
         "output_config": output,
         **with_tools,
@@ -540,12 +540,15 @@ def _request(now: _Try, pattern: dict[str, Any] | None) -> dict[str, Any]:
 
 
 async def _use(now: _Try, with_tools: _Tools) -> Round:
-    """Use what Claude asks for, all at once."""
+    """Use what Claude asks for, all at once. What was asked before is answered as it was then."""
     assert now.message is not None
     asked = tools.calls(now.message)
     left = with_tools.until - time.monotonic()
-    uses = await asyncio.gather(*(tools.use(call, with_tools.mine, left) for call in asked))
-    return Round(tools.content(now.message), asked, tuple(uses))
+    known = {(use.tool, use.input): use for use in with_tools.used}
+    new = {(call.name, call.as_text): call for call in asked if (call.name, call.as_text) not in known}
+    uses = await asyncio.gather(*(tools.use(call, with_tools.mine, left) for call in new.values()))
+    known |= zip(new, uses, strict=True)
+    return Round(tools.content(now.message), asked, tuple(known[call.name, call.as_text] for call in asked))
 
 
 def _to_save(now: _Try) -> offline.SavedReply:

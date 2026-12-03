@@ -6,7 +6,7 @@
     answer = await claude.ask_with_tools("count", prompt("count", 1), question, tools=[tool], check=check)
 
 A tool gets its input and gives back text. It knows nothing of who asked. When it goes wrong, Claude reads what the
-problem was, and can ask better or say so.
+problem was, and can ask better or say so. Asking the same again doesn't run it again.
 
 A job says in `claude.toml` how often it may use tools before it has to reply (`rounds`). Searching the web is done by
 Anthropic while Claude writes, so it isn't one of these: a job gets it with `searches`.
@@ -61,6 +61,10 @@ class ToolCall(Settings):
     name: str
     input: dict[str, Any]
 
+    @property
+    def as_text(self) -> str:
+        return json.dumps(self.input, ensure_ascii=False, sort_keys=True)
+
 
 @dataclass(frozen=True)
 class Round:
@@ -87,11 +91,10 @@ class Round:
 async def use(call: ToolCall, tools: Mapping[str, Tool[Any]], seconds: float) -> ToolUse:
     """Use a tool, for its own limit and at most for this many seconds. It never raises what went wrong."""
     started = time.monotonic()
-    asked = json.dumps(call.input, ensure_ascii=False)
 
     def done(output: str = "", problem: str = "") -> ToolUse:
         ms = round((time.monotonic() - started) * 1000)
-        return ToolUse(tool=call.name, input=asked, output=output, problem=problem, ms=ms)
+        return ToolUse(tool=call.name, input=call.as_text, output=output, problem=problem, ms=ms)
 
     tool = tools.get(call.name)
     if tool is None:

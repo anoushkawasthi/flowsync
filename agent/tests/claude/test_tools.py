@@ -125,6 +125,25 @@ async def test_after_the_last_round_it_has_to_reply(server: Server) -> None:
     assert server.asked[-1]["tool_choice"] == {"type": "none"}
 
 
+async def test_the_same_question_to_a_tool_is_only_asked_once(server: Server) -> None:
+    ran: list[str] = []
+
+    async def count(asked: Cards) -> str:
+        ran.append(asked.kind)
+        if asked.kind == "idea":
+            raise OSError("the disk is full")
+        return "3"
+
+    twice = Reply((), stop="tool_use", wants=(("count_cards", {"kind": "job"}), ("count_cards", {"kind": "job"})))
+    server.replies = [twice, wants(kind="idea"), wants(kind="job"), wants(kind="idea"), Reply(("Teen.",))]
+    answer = await ask(server, Tool("count_cards", "Counts.", Cards, count, seconds=1), rounds=4)
+    assert ran == ["job", "idea"]
+    broken = "It went wrong: the disk is full"
+    assert [use.output or use.problem for use in answer.tools] == ["3", "3", broken, "3", broken]
+    (result,) = server.asked[3]["messages"][-1]["content"]
+    assert result["content"] == "3", "Claude still gets a result for each time it asks"
+
+
 async def test_the_seconds_are_for_all_rounds_together(server: Server) -> None:
     slow = wants(kind="job")
     slow.pause = 0.15
