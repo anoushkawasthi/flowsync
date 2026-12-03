@@ -18,7 +18,7 @@ import { useLive, useSaved } from "@/lib/use-live";
 import { useSound } from "@/lib/use-sound";
 import { useMicrophone } from "./microphone";
 import { Past } from "./past";
-import { Ready } from "./ready";
+import { connectionCheck, microphoneCheck, Ready } from "./ready";
 import { About, OnNow, People, ReadAloud, titleToday } from "./setup";
 
 const AGENT = brand.agent.name;
@@ -168,6 +168,17 @@ export function Start() {
             ? `${AGENT} isn’t on its way any more. Start again.`
             : null))
       : null);
+  // A start that can't be pressed says why beside it, and not only in the ready check above.
+  const why =
+    off && !starting && !call.asking
+      ? !live.connected
+        ? connectionCheck(live).text
+        : place === "table" && stuck
+          ? microphoneCheck(microphone).text
+          : place === "recording" && recordings?.length === 0
+            ? "There are no recordings to play yet."
+            : null
+      : null;
   const elsewhere = problem?.because === "in_use" || problem?.because === "taken_over";
 
   return (
@@ -276,9 +287,19 @@ export function Start() {
                   live.
                 </p>
               )}
-              <button className={off ? "btn" : "btn y"} type="submit" disabled={off}>
+              <button
+                className={off ? "btn" : "btn y"}
+                type="submit"
+                disabled={off}
+                aria-describedby={why && !wrong ? "why-not" : undefined}
+              >
                 {starting || call.asking ? "Starting…" : place === "recording" ? "Play it" : "Everyone agreed, start"}
               </button>
+              {why && !wrong && (
+                <span className="why" id="why-not">
+                  {why}
+                </span>
+              )}
               {wrong && (
                 <span className="wrong" role="alert">
                   {wrong}

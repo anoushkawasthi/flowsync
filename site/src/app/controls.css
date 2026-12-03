@@ -705,7 +705,8 @@
 .meet .go {
   margin-top: 1.25rem;
 }
-.slot .wrong {
+.slot .wrong,
+.slot .why {
   flex: 1 1 100%;
   font-size: 1.0625rem;
   font-weight: 600;
