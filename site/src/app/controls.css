@@ -1087,3 +1087,19 @@
     padding: 3.75rem 0.5rem 0.5rem;
   }
 }
+
+/* A side column grows only when it's below the page: beside it, the page takes all the room there is. */
+.site .rail {
+  max-width: none;
+}
+/* Where the side column goes below the page (it needs 62.5rem beside it, and a rem is 15px here), its words start where
+   the page's do, and the map is only as high as it is, so the decision opened on it is right below. */
+@media (max-width: 937px) {
+  .site .rail {
+    padding-inline: 3rem;
+  }
+  .site:not(.as-list) .stage.wide {
+    height: auto;
+    min-height: 0;
+  }
+}
