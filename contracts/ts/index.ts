@@ -1134,7 +1134,7 @@ export interface Play {
   type: "play";
   play: PlayId;
   /**
-   * The answer it's part of, or null for anything else, such as a short `one second`.
+   * The answer it's part of, or null for anything else, such as a chime.
    */
   answer: AnswerId | null;
 }

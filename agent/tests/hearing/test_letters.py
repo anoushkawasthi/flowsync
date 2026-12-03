@@ -29,6 +29,8 @@ HEARD = [
     ("एपीआई का सेटअप और बैकअप", "API ka setup aur backup"),
     ("कस्टमर का फीडबैक आया है कि चेकआउट पेज स्लो है", "Customer ka feedback aaya hai ki checkout page slow hai"),
     ("१०० रिक्वेस्ट", "100 request"),
+    ("हमने इस बारे में बात करी थी, मैं क्या बोलूँ?", "Humne is baare mein baat kari thi, main kya bolun?"),
+    ("क्रैश रुके तो बटन लगाऊं या पेज डालिए?", "Crash ruke toh button lagaun ya page daaliye?"),
 ]
 
 

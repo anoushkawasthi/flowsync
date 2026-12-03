@@ -17,6 +17,7 @@ from typing import Literal, Protocol
 from pydantic import Field
 
 from ..bus import Bus
+from ..called.conversation import ConversationBegan, ConversationOver
 from ..contracts.base import Pattern
 from ..contracts.events import AgentChanged, AgentState, Answer, AnswerGiven, Ask, Heard, Mute, StopSpeaking
 from ..contracts.inside import AnswerPiece, MeetingEnded, MeetingStarted, SoundReached
@@ -24,7 +25,7 @@ from ..contracts.sound import VOICE_RATE
 from ..settings import Settings
 from ..sound.socket import Play, SoundLine
 from . import timings
-from .clips import Clips
+from .chimes import chime_in, chime_out
 from .own import OwnWords, Stretch
 from .sarvam import NoVoice
 from .script import for_the_voice
@@ -44,6 +45,8 @@ TAKEN: tuple[type[Pattern], ...] = (
     AgentChanged,
     AnswerPiece,
     AnswerGiven,
+    ConversationBegan,
+    ConversationOver,
 )
 """What it has to be handed, in the order it was published."""
 
@@ -67,8 +70,7 @@ A_QUESTION_AGO = 15.0
 class VoiceSettings(Settings):
     speaker: str
     pace: float = Field(ge=0.5, le=2)
-    wait_seconds: float = Field(ge=0)
-    one_second: tuple[str, ...]
+    chime_loudness: float = Field(ge=0, le=1)
 
 
 class Speech(Protocol):
@@ -84,7 +86,6 @@ class _Asked:
     over: float
     typed: bool
     understood: float | None = None
-    first_sound: float | None = None
 
 
 @dataclass
@@ -124,13 +125,10 @@ class _Spoken:
 
 
 class Voice:
-    def __init__(
-        self, bus: Bus, line: SoundLine, speech: Speech, clips: Clips, own: OwnWords, settings: VoiceSettings
-    ) -> None:
+    def __init__(self, bus: Bus, line: SoundLine, speech: Speech, own: OwnWords, settings: VoiceSettings) -> None:
         self._bus = bus
         self._line = line
         self._speech = speech
-        self._clips = clips
         self._own = own
         self._settings = settings
         self.on = False
@@ -150,10 +148,12 @@ class Voice:
         """Those that are over and still being written, for the board."""
         self._making: asyncio.Task[None] | None = None
         """Getting the sound of the answer that's spoken now."""
-        self._one_second: asyncio.Task[None] | None = None
-        self._clip: Play | None = None
-        self._listening: set[asyncio.Task[None]] = set()
-        """Finding out when each clip was heard."""
+        self._chime: Play | None = None
+        """The last one that was played."""
+        self._chimed_in = False
+        """People heard that a conversation began, and not yet that it's over."""
+        self._timing: set[asyncio.Task[None]] = set()
+        """Finding out when each answer was heard."""
         self._zero: float | None = None
         """When the meeting's sound began, if nothing of it had ever been late."""
         self._asked_at: tuple[float, bool] | None = None
@@ -164,9 +164,11 @@ class Voice:
         match message:
             case MeetingStarted():
                 self.on, self.muted, self._zero = True, False, None
+                self._chimed_in = False
             case MeetingEnded():
                 self.on = False
                 self._stop()
+                self._stop_the_chime()
             case SoundReached():
                 zero = time.monotonic() - message.at / 1000
                 self._zero = zero if self._zero is None else min(self._zero, zero)
@@ -180,6 +182,7 @@ class Voice:
                 self.muted = message.on
                 if message.on:
                     self._stop()
+                    self._stop_the_chime()
             case StopSpeaking():
                 self._stop()
             case AgentChanged():
@@ -189,30 +192,36 @@ class Voice:
                 self._write_on(message)
             case AnswerGiven(answer=answer) if answer.voice == "off" and not answer.said:
                 self._given(answer)
+            case ConversationBegan():
+                self._chimed_in = self._play_a_chime(chime_in(self._settings.chime_loudness))
+            case ConversationOver() if self._chimed_in:
+                self._chimed_in = False
+                self._play_a_chime(chime_out(self._settings.chime_loudness))
 
     async def run(self) -> None:
         """Speak what's asked for, until it's cancelled."""
-        try:
-            while True:
-                one = await self._to_speak.get()
-                try:
-                    await self._speak(one)
-                except Exception:
-                    log.exception("speaking an answer went wrong")
-                self._answers.pop(one.id, None)
-                self._over.append(one.id)
-                if one.given is None:  # how it ended is said when all of it is there
-                    self._cut[one.id] = one
-                if self._to_speak.empty() and (self._thinks_meanwhile or not self._thinking):
-                    self._say_it_is("thinking" if self._thinking else "listening")
-                    self._thinks_meanwhile = False
-        finally:
-            self._no_clip()
+        while True:
+            one = await self._to_speak.get()
+            try:
+                await self._speak(one)
+            except Exception:
+                log.exception("speaking an answer went wrong")
+            self._answers.pop(one.id, None)
+            self._over.append(one.id)
+            if one.given is None:  # how it ended is said when all of it is there
+                self._cut[one.id] = one
+            if self._to_speak.empty() and (self._thinks_meanwhile or not self._thinking):
+                self._say_it_is("thinking" if self._thinking else "listening")
+                self._thinks_meanwhile = False
 
     @property
     def _speaks(self) -> bool:
         """Whether there's an answer to speak that nobody has stopped."""
         return any(not one.stopped for one in self._answers.values())
+
+    @property
+    def _can_be_heard(self) -> bool:
+        return self.on and not self.muted and self._line.health().state not in NO_SPEAKER
 
     # What others publish
 
@@ -231,15 +240,12 @@ class Voice:
 
     def _agent_is(self, state: AgentState) -> None:
         speaking = self._speaks
-        self._no_clip()
         self._thinking = state == "thinking"
         self._asked = self._what_was_asked(understood=True) if self._thinking else None
         self._thinks_meanwhile = self._thinking and speaking
         if speaking:
             # It was done with writing, or with the question after it, before the speaking was.
             self._say_it_is("speaking")
-        elif self._asked and self.on and not self.muted:
-            self._one_second = asyncio.create_task(self._say_one_second(self._asked))
 
     def _what_was_asked(self, understood: bool) -> _Asked:
         now = time.monotonic()
@@ -249,14 +255,11 @@ class Voice:
 
     def _write_on(self, piece: AnswerPiece) -> None:
         self._thinking = self._thinks_meanwhile = False
-        if self._one_second:
-            self._one_second.cancel()
-            self._one_second = self._clip = None  # what's already being said is said to its end
         one = self._answers.get(piece.answer)
         if one is None:
             if piece.answer in self._over:
                 return
-            if not self.on or self.muted or self._line.health().state in NO_SPEAKER:
+            if not self._can_be_heard:
                 self._over.append(piece.answer)
                 return
             asked, self._asked = self._asked or self._what_was_asked(understood=False), None
@@ -280,7 +283,6 @@ class Voice:
 
     def _stop(self) -> None:
         """Be silent now."""
-        self._no_clip()
         for one in self._answers.values():
             one.stopped = True
             one.more.set()
@@ -289,34 +291,21 @@ class Voice:
         if self._making:
             self._making.cancel()
 
-    # Saying that the answer is coming
+    # Chimes. They aren't words, so `OwnWords` doesn't hear of them, and what people say over one counts.
 
-    async def _say_one_second(self, asked: _Asked) -> None:
-        await asyncio.sleep(max(asked.over + self._settings.wait_seconds - time.monotonic(), 0))
-        if self._speaks or self._line.health().state in NO_SPEAKER or not (clip := self._clips.pick()):
-            return
-        text, samples = clip
-        play = self._clip = self._line.play()
-        play.send(samples)
-        play.finish()
-        listening = asyncio.create_task(self._listen_to_clip(play, text, asked))
-        self._listening.add(listening)
-        listening.add_done_callback(self._listening.discard)
+    def _play_a_chime(self, samples: bytes) -> bool:
+        """False if nobody could hear it. One never comes between the pieces of an answer."""
+        if not self._can_be_heard or self._speaks:
+            return False
+        self._chime = self._line.play()
+        self._chime.send(samples)
+        self._chime.finish()
+        return True
 
-    async def _listen_to_clip(self, play: Play, text: str, asked: _Asked) -> None:
-        stretch = self._own.begin()
-        stretch.say(text)
-        asked.first_sound = await _begins(play)
-        await play.done()
-        stretch.end()
-
-    def _no_clip(self) -> None:
-        if self._one_second:
-            self._one_second.cancel()
-            self._one_second = None
-        if self._clip:
-            self._clip.stop()
-            self._clip = None
+    def _stop_the_chime(self) -> None:
+        if self._chime:
+            self._chime.stop()
+            self._chime = None
 
     # Speaking
 
@@ -329,8 +318,8 @@ class Voice:
         one.voice = "speaking"
         stretch = self._own.begin()
         timing = asyncio.create_task(self._time(one, play))
-        self._listening.add(timing)
-        timing.add_done_callback(self._listening.discard)
+        self._timing.add(timing)
+        timing.add_done_callback(self._timing.discard)
         self._making = asyncio.create_task(self._make(one, play, stretch))
         failed = False
         try:
@@ -411,7 +400,6 @@ class Voice:
             typed=asked.typed,
             understood=after(asked.understood),
             first_words=round((one.first_words - asked.over) * 1000),
-            first_sound=after(asked.first_sound or began),
             answer_sound=after(began),
         )
         timings.write(timing)
