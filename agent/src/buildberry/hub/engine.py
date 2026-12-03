@@ -86,6 +86,7 @@ from ..contracts.steps import (
     Author,
     Card,
     CardChanges,
+    CardStatus,
     ChangeCard,
     LinkCards,
     LinkKind,
@@ -98,6 +99,7 @@ from ..contracts.steps import (
 from ..settings import Settings
 from .state import AnsweredConflict, State, Switches
 from .store import Store
+from .ticks import JobTicked, JobTickTaken
 
 log = logging.getLogger(__name__)
 
@@ -129,6 +131,7 @@ TAKEN: tuple[type[Pattern], ...] = (
     RecordWritten,
     ClipCut,
     ForgetTalk,
+    JobTicked,
     SoundHealth,
     ServiceHealth,
     Money,
@@ -410,6 +413,9 @@ class Engine:
                         self._note_clip(change, message)
                 case ForgetTalk():
                     self._forget_talk(message.before)
+                case JobTicked():
+                    with self._change() as change:
+                        self._tick(change, message)
                 case _:
                     with self._change() as change:
                         self._follow(change, message)
@@ -570,6 +576,23 @@ class Engine:
                 elif earlier := self._store.load(meeting.id):
                     self._store.save(earlier, earlier.without_talk())
         self._store.clear_out()
+
+    def _tick(self, change: _Change, tick: JobTicked) -> None:
+        shown = change.state.meeting is not None and change.state.meeting.id == tick.meeting
+        before = change.state if shown else self._store.load(tick.meeting)
+        cards = before.replay.board.cards if before else ()
+        job = next((card for card in cards if card.id == tick.card and card.kind == "job"), None)
+        change.say(JobTickTaken(tick=tick, taken=job is not None))
+        status: CardStatus = "done" if tick.done else "open"
+        if before is None or job is None or job.status == status:
+            return
+        step = ChangeCard(card=job.id, changes=CardChanges(status=status))
+        if shown:
+            self._make(change, _person(None), (step,))
+        else:  # nobody is shown this board live, and other parts would take the step for one in the meeting that's on
+            earlier = _Change(before.copy(), change.records)
+            self._make(earlier, _person(None), (step,))
+            self._store.save(before, earlier.state)
 
     def _save_record(self, change: _Change, record: DecisionRecord) -> None:
         shared = record.shared
