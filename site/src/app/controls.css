@@ -995,3 +995,105 @@
     margin-bottom: 0.5rem;
   }
 }
+
+/* Pictures of a shared screen: small on their card, and large over the page. The space is kept by the picture's own
+   shape, so nothing moves while it loads. */
+.screen-picture {
+  display: block;
+  flex: none;
+  height: 2.25rem;
+  max-width: 4.5rem;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 0.3125rem;
+  background: var(--side);
+  cursor: zoom-in;
+}
+.screen-picture img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top left;
+}
+.screen-picture:hover {
+  border-color: var(--soft);
+}
+.screen-picture:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.screen-picture.big {
+  height: auto;
+  width: 100%;
+  max-width: 36rem;
+  border-radius: 0.625rem;
+}
+.screens-of {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.screens-of h2 {
+  font-size: 1.1875rem;
+  font-weight: 600;
+}
+
+.screen-view {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 4rem 1rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+}
+.screen-view[open] {
+  display: grid;
+  place-items: center;
+}
+.screen-view::backdrop {
+  background: rgb(15 8 18 / 0.78);
+}
+.screen-frame {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.screen-view img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: min(100%, 1600px);
+  max-height: calc(100dvh - 5rem);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  cursor: default;
+}
+.screen-view .close {
+  position: absolute;
+  top: 0.75rem;
+  right: 0.75rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+.screen-view .close:hover {
+  background: var(--side-deep);
+}
+
+@media (max-width: 30rem) {
+  .screen-picture {
+    height: 1.875rem;
+    max-width: 3.25rem;
+  }
+  .screen-view {
+    padding: 3.75rem 0.5rem 0.5rem;
+  }
+}

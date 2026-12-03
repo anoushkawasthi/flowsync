@@ -1,7 +1,7 @@
 """The real program, with the sample meeting in it and a scripted agent that answers the board's buttons.
 
     uv run --project ../agent python tests/program.py [--until question|clash|hand|speaking|end] [--speed 1]
-                                                   [--from-page] [--call in_call] [--clash]
+                                                   [--from-page] [--call in_call] [--clash] [--screens]
 
 It plays the sample as far as `--until` at once, and the rest at `--speed`, or not at all at 0. With `--from-page`, the
 meeting begins when a page starts one, and whoever is at the page settles the questions. That page's microphone
@@ -9,6 +9,9 @@ opens and its level shows, but the words are the sample's. Nothing is sent to an
 
 With `--call`, a page can bring the agent into a Google Meet call, in a made-up room that has no browser. It says how
 the first try ends: `in_call`, or one of the ways it can go wrong. The meeting begins once the agent is in.
+
+With `--screens`, the sample's job and two of its ideas get made-up pictures of a shared screen, as in a Google Meet
+call, a moment after they come onto the board. `screens.py` draws them.
 
 With `--clash`, somebody makes a made-up decision final that goes against the sample's polling, and a moment later the
 board asks "replace, keep both, or cancel?". The question is made up too, so it needs no key.
@@ -23,6 +26,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from room import ENDS, Room
+from screens import share
 
 from buildberry.brand import brand
 from buildberry.bus import Bus
@@ -167,8 +171,11 @@ def script(by_page: bool, with_clash: bool) -> Iterator[tuple[int, Pattern]]:
         yield at, message
 
 
-async def main(bus: Bus, until: str | None, speed: float, by_page: bool, call: str | None, with_clash: bool) -> None:
+async def main(
+    bus: Bus, until: str | None, speed: float, by_page: bool, call: str | None, with_clash: bool, screens: bool
+) -> None:
     started = bus.subscribe(MeetingStarted)
+    sharing = asyncio.create_task(share(bus)) if screens else None
     agent = asyncio.create_task(Agent(bus).run())
     line = asyncio.create_task(line_of(bus).run()) if by_page else None
     room = asyncio.create_task(Room(bus, call).run()) if call else None
@@ -189,7 +196,7 @@ async def main(bus: Bus, until: str | None, speed: float, by_page: bool, call: s
         await asyncio.sleep((at - now) / 1000 / speed)
         now = at
         bus.publish(message)
-    await asyncio.gather(*(task for task in (agent, line, room) if task))
+    await asyncio.gather(*(task for task in (agent, line, room, sharing) if task))
 
 
 if __name__ == "__main__":
@@ -199,6 +206,7 @@ if __name__ == "__main__":
     parser.add_argument("--from-page", action="store_true")
     parser.add_argument("--call", choices=ENDS)
     parser.add_argument("--clash", action="store_true")
+    parser.add_argument("--screens", action="store_true")
     given = parser.parse_args()
     by_page = given.from_page or given.call is not None
     print(f"{brand().product.name} with the sample meeting", flush=True)
@@ -208,11 +216,15 @@ if __name__ == "__main__":
         features = (*features, "meet")
     if given.clash or given.until == "clash":
         features = (*features, "conflict_question")
+    if given.screens:
+        features = (*features, "screens")
     with TemporaryDirectory(prefix="buildberry-site-") as data:
         os.environ["BUILDBERRY_DATA"] = data
         part = Part(
             "sample",
-            lambda bus: main(bus, given.until, given.speed, by_page, given.call, given.clash or given.until == "clash"),
+            lambda bus: main(
+                bus, given.until, given.speed, by_page, given.call, given.clash or given.until == "clash", given.screens
+            ),
             features,
         )
         serve(load("hub", HubSettings), [part], Path(data))

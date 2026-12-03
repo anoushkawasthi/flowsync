@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { recordTitle } from "@/components/board/scene";
+import { ScreensOf } from "@/components/screens/screens-of";
 import { Bar } from "@/components/shared/bar";
 import { Words } from "@/components/shared/title";
 import { type Live, saved } from "@/lib/live";
@@ -92,6 +93,12 @@ function Decision({ id, record, decisions, live, ask }: Props) {
                 {(at) => talk.length > 0 && <Talk record={record} talk={talk} at={at} />}
               </Clip>
             </section>
+            <ScreensOf
+              record={record}
+              meeting={meeting?.id ?? null}
+              cards={isCurrent ? live.cards : (past?.cards ?? [])}
+              live={live}
+            />
             <After record={record} meeting={meeting?.id ?? null} />
           </>
         )}

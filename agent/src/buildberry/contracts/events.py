@@ -306,7 +306,9 @@ class Screen(Pattern):
     at: Ms = Field(description="When it was on the screen first.")
     width: int = Field(gt=0, description="In pixels.")
     height: int = Field(gt=0, description="In pixels.")
-    cards: tuple[CardId, ...] = Field(min_length=1, description="The cards it belongs to, oldest first.")
+    cards: tuple[CardId, ...] = Field(
+        description="The cards it belongs to, oldest first. Empty once it's deleted, with the meeting's voices."
+    )
 
 
 # From the program to a page
@@ -458,7 +460,8 @@ class Health(ToPageEvent):
 
 
 class ScreenShown(ToPageEvent):
-    """A card got a picture of the shared screen. The same picture comes again when another card gets it too."""
+    """A card got a picture of the shared screen. The same picture comes again when another card gets it too, and
+    once more with no cards when it's deleted."""
 
     type: Literal["screen"] = "screen"
     screen: Screen

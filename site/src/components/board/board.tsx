@@ -2,6 +2,7 @@
 
 import type { CardId, QuestionId, RequestId } from "@buildberry/contracts";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useScreens } from "@/components/screens/screens";
 import { isOn, type Live } from "@/lib/live";
 import { type AskProgram, useRecords } from "@/lib/use-live";
 import { AgentBar } from "./agent-bar";
@@ -29,6 +30,7 @@ const ASKING_MS = 15_000;
 export function Board({ live, readOnly = false, card = null, ask, onLeave }: Props) {
   const [deleted, setDeleted] = useState(0);
   const records = useRecords(live, deleted);
+  const screens = useScreens(live, live.meeting?.id ?? null, deleted);
   const [asking, setAsking] = useState<Here["asking"]>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [back, setBack] = useState<QuestionId | null>(null);
@@ -112,6 +114,7 @@ export function Board({ live, readOnly = false, card = null, ask, onLeave }: Pro
       <Record
         live={live}
         scene={scene}
+        screens={screens}
         readOnly={readOnly}
         open={open}
         marked={marked}

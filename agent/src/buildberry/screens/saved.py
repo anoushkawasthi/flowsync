@@ -64,12 +64,14 @@ def save_list(meeting: str, screens: list[Screen]) -> None:
     _write(_list_file(meeting), json.dumps(_LIST.dump_python(screens, mode="json"), indent=1).encode())
 
 
-def delete_screens(meeting: str) -> None:
-    """Delete every picture of a meeting, and its list."""
-    for screen in screens_of(meeting):
+def delete_screens(meeting: str) -> list[Screen]:
+    """Delete every picture of a meeting, and its list. What was deleted, so the pages can be told."""
+    screens = screens_of(meeting)
+    for screen in screens:
         for ending in ENDINGS.values():
             (_folder() / f"{screen.id}{ending}").unlink(missing_ok=True)
     _list_file(meeting).unlink(missing_ok=True)
+    return screens
 
 
 def _write(path: Path, data: bytes) -> None:
