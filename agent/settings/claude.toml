@@ -57,6 +57,13 @@ effort = "low"
 most_tokens = 2000
 seconds = 12
 
+[jobs.tracker]
+model = "claude-haiku-5-5"
+effort = "low"
+thinking = false
+most_tokens = 500
+seconds = 15
+
 [jobs.judge]
 model = "claude-sonnet-5-5"
 effort = "medium"
