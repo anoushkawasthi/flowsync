@@ -22,7 +22,7 @@ from buildberry.hub.server import make_app
 from buildberry.settings import load
 from buildberry.sound import part, ready
 from buildberry.sound.ready import check, is_ready, tell_money, tell_room
-from buildberry.sound.room import BridgeStatus, RoomStatus
+from buildberry.sound.room import BridgeStatus, HandStatus, RoomStatus
 from buildberry.sound.socket import Connection, SoundLine
 
 GOOD = ServerHealth(load=0.2, free_memory_mb=9000, too_busy=False)
@@ -30,7 +30,8 @@ PAGE = "https://server.example.ts.net"
 
 
 BRIDGE = BridgeStatus(program=True, meeting=False, sound=False, problem="")
-ROOM = RoomStatus(chrome=True, screen=True, bridge=BRIDGE, speaker=True, microphone=True, quiet_seconds=0)
+HAND = HandStatus(button=True, works=True)
+ROOM = RoomStatus(chrome=True, screen=True, bridge=BRIDGE, speaker=True, microphone=True, quiet_seconds=0, hand=HAND)
 
 
 class Services:
@@ -92,8 +93,8 @@ async def test_all_is_well(services: Services, line: SoundLine) -> None:
     assert is_ready(checks)
     assert {one.state for one in checks} == {"ok"}
     assert [one.name for one in checks] == [
-        *("microphone", "connection", "room", "call", "address", "claude-key", "sarvam-key", "soniox-key", "hearing"),
-        *("publish", "money", "claude", "load", "memory", "disk"),
+        *("microphone", "connection", "room", "call", "meet-hand", "address", "claude-key", "sarvam-key"),
+        *("soniox-key", "hearing", "publish", "money", "claude", "load", "memory", "disk"),
     ]
     headers = {request.url.host: request.headers for request in services.asked}
     assert headers["api.anthropic.com"]["x-api-key"] == "made-up-claude-key"
@@ -127,7 +128,17 @@ async def test_what_is_switched_off_doesnt_make_it_fail(
     checks = await check(line, GOOD, (), services.client())
     assert is_ready(checks)
     off = {one.name for one in checks if one.state == "off"}
-    assert off == {"microphone", "connection", "room", "call", "hearing", "publish", "sarvam-key", "address"}
+    assert off == {
+        "microphone",
+        "connection",
+        "room",
+        "call",
+        "meet-hand",
+        "hearing",
+        "publish",
+        "sarvam-key",
+        "address",
+    }
     assert "api.sarvam.ai" not in {request.url.host for request in services.asked}
 
 
@@ -167,6 +178,10 @@ def with_bridge(**now: object) -> RoomStatus:
     return ROOM.model_copy(update={"bridge": BRIDGE.model_copy(update=now)})
 
 
+def with_hand(**now: object) -> RoomStatus:
+    return ROOM.model_copy(update={"hand": HAND.model_copy(update=now)})
+
+
 @pytest.mark.parametrize(
     ("status", "name", "state", "says"),
     [
@@ -179,6 +194,10 @@ def with_bridge(**now: object) -> RoomStatus:
         (with_bridge(meeting=True).model_copy(update={"speaker": False}), "call", "down", "join the call"),
         (with_bridge(meeting=True).model_copy(update={"microphone": False}), "call", "down", "allow the microphone"),
         (ROOM.model_copy(update={"quiet_seconds": 130}), "call", "slow", "speaker in Meet"),
+        (ROOM.model_copy(update={"speaker": False, "hand": None}), "meet-hand", "off", ""),
+        (ROOM.model_copy(update={"hand": None}), "meet-hand", "slow", "add-on for it doesn't run"),
+        (with_hand(button=False), "meet-hand", "slow", "can't be found"),
+        (with_hand(works=False), "meet-hand", "slow", "nothing changed"),
     ],
 )
 async def test_what_is_wrong_with_the_room(
@@ -216,10 +235,14 @@ async def test_the_room_is_published_when_it_changes(monkeypatch: pytest.MonkeyP
     bus = Bus()
     with bus.subscribe(ServiceHealth) as told:
         telling = asyncio.create_task(tell_room(bus))
-        assert [((await anext(told)).name, "off") for _ in range(2)] == [("room", "off"), ("call", "off")]
+        assert [((await anext(told)).name, "off") for _ in range(3)] == [
+            ("room", "off"),
+            ("call", "off"),
+            ("meet-hand", "off"),
+        ]
         services.room = ROOM
-        assert [(one := await anext(told)).state for _ in range(2)] == ["ok", "ok"]
-        assert one.name == "call"
+        assert [(one := await anext(told)).state for _ in range(3)] == ["ok", "ok", "ok"]
+        assert one.name == "meet-hand"
         await asyncio.sleep(0.05)
         assert told._waiting.empty()
         telling.cancel()

@@ -36,6 +36,7 @@ MONEY_SECONDS = 10.0
 SILENT_SECONDS = 10.0
 """An open microphone that brings no sound for this long is probably switched off."""
 ROOM_SECONDS = 2.0
+HAND = "Raised hand in Google Meet"
 QUIET_CALL_SECONDS = 120.0
 """People in a call are quiet for longer than a microphone is. After this long, something may be wrong."""
 
@@ -174,20 +175,22 @@ async def ask_room(settings: SoundSettings, client: httpx2.AsyncClient) -> RoomS
 
 
 def room(status: RoomStatus | None, settings: SoundSettings) -> list[ServiceHealth]:
-    """The room itself, and the sound of the call its browser is in."""
-    label, off = "Meeting room", _health("call", "Sound of the call", "off", "")
+    """The room itself, the sound of the call its browser is in, and the agent's hand in that call."""
+    label = "Meeting room"
+    off = (_health("call", "Sound of the call", "off", ""), _health("meet-hand", HAND, "off", ""))
     if status is None:
         note = f"It isn't running. Only Google Meet needs it: start it with {_room_command('start')}."
-        return [_health("room", label, "off", note), off]
+        return [_health("room", label, "off", note), *off]
     if not status.works or status.bridge is None:
         missing = {"its browser": status.chrome, "its screen": status.screen, "its sound": status.bridge is not None}
         which = " and ".join(name for name, there in missing.items() if not there)
         note = f"It runs without {which}. If that stays, start it again with {_room_command('restart')}."
-        return [_health("room", label, "down", note), off]
+        return [_health("room", label, "down", note), *off]
     if not status.bridge.program:
         note = f"It can't reach {brand().product.name}. Start it again with {_room_command('restart')}."
-        return [_health("room", label, "down", note), off]
-    return [_health("room", label, "ok", ""), _call(status, status.bridge, settings)]
+        return [_health("room", label, "down", note), *off]
+    call = _call(status, status.bridge, settings)
+    return [_health("room", label, "ok", ""), call, _hand(status, settings) if call.state in ("ok", "slow") else off[1]]
 
 
 def _call(status: RoomStatus, bridge: BridgeStatus, settings: SoundSettings) -> ServiceHealth:
@@ -206,6 +209,23 @@ def _call(status: RoomStatus, bridge: BridgeStatus, settings: SoundSettings) -> 
         note += f"open {settings.room_address} and set the speaker in Meet to the one that begins with Room."
         return _health("call", label, "slow", note)
     return _health("call", label, "ok", "")
+
+
+def _hand(status: RoomStatus, settings: SoundSettings) -> ServiceHealth:
+    """Whether the browser can raise Google Meet's own hand. Without it the meeting works, so it's never `down`."""
+    rest = f"{brand().agent.name}'s hand still shows on the board."
+    if status.hand is None:
+        note = f"The browser's add-on for it doesn't run. {rest} To bring it in, stop the room between two meetings, "
+        return _health("meet-hand", HAND, "slow", note + f"then start it with {_room_command('start')}.")
+    if not status.hand.button:
+        note = f"Meet's button for it can't be found. {rest} Open {settings.room_address} and check that the call is "
+        note += "joined, that the button is in the bar at the bottom, and that Meet is in English."
+        return _health("meet-hand", HAND, "slow", note)
+    if not status.hand.works:
+        note = f"Meet's button for it was pressed, and nothing changed. {rest} "
+        note += f"Open {settings.room_address} to press it there."
+        return _health("meet-hand", HAND, "slow", note)
+    return _health("meet-hand", HAND, "ok", "")
 
 
 async def tell_room(bus: Bus) -> None:
