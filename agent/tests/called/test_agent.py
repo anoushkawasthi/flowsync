@@ -72,7 +72,7 @@ async def test_what_isnt_meant_for_it_is_left_alone(room: "Room") -> None:
     room.replies("not for me")
     await room.hear("{agent}, Lily, Maya, koi bhi naam chalega.", at=10)
     await room.silence(until=20)
-    assert len(room.server.asked) == 1
+    assert len(room.server.asked) == 2  # once as a question and once as an order
     assert room.answers == ()
     assert room.shown.agent == "listening"
 

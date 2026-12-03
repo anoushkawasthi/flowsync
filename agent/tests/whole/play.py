@@ -51,6 +51,7 @@ from buildberry.contracts.events import (
     Meeting,
     NameSpeaker,
     Snapshot,
+    SoundHealth,
 )
 from buildberry.contracts.inside import RecordSaved, SoundReached
 from buildberry.contracts.sound import (
@@ -217,11 +218,12 @@ class Room:
         self._agent = called.Agent(bus, claude, store, called_settings())
         self._publisher = publisher.Publisher(bus, store, ProjectSettings(repo=str(repo), branch="main"))
         self._clips = moments.Clips(bus, store, load("moments", moments.MomentsSettings))
+        # The agent doesn't hear of late sound: it would wait for the rest, and the meeting here waits for the agent.
         self._parts: tuple[tuple[Any, tuple[type[Pattern], ...]], ...] = (
             (self._notes, follow.TAKEN),
             (self._watch, watch.TAKEN),
             (self._voice, speak.TAKEN),
-            (self._agent, called.TAKEN),
+            (self._agent, tuple(kind for kind in called.TAKEN if kind is not SoundHealth)),
             (self._clips, (RecordSaved, SoundReached)),
         )
         self._repo = repo

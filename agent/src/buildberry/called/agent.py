@@ -65,6 +65,9 @@ class Agent:
         self._waiting: asyncio.Queue[Call] = asyncio.Queue()
         self._now: asyncio.Task[None] | None = None
         """What it's doing for one call."""
+        self._reading: set[asyncio.Task[Order]] = set()
+        """Finding out what an order means. It goes on to its end even if it isn't needed: broken off, a call counts as
+        the most it could have cost."""
         self._said_something = False
         self._silenced = False
         """Somebody stopped what it's doing now."""
@@ -373,28 +376,26 @@ class Agent:
         tries = ("order", "question") if call.kind == "order" else ("question", "order")
 
         def read() -> asyncio.Task[Order]:
-            return asyncio.create_task(read_order(self._claude, self._look, asked, before))
+            reading = asyncio.create_task(read_order(self._claude, self._look, asked, before))
+            self._reading.add(reading)
+            reading.add_done_callback(self._reading.discard)
+            return reading
 
         order = read() if call.kind == "unfinished" else None
-        try:
-            for kind in tries:
-                if kind == "question":
-                    answered = await write_answer(self._claude, *self._look(), asked, before, say)
-                    if answered.kind == "answer":
-                        return answered
-                    if answered.kind == "not_for_me":
-                        return None
-                else:
-                    order = order or read()
-                    done = await carry_out(self._bus, await order, asked)
-                    if done.meant_for == "order":
-                        say(done.say)
-                        return Answered("answer", done.say)
-                    if done.meant_for == "nobody":
-                        return None
-        finally:
-            if order:
-                order.cancel()
+        for kind in tries:
+            if kind == "question":
+                answered = await write_answer(self._claude, *self._look(), asked, before, say)
+                if answered.kind == "answer":
+                    return answered
+                if answered.kind == "not_for_me":
+                    return None
+            else:
+                done = await carry_out(self._bus, await (order or read()), asked)
+                if done.meant_for == "order":
+                    say(done.say)
+                    return Answered("answer", done.say)
+                if done.meant_for == "nobody":
+                    return None
         say(NOT_CLEAR)  # it's neither a question nor an order, and still said to the agent
         return Answered("answer", NOT_CLEAR)
 

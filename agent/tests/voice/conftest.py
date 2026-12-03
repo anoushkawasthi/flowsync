@@ -276,9 +276,9 @@ class Room:
 
     async def ask(self, at: int = 2, text: str = "{agent}, Redis kyun reject kiya tha?") -> str:
         """Ask it, and wait until all of its answer has reached the page."""
-        before = len(self.answers)
+        answers, spoken = len(self.answers), len(self.speaker.spoken)
         self.hear(text, at)
-        await self.until(lambda: len(self.answers) > before and self.speaker.spoken)
+        await self.until(lambda: len(self.answers) > answers and len(self.speaker.spoken) > spoken)
         await self.until(lambda: self.speaker.answer in self.speaker.whole)
         return self.speaker.answer
 
