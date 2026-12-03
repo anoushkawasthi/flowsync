@@ -321,6 +321,35 @@ async def test_it_goes_up_once_for_a_decision(room: "Room") -> None:
     assert room.hand is None
 
 
+def both(first: dict[str, Any], second: dict[str, Any]) -> dict[str, Any]:
+    return {"against": [*first["against"], *second["against"]]}
+
+
+async def test_one_sentence_raises_one_hand(room: "Room") -> None:
+    """Two records say nearly the same, and one sentence goes against both."""
+    await room.write(sessions_record(id="decision-logins-in-postgres"))
+    room.server.judge = [both(against("Redis mein daal"), against(decision="decision-logins-in-postgres")), NOTHING]
+    await room.hear(PLAN, 10)
+    await room.silence(*range(14, 30, 3))
+    assert room.hand is not None
+    await room.publish(DismissHand(request="tap", hand=room.hand.id))
+    await room.silence(*range(30, 60, 3))
+    assert room.hand is None and len(room.saved) == 1
+
+
+async def test_two_sentences_in_one_line_raise_two(room: "Room") -> None:
+    await room.write(sessions_record(id="decision-export-as-csv"))
+    export = against("Export PDF mein dete hain", "decision-export-as-csv")
+    room.server.judge = [both(against(), export), NOTHING]
+    await room.hear(f"{PLAN} Export PDF mein dete hain.", 10)
+    room.server.look = [stands(), stands(said_words="Export PDF mein dete hain")]
+    await room.silence(*range(14, 30, 3))
+    assert room.hand is not None
+    await room.publish(DismissHand(request="tap", hand=room.hand.id))
+    await room.silence(*range(30, 60, 3))
+    assert len(room.saved) == 2
+
+
 async def test_three_hands_an_hour(room: "Room") -> None:
     names = [f"decision-{number}" for number in range(4)]
     for number, name in enumerate(names):

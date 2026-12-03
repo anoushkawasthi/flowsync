@@ -2,8 +2,10 @@ import { brand } from "@buildberry/contracts";
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { LiveProvider } from "@/lib/use-live";
+import { SoundProvider } from "@/lib/use-sound";
 import "./style.css";
 import "./controls.css";
+import "./clash.css";
 
 export const metadata: Metadata = { title: brand.site.name };
 
@@ -20,7 +22,9 @@ export default function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>
-        <LiveProvider>{children}</LiveProvider>
+        <LiveProvider>
+          <SoundProvider>{children}</SoundProvider>
+        </LiveProvider>
       </body>
     </html>
   );

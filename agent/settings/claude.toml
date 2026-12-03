@@ -39,6 +39,15 @@ effort = "low"
 most_tokens = 2000
 seconds = 12
 
+# Looks one public fact up. It may search the web, and `seconds` is for all of it.
+[jobs.look_up]
+model = "claude-haiku-5-5"
+effort = "low"
+thinking = false
+most_tokens = 1000
+seconds = 10
+searches = 2
+
 [jobs.orders]
 model = "claude-sonnet-5-5"
 effort = "low"
@@ -57,6 +66,13 @@ effort = "low"
 most_tokens = 2000
 seconds = 12
 
+[jobs.tracker]
+model = "claude-haiku-5-5"
+effort = "low"
+thinking = false
+most_tokens = 500
+seconds = 15
+
 [jobs.judge]
 model = "claude-sonnet-5-5"
 effort = "medium"
@@ -67,6 +83,11 @@ seconds = 90
 # A model that isn't here can't be used.
 [prices]
 checked = 2026-12-02
+
+# One search of the web. What it finds is paid for as input too.
+[prices.search]
+usd = 0.01
+most_tokens = 40_000
 
 [prices.models.claude-sonnet-5-5]
 input = 2.00

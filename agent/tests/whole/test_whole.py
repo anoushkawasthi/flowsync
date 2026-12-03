@@ -63,11 +63,6 @@ def test_the_board_has_each_right_card(whole: Whole, right: RightCard) -> None:
         assert card.status == "open"
 
 
-def test_the_idea_is_about_the_fare(whole: Whole) -> None:
-    (idea,) = [right for right in RIGHT.cards if right.kind == "idea"]
-    assert "fare" in the_card(whole, idea).text
-
-
 @pytest.mark.parametrize("right", [one for one in RIGHT.cards if one.kind == "decision"], ids=lambda right: right.name)
 def test_each_decision_has_a_record_a_clip_and_a_file(whole: Whole, right: RightCard) -> None:
     card = the_card(whole, right)

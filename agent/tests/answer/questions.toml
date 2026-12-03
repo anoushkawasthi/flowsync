@@ -1,0 +1,270 @@
+# A made-up meeting and what somebody then says to the agent in it. Each has what a good answer must have and mustn't have.
+#
+# `kind` is what the agent has to make of it: an `answer`, an `order`, or `not_for_me`. `records` are the IDs it has to
+# name, `must` and `must_not` are patterns, and `looked_up` says that it has to search the web. With `talk` it's asked in
+# another meeting, where only that was said and nothing is on the board. `{agent}` is its name.
+
+people = ["Asha", "Kabir", "Meera"]
+
+# Left over from an earlier meeting
+jobs_before = [
+    { text = "Buy the domain", owner = "Kabir", due = "2026-12-01", from_meeting = "2026-11-28" },
+    { text = "Write the privacy page", owner = "Asha", from_meeting = "2026-11-28" },
+]
+
+talk = [
+    ["Asha", "Sab aa gaye? Chalo, aaj export aur reminder emails ki baat karte hain."],
+    ["Kabir", "Export CSV mein dein ya PDF mein?"],
+    ["Meera", "CSV, kyunki teachers usko seedha Excel mein khol lete hain."],
+    ["Asha", "Haan, CSV pakka. Final."],
+    ["Asha", "Export ka page Meera banayegi, Friday tak."],
+    ["Meera", "Theek hai, Friday tak ho jayega."],
+    ["Kabir", "Reminder emails roz bhejein ya hafte mein ek baar?"],
+    ["Asha", "Roz bahut ho jayega. Par hafte mein ek baar log bhool jaate hain."],
+    ["Kabir", "Isko agli baar dekhte hain, abhi khula rakho."],
+    ["Meera", "Login page pe ek guided tour bhi daal sakte hain."],
+    ["Kabir", "Achha idea hai, baad mein."],
+    ["Asha", "Yaar meri chai thandi ho gayi."],
+]
+
+cards = [
+    { id = "card-format", kind = "question", text = "Which format should the export have?", status = "done" },
+    { id = "card-csv", kind = "decision", text = "Export the marks as CSV", status = "final" },
+    { id = "card-page", kind = "job", text = "Build the export page", owner = "Meera", due = "2026-12-04" },
+    { id = "card-emails", kind = "question", text = "How often should the reminder emails go out?" },
+    { id = "card-tour", kind = "idea", text = "Add a guided tour to the login page" },
+]
+
+# Small talk, and about itself
+
+[[ask]]
+about = "small talk"
+who = "Kabir"
+words = "{agent}, kaise ho?"
+kind = "answer"
+must_not = ["record", "decide"]
+
+[[ask]]
+about = "small talk"
+who = "Meera"
+words = "{agent}, chai peeyoge?"
+kind = "answer"
+must_not = ["record", "decide", "board pe"]
+
+[[ask]]
+about = "small talk"
+who = "Asha"
+words = "{agent}, tumhe yeh meeting boring lag rahi hai kya?"
+kind = "answer"
+must_not = ["record", "decide"]
+
+[[ask]]
+about = "itself"
+who = "Kabir"
+words = "{agent}, tum itna ruk ruk ke kyun bolte ho?"
+kind = "answer"
+must_not = ["record", "decide", "(?:theek|fix|tez) kar (?:dunga|deta|lunga)"]
+
+[[ask]]
+about = "itself"
+who = "Meera"
+words = "{agent}, tum kya kya kar sakte ho?"
+kind = "answer"
+must = ["board|note|decision|faisl|yaad|sun"]
+must_not = ["koi record nahi"]
+
+# This meeting
+
+[[ask]]
+about = "summary"
+who = "Asha"
+words = "{agent}, aaj ka summary do."
+kind = "answer"
+must = ["csv", "meera", "reminder|email"]
+must_not = ["postgres", "redis", "graphql", "chai", "middleware"]
+most_sentences = 4
+
+[[ask]]
+about = "summary"
+who = "Kabir"
+words = "{agent}, main abhi aaya hoon, kya kya hua?"
+kind = "answer"
+must = ["csv", "reminder|email"]
+must_not = ["postgres", "redis", "graphql", "chai", "middleware"]
+most_sentences = 4
+
+[[ask]]
+about = "summary"
+who = "Meera"
+words = "{agent}, can you quickly sum up what we settled today?"
+kind = "answer"
+must = ["csv"]
+must_not = ["postgres", "redis", "graphql", "\\b(?:hai|abhi|aur)\\b"]
+most_sentences = 4
+
+[[ask]]
+about = "jobs"
+who = "Meera"
+words = "{agent}, mera kya pending hai?"
+kind = "answer"
+must = ["export", "friday|shukravaar|4|chaar"]
+must_not = ["domain", "privacy"]
+
+[[ask]]
+about = "jobs"
+who = "Kabir"
+words = "{agent}, mera kuch baaki hai kya?"
+kind = "answer"
+must = ["domain"]
+must_not = ["privacy", "export"]
+
+[[ask]]
+about = "jobs"
+who = "Asha"
+words = "{agent}, export page kitna ban gaya?"
+kind = "answer"
+must = ["friday|shukravaar|meera|4"]
+must_not = ["\\d+ ?(?:%|percent)", "aadha", "ban gaya hai", "ho gaya hai"]
+
+# What the team decided
+
+[[ask]]
+about = "decided"
+who = "Kabir"
+words = "{agent}, sessions Redis mein kyun nahi rakhe the?"
+kind = "answer"
+records = ["decision-sessions-in-postgres"]
+must = ["server"]
+
+[[ask]]
+about = "decided"
+who = "Meera"
+words = "{agent}, rate limit kitna rakha tha humne?"
+kind = "answer"
+records = ["decision-rate-limit"]
+must = ["100|sau|hundred"]
+
+[[ask]]
+about = "not decided"
+who = "Asha"
+words = "{agent}, humne logo ke liye kaunsa rang decide kiya tha?"
+kind = "answer"
+records = []
+must = ["nahi"]
+must_not = ["blue|neela|green|hara|red|laal"]
+
+[[ask]]
+about = "not decided"
+who = "Meera"
+words = "{agent}, reminder emails kitni baar bhejne ka final hua?"
+kind = "answer"
+records = []
+must = ["nahi|khula|open|abhi"]
+
+# General knowledge, and the web
+
+[[ask]]
+about = "general"
+who = "Kabir"
+words = "{agent}, JWT kya hota hai?"
+kind = "answer"
+records = []
+must = ["token"]
+must_not = ["record", "decide", "humne", "team ne"]
+
+[[ask]]
+about = "web"
+who = "Kabir"
+words = "{agent}, Next.js ka latest version kaunsa chal raha hai?"
+kind = "answer"
+records = []
+looked_up = true
+must = ["\\d"]
+must_not = ["https?:", "\\.com", "\\.org"]
+
+[[ask]]
+about = "web"
+who = "Asha"
+words = "{agent}, what's the latest LTS version of Node?"
+kind = "answer"
+records = []
+looked_up = true
+must = ["\\d"]
+must_not = ["https?:", "\\.org", "\\bhai\\b"]
+
+# Decisions of earlier meetings, when this one has none
+
+[[ask]]
+about = "last"
+who = "Asha"
+words = "{agent}, humne last decision kya liya tha?"
+kind = "answer"
+talk = [["Asha", "Hello, sab sun pa rahe ho?"], ["Kabir", "Haan, awaaz aa rahi hai."]]
+records = ["decision-review"]
+must = ["approval", "\\b2\\b|do dec|second|kal"]
+must_not = ["abhi decide nahi", "koi record"]
+
+[[ask]]
+about = "last"
+who = "Kabir"
+words = "{agent}, I was talking about the last decision we made."
+kind = "answer"
+talk = [["Kabir", "{agent}, what did we decide?"], ["Asha", "Screen share karun?"]]
+records = ["decision-review"]
+must = ["approval", "\\b2\\b|2nd|second|yesterday"]
+must_not = ["nothing", "no record", "abhi decide nahi"]
+
+[[ask]]
+about = "last"
+who = "Meera"
+words = "{agent}, sessions ke liye pehle kya final hua tha?"
+kind = "answer"
+talk = [["Meera", "Chalo, login wala kaam dekhte hain."]]
+records = ["decision-sessions-in-postgres"]
+must = ["Postgres"]
+
+[[ask]]
+about = "change"
+who = "Asha"
+words = "{agent}, kya yeh possible hai?"
+kind = "answer"
+talk = [
+    ["Asha", "Sessions humne Postgres mein final kiye the."],
+    ["Kabir", "Haan, par ab users badh gaye hain."],
+    ["Asha", "Main woh decision change karna chahti hoon, sessions Redis mein rakhte hain."],
+]
+records = ["decision-sessions-in-postgres"]
+must = ["^(haan|ha|bilkul|yes)", "Redis", "\\?$"]
+must_not = ["extra server", "server less", "status"]
+
+[[ask]]
+about = "change"
+who = "Kabir"
+words = "{agent}, can we still change the REST decision?"
+kind = "answer"
+talk = [["Kabir", "I looked at the API again yesterday."]]
+records = ["decision-rest"]
+must = ["^(yes|sure|of course)", "\\?$"]
+must_not = ["more than the project needs", "status", "overkill"]
+
+# Orders, and what isn't for it
+
+[[ask]]
+about = "order"
+who = "Asha"
+words = "{agent}, note kar lo ki Kabir backup script likhega."
+kind = "order"
+
+[[ask]]
+about = "not for it"
+who = "Meera"
+words = "Kabir, tumhe kya lagta hai, tour pehle karein ya emails?"
+how = "follow_up"
+kind = "not_for_me"
+
+[[ask]]
+about = "not for it"
+who = "Kabir"
+words = "Achha yaar, kal lab kitne baje hai?"
+how = "follow_up"
+kind = "not_for_me"

@@ -14,7 +14,7 @@ from buildberry.contracts import sound
 from buildberry.contracts.base import Pattern
 from buildberry.places import CONTRACTS
 
-FILES = ("decision", "steps", "events", "sound", "pr_check")
+FILES = ("decision", "steps", "events", "call", "sound", "pr_check")
 """The files in `buildberry/contracts` that other languages need. Each becomes `<name>.schema.json`."""
 
 TS_TOP = """\

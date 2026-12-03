@@ -289,7 +289,8 @@ class Notes:
         before = earlier[max(len(earlier) - self._settings.lines_before, 0) :]
         batch = Batch()
         try:
-            batch = await read_talk(self._claude, self._with_unmade(state), before, new, self._decided_before)
+            records = [record.shared for record in self._records.values()]
+            batch = await read_talk(self._claude, self._with_unmade(state), before, new, self._decided_before, records)
         except UNREACHABLE as error:
             self._tell(str(error))
             self._again_at = state.clock + self._settings.batch_seconds * 1000

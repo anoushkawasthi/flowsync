@@ -9,6 +9,8 @@ const ARRIVE = "cubic-bezier(.2, .8, .2, 1)";
 /** Something going away. */
 const LEAVE = "cubic-bezier(.4, 0, 1, 1)";
 const MS = { leave: 140, arrive: 280, carry: 520 };
+/** Long enough to be seen after the page has come. */
+const POINT_OUT_MS = 3_200;
 
 export const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -259,9 +261,22 @@ export function hand(root: Root) {
   rise([one(root, ".slot .rule"), ...all(root, ".slot .set > *")], 320);
 }
 
-/** What the agent does has changed: its mark and its word. */
-export function agent(root: Root, was: Before, faceChanged: boolean) {
-  if (faceChanged) {
+/** The older decision lights up in the record, and its words come across to stand beside the new one. */
+export function clash(root: Root, delay: number) {
+  const row = one(root, ".rows .lit");
+  const older = one(root, ".slot .was b");
+  run(one(root, ".slot > .bg"), from(28), 360, ARRIVE, delay);
+  if (row && older) {
+    run(one(row, ".bg"), FADE, 220);
+    carryWords(older, wordsIn(one(row, ".t")), delay + 140, 560);
+  }
+  const rest = all(root, ".slot > :not(.bg):not(.pair), .slot .pair small, .slot .now, .slot .set > *");
+  rise(row && older ? rest : [...rest, older], delay + 60, 25);
+}
+
+/** What the agent does has changed: its mark, its word and what's under it. Some marks turn into each other themselves. */
+export function agent(root: Root, was: Before, changed: { face: boolean; under: boolean }) {
+  if (changed.face) {
     ghost(was.face);
     const up = [
       { opacity: 0, transform: "translateY(14px) scale(.86)" },
@@ -271,7 +286,7 @@ export function agent(root: Root, was: Before, faceChanged: boolean) {
     else fade(one(root, ".agent .face"));
   }
   ghost(was.word);
-  rise([one(root, ".agent .state"), one(root, ".agent .who")], 40);
+  rise([one(root, ".agent .state"), changed.under ? one(root, ".agent .who") : null], 40);
 }
 
 /** The agent speaks where its hand or the question was. The block only changes its shape. */
@@ -296,6 +311,23 @@ export const land = (rows: Element[]) =>
     0,
     35,
   );
+
+/** The item that a link named is brought into view and marked for a moment. It gives back what stops that. */
+export function pointOut(row: HTMLElement, done: () => void) {
+  row.scrollIntoView({ block: "center", behavior: calm() ? "auto" : "smooth" });
+  const mark = one(row, ".here");
+  const there = [{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.8 }, { opacity: 0 }];
+  const move = mark?.animate(there, { duration: POINT_OUT_MS, easing: "linear", fill: "both" });
+  let left = false;
+  move?.finished.then(
+    () => left || done(),
+    () => undefined,
+  );
+  return () => {
+    left = true;
+    move?.cancel();
+  };
+}
 
 /** The record turns to its other page. */
 export const turnPage = (root: Root) => rise(all(root, ".rows li"), 0, 20);
@@ -421,14 +453,49 @@ export function arrive(root: HTMLElement, page: string): boolean {
   else if (!one(root, ".plan, .list")) rise([title]);
   if (page !== "board") return came;
   const face = one(root, ".agent .face");
-  if (!face) return came;
-  ghost(old.was.slot, face.getBoundingClientRect());
+  if (face && old.was.face) {
+    ghost(old.was.word);
+    carry(face, { ...old.was.face, block: true }, 0, 420);
+  } else becomeMark(face, old.was);
+  return came;
+}
+
+/** The consent block shrinks into the agent's mark. */
+function becomeMark(face: HTMLElement | null, was: Before) {
+  if (!face) return;
+  ghost(was.slot, face.getBoundingClientRect());
   const grow = [
     { opacity: 0, transform: "scale(.86)" },
     { opacity: 1, transform: "none" },
   ];
   run(face, grow, MS.arrive, ARRIVE, 240);
-  return came;
+}
+
+// ---- the way into a call
+
+/** The setup becomes the agent on its way, each state of the way the next, and what kept it out the setup again. */
+export function turn(root: Root, was: Before) {
+  const face = one(root, ".way .face");
+  if (!face) {
+    ghost(was.face);
+    ghost(was.word);
+    if (was.face) ghost(was.slot);
+    rise(all(root, ".stage > :not(.bar):not(form), .stage > form > *, .way > *"), 40);
+    return;
+  }
+  if (!was.face) {
+    becomeMark(face, was);
+    rise([...all(root, ".agent > div, .steps li"), one(root, ".way > .stop")], 120);
+    if (one(root, ".slot")) ask(root, 160);
+    return;
+  }
+  agent(root, was, { face: was.face.copy.getAttribute("class") !== face.getAttribute("class"), under: true });
+  rise(all(root, ".steps .now"), 60, 30, 6);
+  if (was.slot) {
+    ghost(was.choice);
+    ghost(was.slot);
+  }
+  ask(root, 120);
 }
 
 /** The line under the chosen place slides there, and its checks come up. */

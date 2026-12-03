@@ -1,8 +1,10 @@
 """Asks Claude for an answer, and hands on its words while they come in."""
 
 import logging
-from collections.abc import Callable, Mapping
+import re
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
+from typing import Any
 
 from ..claude import Checker, Claude, ClaudeError, prompt
 from ..contracts.decision import DecisionRecord
@@ -10,15 +12,25 @@ from ..contracts.events import Line
 from ..hub.state import State
 from ..notes.words import as_json, speaker_of
 from ..settings import SettingsError
-from .material import answered, board, talk, team
+from .look_up import LookedUp, look_up
+from .material import answered, board, records_today, talk, team_for_answers
 from .reply import For, Reply
 
 log = logging.getLogger(__name__)
 
 JOB = "answer"
-VERSION = 3
+VERSION = 5
 NO_ANSWER = "Abhi jawab nahi mil paya. Thodi der mein phir se poochho."
 """Said when Claude can't be reached or its reply can't be used."""
+
+_WHOLE_MEETING = re.compile(
+    r"\b(?:summ?ar\w*|recap|catch (?:me|us) up|miss(?:ed)?|so far|ab tak|abhi tak|overall|progress|status|pending|"
+    r"(?:aaj|abhi|meeting|yahan)\b.*\b(?:kya|what)|(?:kya|what)\b.*\b(?:aaj|abhi|meeting|yahan|today)|"
+    r"(?:kya|what)(?:[ -]kya)? (?:hua|happened|discuss\w*|baat\w*|chal)|(?:abhi|late|just) (?:aay[aie]|join\w*|came)|"
+    r"what did (?:we|you|i)|who (?:does|is doing)|kaun kya)\b",
+    re.I,
+)
+"""Words that ask about more than the last lines of talk."""
 
 
 @dataclass(frozen=True)
@@ -45,11 +57,19 @@ async def write_answer(
     asked: Asked,
     lines_before: int,
     say: Callable[[str], None],
+    *,
+    lines_of_meeting: int = 0,
+    jobs_before: Sequence[Mapping[str, Any]] = (),
+    looked_up: LookedUp | None = None,
 ) -> Answered:
-    """Answer from these records. `say` gets each piece as soon as it's sure.
+    """Answer what was said to the agent. `say` gets each piece as soon as it's sure.
 
-    There's always an answer, unless the words weren't a question to the agent.
+    `lines_of_meeting` is how many lines of talk go along when the question is about the whole meeting. `jobs_before`
+    are the open jobs of earlier meetings, and `looked_up` is what was found on the web in this one.
+
+    There's always an answer, unless the words are an order or weren't said to the agent.
     """
+    lines = max(lines_before, lines_of_meeting) if about_the_meeting(asked.words) else lines_before
     reply = Reply(records, state.meeting.words if state.meeting else ())
     problem: ValueError | None = None
     last: list[str] = []
@@ -63,14 +83,15 @@ async def write_answer(
 
     data = as_json(
         {
+            "records_today": records_today(state, records),
             "board": board(state),
-            "talk": talk(state, lines_before, asked.lines),
+            "talk": talk(state, lines, asked.lines),
             "answered": answered(state),
             "asked": asked_for_claude(asked, state),
         }
     )
     try:
-        stable = as_json(team(state, records))
+        stable = as_json(team_for_answers(state, records, jobs_before))
         async with claude.stream(JOB, prompt("answer", VERSION), data, stable=stable, check=check) as stream:
             async for text in stream:
                 try:
@@ -85,7 +106,15 @@ async def write_answer(
         if not reply.text:
             say(NO_ANSWER)
             return Answered("answer", NO_ANSWER)
+    if reply.look_up:
+        question, language = reply.look_up
+        before = looked_up or LookedUp(minutes=0)
+        return Answered("answer", await look_up(claude, state, records, question, language, asked.lines, before, say))
     return Answered(reply.kind or "answer", reply.text, reply.records)
+
+
+def about_the_meeting(words: str) -> bool:
+    return _WHOLE_MEETING.search(words) is not None
 
 
 def asked_for_claude(asked: Asked, state: State) -> dict[str, object]:

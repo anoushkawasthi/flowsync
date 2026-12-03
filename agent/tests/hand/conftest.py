@@ -55,6 +55,8 @@ class TwoJobs(Server):
         super().__init__()
         self.judge: list[Any] = [{"against": []}]
         self.look: list[Any] = [stands()]
+        self.agent: list[Any] = [{"against": []}]
+        """For what somebody asks the agent. This is no answer, so a test publishes its own."""
         self.look_goes_on = asyncio.Event()
         self.look_goes_on.set()
         self.looked: list[dict[str, Any]] = []
@@ -62,11 +64,11 @@ class TwoJobs(Server):
 
     async def _handle(self, request: httpx2.Request) -> httpx2.Response:
         asked = json.loads(request.content)
-        looks = asked["system"] == prompt(JOB, 1).text
+        looks = asked["system"][0]["text"] == prompt(JOB, 1).text
         data = json.loads(asked["messages"][0]["content"][-1]["text"])
         if looks or "said" in data:  # the rest is what somebody asked the agent
             (self.looked if looks else self.judged).append(data)
-        replies = self.look if looks else self.judge
+        replies = self.look if looks else self.judge if "said" in data else self.agent
         if looks:
             await self.look_goes_on.wait()
         reply = replies.pop(0) if len(replies) > 1 else replies[0]

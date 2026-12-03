@@ -1,6 +1,6 @@
 # The meeting room
 
-The agent takes part in a Google Meet call from an ordinary Chrome that runs in a container on the server. A person signs in and joins the call through a private web page. The program never signs in and never joins a call. It hears the call, speaks into it, and presses one button in Meet: the one that raises and lowers the agent's hand. It also takes pictures of a screen that somebody shares, for the board's cards.
+The agent takes part in a Google Meet call from an ordinary Chrome that runs in a container on the server. Somebody asks for it on the site with the call's link, and the program opens that call there and presses Meet's *Join now* or *Ask to join*. Then it hears the call, speaks into it, and raises and lowers the agent's hand. It presses nothing else in Meet, and it never signs in: a person does that once, through a private web page. It also takes pictures of a screen that somebody shares, for the board's cards.
 
 ```
 people in the call ─► Chrome ─► speaker ────► bridge ─► program at 127.0.0.1:8790
@@ -25,27 +25,56 @@ Run these in the folder `agent`:
 
 1. Start the room, and open the address that `link` prints. From another computer, see below.
 2. In the agent's browser, sign in to the agent's Google account. It's still signed in after a restart.
-3. Set the account's language to English, at `https://myaccount.google.com/language`. The button for the hand is found by its English name.
+3. Set the account's language to English, at `https://myaccount.google.com/language`. The buttons in Meet are found by their English names.
 
 **For each meeting**
 
-1. Open the private view. Open a new tab in the agent's browser, put the meeting's link into the field beside it and press **Enter**.
-2. Click **Join**. The microphone is allowed already, and there's no camera. In Meet's video settings, choose to receive as little video as it offers, because that's what keeps the server busy.
-3. **Play a test sound into the call** lets people say whether they hear the agent.
-4. Start the meeting on the site with **Google Meet**. The bridge follows the board, so the agent hears the call from then on.
+1. On the site, choose **Google Meet**, or open `/meet?call=<the call's link>`. Put in the call's link, read the sentence about recording aloud, and press the button.
+2. If Meet asks in the call whether to let the agent in, press **Admit**. The page says when it's waiting for that.
+3. The meeting starts by itself once the agent is in the call, and the page goes on to the board. The bridge follows the board, so the agent hears the call from then on.
 
-When the room or the bridge starts again during a meeting, the meeting goes on and the board marks the gap. After `restart`, Chrome opens Meet's first page, so somebody has to join the call again.
+The microphone is allowed already, and there's no camera. In Meet's video settings in the agent's browser, choose to receive as little video as it offers, because that's what keeps the server busy.
+
+When the room or the bridge starts again during a meeting, the meeting goes on and the board marks the gap. After `restart`, Chrome opens Meet's first page, so somebody has to join the call again by hand.
+
+**By hand**
+
+Open the private view, put the call's link into a new tab of the agent's browser and click **Join**. **Play a test sound into the call** lets people say whether they hear the agent. Then start the meeting on the site with **Google Meet** and no link.
+
+## Joining the call
+
+A small add-on in the agent's Chrome opens the call and presses Meet's button. It's in `meet-helper/addon`.
+
+```
+page ─► program at 127.0.0.1:8790 ◄─ room/hand.py ◄─► add-on ─► Meet's button
+```
+
+- Only a link that is exactly `https://meet.google.com/` and a call's code, like `abc-defg-hij`, is opened. The program, `room/hand.py` and the add-on each check it. Everything else gets one plain line.
+- It joins only the call that somebody has just asked for on a page, and only in the tab that it opened for that. A request that was stopped or went wrong isn't carried out later.
+- The call gets a new tab, and Meet's other tabs close, because the agent can be in one call only.
+- The room asks the program which call is wanted, at `/api/call`, and says how far it is: opening the call, asking to be let in, or in the call. The pages read the same address.
+- When somebody presses **Cancel** while it's still asking, it goes back to Meet's first page.
+- If Google changes Meet's page, `meet-helper/addon/meet.js` is the only file to change. It has everything the add-on knows about the page.
+
+| What the page says | What to do |
+|---|---|
+| The meeting room isn't running | Start it with `uv run buildberry room start` in the folder `agent` |
+| The agent's browser doesn't answer | Stop the room and start it again |
+| The browser isn't signed in to Google | Open it from the page and sign in there |
+| The host said no | Ask them to let the agent in, and try again |
+| Nobody let it in | Try again, and press **Admit** in the call |
+| Meet doesn't know this call | Copy the link again |
+| It can't find the button to join | Open the browser from the page and join by hand |
 
 ## The raised hand
 
-When the agent's hand goes up on the board in a Google Meet meeting, its hand goes up in the call too, and it comes down when the board's hand does. A small add-on in the agent's Chrome presses Meet's own button for that. It's in `meet-helper/addon`.
+When the agent's hand goes up on the board in a Google Meet meeting, its hand goes up in the call too, and it comes down when the board's hand does. The same add-on presses Meet's own button for that.
 
 There's nothing to install. `room start` packs the add-on into the room, and Chrome has it from the start. If the room is already running, stop it and start it again between two meetings to bring in a changed add-on.
 
 - It presses only when the hand on the board changes or the call has just appeared, and only if Meet's hand isn't right already. In between, people can press the button in the private view, and it stays as they leave it.
 - When the program has been away for 5 seconds, the hand comes down.
 - `buildberry ready` has a line **Raised hand in Google Meet**, and the program sends the same to the pages with its other services. It says if the button can't be found, or if a press changes nothing. The hand on the board works either way.
-- If Google changes Meet's page, `meet-helper/addon/meet.js` is the only file to change. It has everything the add-on knows about the page.
 
 ```
 board's hand ─► program at 127.0.0.1:8790 ─► room/hand.py ─► add-on ─► Meet's button
@@ -83,7 +112,7 @@ Without Tailscale, `ssh -L 8791:127.0.0.1:8791 <server>` makes the page open at 
 - The container is on the server's own network, because the program listens only there. All it opens is the private view, on 127.0.0.1. The screen, the sound and Chrome's parts talk through files that only the container has.
 - Chrome's own sandbox is on. `seccomp.json` is Docker's list plus the three calls that the sandbox needs.
 - `room/policy.json` is what Chrome is told. It allows the microphone only for Google Meet, saves no passwords, and uses only the server's main network for calls, not those of its containers.
-- The add-on runs only on `https://meet.google.com`, and looks only for the button and the shared screen. It makes no connection of its own: it talks to `room/hand.py`, which Chrome starts, and which connects only to the program. No other add-on or page may talk to that file. `addon.sh` packs the add-on with a key that's made for that one build and deleted in the same step.
+- The add-on runs only on `https://meet.google.com`, and looks only for the buttons, for what Meet says while it keeps somebody out, and for the shared screen. It makes no connection of its own: it talks to `room/hand.py`, which Chrome starts, and which connects only to the program. No other add-on or page may talk to that file. `addon.sh` packs the add-on with a key that's made for that one build and deleted in the same step.
 
 ## Limits
 
@@ -102,7 +131,7 @@ BUILDBERRY_CALL=1 uv run pytest -s tests/live/test_call.py -k meeting
 BUILDBERRY_CALL=1 BUILDBERRY_CALL_MINUTES=60 uv run pytest -s tests/live/test_call.py -k long
 ```
 
-`meet-helper/` has the add-on's own tests, which `scripts/check meet-helper` runs, and `test_hand.py` tests `room/hand.py`. `meet-helper/tests/screen.html` is a call with three people and one shared screen, where only the screen may be taken. `test_meet_hand.py` runs all of it in the room's Chrome, where `meet.google.com` leads to a page on this computer that has the same button:
+`meet-helper/` has the add-on's own tests, which `scripts/check meet-helper` runs, and `test_hand.py` tests `room/hand.py`. `meet-helper/tests/screen.html` is a call with three people and one shared screen, where only the screen may be taken. `test_meet_hand.py` runs all of it in the room's Chrome, where `meet.google.com` leads to a page on this computer that has the same buttons:
 
 ```
 BUILDBERRY_CALL=1 uv run pytest -s tests/live/test_meet_hand.py

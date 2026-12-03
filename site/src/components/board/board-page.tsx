@@ -8,17 +8,23 @@ import { leave } from "@/lib/motion";
 import { useLive, useSaved } from "@/lib/use-live";
 import { Board } from "./board";
 
-/** `/board` is the meeting that's on, or the last one. `/board?meeting=<id>` is any meeting that was saved. */
+/** `/board` is the meeting that's on, or the last one. `/board?meeting=<id>` is any meeting that was saved. With `&card=<id>`, it opens at that card. */
 export function BoardPage() {
   const router = useRouter();
   const { live, ask } = useLive();
-  const wanted = useSearchParams().get("meeting");
+  const asked = useSearchParams();
+  const wanted = asked.get("meeting");
+  const card = asked.get("card");
   const current = wanted === null || wanted === live.meeting?.id;
   const { value, failed } = useSaved<Snapshot>(
     current || !live.ready ? null : `/api/meetings/${encodeURIComponent(wanted)}`,
     live.connected,
   );
-  const past = useMemo(() => (value ? { ...saved(value), connected: live.connected } : EMPTY), [value, live.connected]);
+  const { connected, features } = live;
+  const past = useMemo(
+    () => (value ? { ...saved(value), connected, features: features.filter((one) => one === "clips") } : EMPTY),
+    [value, connected, features],
+  );
 
   const toMeetings = () => {
     leave("board");
@@ -36,8 +42,8 @@ export function BoardPage() {
   }
   // A saved meeting is another board, not the same one with other things on it.
   return current ? (
-    <Board key="live" live={live} ask={ask} onLeave={toMeetings} />
+    <Board key="live" live={live} card={card} ask={ask} onLeave={toMeetings} />
   ) : (
-    <Board key={wanted} live={past} readOnly ask={() => undefined} onLeave={toMeetings} />
+    <Board key={wanted} live={past} card={card} readOnly ask={() => undefined} onLeave={toMeetings} />
   );
 }

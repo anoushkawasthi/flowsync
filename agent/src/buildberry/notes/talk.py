@@ -6,6 +6,7 @@ so it points to exactly the lines it came from, and one that the hub refuses tak
 """
 
 import logging
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass
 from datetime import date, timedelta
@@ -15,21 +16,31 @@ from pydantic import BaseModel
 
 from ..brand import brand
 from ..claude import Checker, Claude, prompt
+from ..contracts.decision import SharedDecision
 from ..contracts.events import FinalQuestion, Line
 from ..contracts.inside import StepsProposed
 from ..contracts.steps import AddCard, Author, Card, CardChanges, ChangeCard, LinkCards, StepAction, Withdraw
 from ..hub.state import State
-from .words import as_json, line_for_claude, name_for, people_in, says
+from .words import as_json, line_for_claude, name_for, people_in, says, settled_already
 
 log = logging.getLogger(__name__)
 
 JOB = "notes"
-VERSION = 2
+VERSION = 3
 AGENT = Author(kind="agent")
 DAYS_AHEAD = 14
 
 FINAL_WORDS = ("final", "pakka", "done", "agreed", "confirmed")
 """Words that often settle what was suggested just before. Claude is told which lines have one, and judges by itself."""
+
+_SOMEBODYS = re.compile(
+    r"\b(?:who|whom|whose|kaun|kon|kaunsa|kis|kisko|kise|kisne|main|mai|i|i'll|i'm|you|tum|tu|aap)\b", re.IGNORECASE
+)
+"""Somebody asks whose work it is, takes it or gives it to the one they speak to. The notes may not know their names."""
+
+_SOMEBODY = r"speaker(?:[- ]?\d+)?|somebody|someone|one person|a person"
+_TALKS = r"recall|remember|mention|say|said|ask|wonder|discuss|talk|explain|repeat|point(?:s|ed)? out"
+_WANTS = r"want|think|thought|believe|suggest|propose|feel|felt|agree|disagree|call|prefer|like"
 
 type NewKind = Literal["question", "option", "idea", "job", "reason"]
 
@@ -41,6 +52,8 @@ class _Heard(BaseModel):
     line: str
     words: str
     says: str
+    gives: Literal["question", "option", "idea", "job", "reason", "change", "nothing"]
+    card: str | None
     settles: str | None
 
 
@@ -95,12 +108,20 @@ class Batch:
 
 
 async def read_talk(
-    claude: Claude, state: State, before: Sequence[Line], new: Sequence[Line], decided_before: Sequence[str] = ()
+    claude: Claude,
+    state: State,
+    before: Sequence[Line],
+    new: Sequence[Line],
+    decided_before: Sequence[str] = (),
+    records: Sequence[SharedDecision] = (),
 ) -> Batch:
-    """Ask what the new lines change. `decided_before` are the final decisions of earlier meetings, as sentences."""
+    """Ask what the new lines change. `decided_before` are the final decisions of earlier meetings, as sentences.
+
+    What one of the `records` settled isn't asked about again.
+    """
 
     def check(reply: Reply, checker: Checker) -> Batch:
-        return _Reader(state, before, new, checker).read(reply)
+        return _Reader(state, before, new, checker, records).read(reply)
 
     data = as_json(
         {
@@ -172,8 +193,16 @@ def _board(state: State) -> list[dict[str, Any]]:
 class _Reader:
     """Turns one reply into a batch."""
 
-    def __init__(self, state: State, before: Sequence[Line], new: Sequence[Line], checker: Checker) -> None:
+    def __init__(
+        self,
+        state: State,
+        before: Sequence[Line],
+        new: Sequence[Line],
+        checker: Checker,
+        records: Sequence[SharedDecision],
+    ) -> None:
         self._state = state
+        self._records = records
         self._checker = checker
         self._lines = {line.id: line for line in (*before, *new)}
         self._new = {line.id for line in new}
@@ -184,11 +213,17 @@ class _Reader:
         self._steps: list[StepsProposed] = []
         self._settled: set[str] = set()
         """The cards that were settled, as Claude names them."""
+        self._again: set[str] = set()
+        """Those of them that say what's final already."""
+        self._needed: set[str] = set()
+        """What new cards from the new lines are about. An old line may only now turn out to be a question."""
         self._closed: str | None = None
         """The question that this reply says is answered, if it's only one."""
 
     def read(self, reply: Reply) -> Batch:
         self._settled = {decided.card for decided in reply.decided}
+        self._again = self._settled_again(reply)
+        self._needed = {new.about for new in reply.new if new.about and self._new.intersection(new.lines)}
         answered = {change.card for change in reply.changes if change.done and self._is_open_question(change.card)}
         self._closed = answered.pop() if len(answered) == 1 else None
         order: tuple[NewKind, ...] = ("question", "option", "idea", "job", "reason")
@@ -212,12 +247,35 @@ class _Reader:
                 questions.setdefault(question.card, question)
         return Batch(tuple(self._steps), tuple(questions.values()))
 
+    def _settled_again(self, reply: Reply) -> set[str]:
+        texts = {name: card.text for name, card in self._cards.items()} | {new.name: new.text for new in reply.new}
+        return {
+            decided.card
+            for decided in reply.decided
+            if any(
+                settled_already(text, self._state, self._records)
+                for text in (decided.settles, texts.get(decided.card, ""))
+            )
+        }
+
     def _add(self, new: _New) -> None:
         text = new.text.strip()
         if not text:
             return
+        if new.name in self._again:
+            log.info("left out a card for what's final already: %s", text)
+            return
+        if self._tells_who_talks(text):
+            log.info("left out a card that only tells what somebody says: %s", text)
+            return
+        old = self._lines.keys() - self._new
+        if new.name not in self._needed and old.intersection(new.lines) and not self._new.intersection(new.lines):
+            log.info("left out a card that only rests on lines that were read before: %s", text)
+            return
         owner = self._person(new.owner) if new.kind != "reason" else None
-        kind: NewKind = "idea" if new.kind == "job" and self._is_a_choice(new.name, owner) else new.kind
+        kind = new.kind
+        if kind == "job" and (self._is_a_choice(new.name, owner) or self._is_nobodys(new, owner)):
+            kind = "idea"
         card = name_for("card", text, self._kinds)
         about = self._id(new.about) if new.about else None
         actions: list[StepAction] = [
@@ -248,6 +306,24 @@ class _Reader:
         """Whether something is what the team settled on, and not work that somebody has: nobody was named for it."""
         return name in self._settled and owner is None
 
+    def _is_nobodys(self, new: _New, owner: str | None) -> bool:
+        """Whether it's an order that names nobody, and nobody asked who does it: "Index add kar do."."""
+        said = [self._lines[line].text for line in new.lines if line in self._lines]
+        return owner is None and self._day(new.due) is None and not any(map(_SOMEBODYS.search, said))
+
+    def _tells_who_talks(self, text: str) -> bool:
+        """Whether it's about the talk and not about the project: "Speaker recalls that Redis was final"."""
+        people = "|".join(map(re.escape, sorted(people_in(self._state))))
+        everybody = f"the team|team|they|{people}" if people else "the team|team|they"
+        about_the_talk = (
+            rf"(?:the )?(?:(?:{_SOMEBODY}) (?:now |also |still )?(?:{_TALKS}|{_WANTS})"
+            rf"|(?:{everybody}) (?:now |also |still )?(?:{_TALKS}))(?:s|es|ed|d)?\b"
+        )
+        return re.match(about_the_talk, text, re.IGNORECASE) is not None
+
+    def _is_asked(self, card: str) -> bool:
+        return any(question.card == card for question in self._state.questions.values())
+
     def _make_choice(self, decided: _Decided, changes: Sequence[_Change]) -> None:
         """Turn a job on the board into an idea if the team settled on it and nobody has it, so people can be asked."""
         card = self._cards.get(decided.card)
@@ -272,7 +348,9 @@ class _Reader:
                 values["kind"] = change.kind
                 if change.kind != "option":
                     values["parent"] = None
-            if change.text and change.text.strip():
+            elif owner and card.kind == "idea" and card.id not in self._settled and not self._is_asked(card.id):
+                values["kind"] = "job"  # somebody has it now
+            if change.text and change.text.strip() and not self._tells_who_talks(change.text.strip()):
                 values["text"] = change.text.strip()
         kind = values.get("kind", card.kind)
         if owner:
@@ -286,6 +364,8 @@ class _Reader:
             self._propose(change.lines, ChangeCard(card=card.id, changes=CardChanges(**values)))
 
     def _ask(self, decided: _Decided) -> FinalQuestion | None:
+        if decided.card in self._again:
+            return None
         card = self._id(decided.card) or self._closed
         if card is None or not decided.settles.strip():
             return None
@@ -297,7 +377,7 @@ class _Reader:
         if self._kinds[card] not in ("idea", "option") or (there and there.withdrawn is not None):
             log.info("%s can't be settled, so nobody is asked about it", card)
             return None
-        if any(question.card == card for question in self._state.questions.values()):
+        if self._is_asked(card):
             return None
         # What somebody says to the agent doesn't settle anything, and neither does what was there before.
         lines = [line for line in self._known(decided.lines) if not to_agent(self._lines[line])]

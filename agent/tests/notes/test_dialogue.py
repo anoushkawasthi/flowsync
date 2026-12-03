@@ -15,11 +15,14 @@ if TYPE_CHECKING:
     from buildberry.hearing.dialogue import Version
 
 MISTAKES: "dict[Version, dict[str, tuple[str, ...]]]" = {
-    "corrected": {"rate-limit": ("nobody was asked about it",)},
-    "not_corrected": {"move-to-vite": ("there's no such idea",)},
+    "corrected": {
+        "sessions-in-postgres": ("rejected: Redis, JWT", "0 conditions in place of 1"),
+        "rate-limit": ("nobody was asked about it",),
+    },
+    "not_corrected": {},
 }
-"""What's wrong in the saved replies. Rate limiting stayed an option, and the idea to move to Vite was withdrawn when
-the team said that it's only an idea."""
+"""What's wrong in the saved replies. Rate limiting stayed an option, and the record about sessions has JWT as rejected
+too and was written before the number of users was said."""
 
 
 @pytest.mark.parametrize("version", VERSIONS)

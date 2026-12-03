@@ -9,7 +9,7 @@ which words to leave to it, so both always come to the same result.
 """
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from pydantic import Field
@@ -29,6 +29,9 @@ class CalledSettings(Settings):
     pause_seconds: float = Field(ge=0)
     stop_seconds: float = Field(ge=0)
     lines_before: int = Field(ge=0)
+    lines_of_meeting: int = Field(ge=0)
+    meetings_before: int = Field(ge=0)
+    looked_up_minutes: float = Field(ge=0)
 
 
 def called_settings() -> CalledSettings:
@@ -196,6 +199,9 @@ class Calls:
 
     def _found(self, said: Said, line: Line, how: How) -> Heard:
         call = Call(said.kind, said.words, how, (line,))
+        if said.kind == "hello":  # it's greeted back, and can be asked something as after its name alone
+            self._open = replace(call, kind="bare", words="")
+            return Heard(call, said.rest)
         self._open = call if said.kind in ("bare", "unfinished") else None
         return Heard(None if self._open else call, said.rest)
 
@@ -206,7 +212,8 @@ class Calls:
     def _goes_on(self, begun: Call, line: Line) -> bool:
         after = line.start - begun.lines[-1].end
         # After its name alone, people may also have gone on talking to each other.
-        for_it = shape(line.text) is not None or tells_to_stop(line.text)
+        ends = split(in_sentences(line.text))[0] == "end"
+        for_it = ends or shape(line.text) is not None or tells_to_stop(line.text)
         if line.speaker != begun.speaker:
             return begun.kind == "bare" and after <= self._settings.pause_seconds * 1000 and for_it
         return after <= self._patience(begun) and (begun.kind != "bare" or for_it)

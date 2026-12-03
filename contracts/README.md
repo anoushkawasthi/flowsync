@@ -18,6 +18,7 @@ cd agent && uv run buildberry contracts
 | `samples/meeting/` | A short made-up meeting: its talk, steps, events, the pages' requests, the final board and the decisions |
 | `samples/dialogue/` | A made-up meeting in Hindi-English as text and as sound, with its right answers |
 | `samples/other-*.json` | The messages that don't come up in that meeting |
+| `samples/call.json` | What a page asks for to bring the agent into a Google Meet call, and how far that is, in order |
 | `samples/sound.json` | The messages of one sound connection, in order |
 | `samples/pull-requests.json` | What goes into the pull request check and what comes out |
 

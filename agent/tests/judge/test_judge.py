@@ -74,7 +74,7 @@ async def test_every_final_decision_is_sent_and_no_other() -> None:
     sent = [decision["id"] for decision in json.loads(stable["text"])["decisions"]]
     assert sent == sorted(decision.id for decision in decisions() if decision.status == "final")
     assert json.loads(data["text"]) == {"before": [], "said": SAID}
-    assert SAID not in claude_server.asked[0]["system"]
+    assert SAID not in str(claude_server.asked[0]["system"])
 
 
 async def test_a_change_that_goes_against_a_decision() -> None:

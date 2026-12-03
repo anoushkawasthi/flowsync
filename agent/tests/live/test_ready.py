@@ -190,7 +190,7 @@ def with_hand(**now: object) -> RoomStatus:
         (ROOM.model_copy(update={"bridge": None}), "room", "down", "its sound"),
         (with_bridge(program=False), "room", "down", "can't reach"),
         (with_bridge(meeting=True, problem="Another page has the microphone."), "call", "down", "Another page"),
-        (ROOM.model_copy(update={"speaker": False}), "call", "off", "join the call"),
+        (ROOM.model_copy(update={"speaker": False}), "call", "off", "with the call's link"),
         (with_bridge(meeting=True).model_copy(update={"speaker": False}), "call", "down", "join the call"),
         (with_bridge(meeting=True).model_copy(update={"microphone": False}), "call", "down", "allow the microphone"),
         (ROOM.model_copy(update={"quiet_seconds": 130}), "call", "slow", "speaker in Meet"),
