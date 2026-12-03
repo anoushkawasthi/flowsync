@@ -2,7 +2,7 @@
 
 It builds and starts the room's container, so it only runs when it's asked to:
 
-    BUILDBERRY_CALL=1            the whole dialogue, the agent's voice, restarts and the kept profile
+    BUILDBERRY_CALL=1            the whole dialogue, the agent's voice, restarts, the kept profile, and a spoken answer
     BUILDBERRY_CALL_MINUTES=60   a long call too, and what it took of the server
 
 `pytest -s` prints the numbers.
@@ -18,6 +18,7 @@ import sys
 import wave
 from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterable
 from contextlib import asynccontextmanager
+from functools import partial
 from http import HTTPStatus
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -30,9 +31,22 @@ from websockets.asyncio.server import ServerConnection, serve
 from websockets.datastructures import Headers
 from websockets.http11 import Request, Response
 
-from buildberry.contracts.events import Heard, Line, Meeting, SoundLost
+from buildberry.brand import brand
+from buildberry.called import part as called
+from buildberry.claude.pretend import Reply, Server
+from buildberry.contracts.events import (
+    AgentChanged,
+    Answer,
+    AnswerGiven,
+    Heard,
+    Line,
+    Meeting,
+    SoundLost,
+    StopSpeaking,
+)
 from buildberry.contracts.inside import SoundReached
 from buildberry.contracts.sound import MICROPHONE_RATE, VOICE_RATE
+from buildberry.discover import Part
 from buildberry.hearing.base import Hearing
 from buildberry.hearing.dialogue import lines_of, sound_of
 from buildberry.hearing.script import SETTLES_AFTER, ScriptedHearing
@@ -40,6 +54,7 @@ from buildberry.places import AGENT, REPO
 from buildberry.sound.clock import Piece
 from buildberry.sound.recording import _pieces_of
 from buildberry.sound.saver import cut
+from buildberry.voice import part as speaking
 
 from .conftest import free_port
 
@@ -47,7 +62,7 @@ if TYPE_CHECKING:
     from .conftest import Program
 
 type Samples = npt.NDArray[np.float64]
-type StartProgram = Callable[[Callable[[Meeting], Hearing]], "Program"]
+type StartProgram = Callable[..., "Program"]
 
 pytestmark = pytest.mark.skipif("BUILDBERRY_CALL" not in os.environ, reason="BUILDBERRY_CALL isn't set")
 
@@ -106,6 +121,59 @@ class HearsTheDialogue:
                 move = [one.model_copy(update={"start": one.start + later, "end": one.end + later}) for one in SPOKEN]
                 async for line in ScriptedHearing(move).hear(pieces):
                     yield line
+
+
+class HearsTurns:
+    """Takes each time that somebody is loud for the next of these texts. One too many is the agent hearing itself."""
+
+    fastest = math.inf
+    QUIET_MS = 1500
+    """After this long without a word, the next one begins a new line."""
+
+    def __init__(self, *texts: str) -> None:
+        self._texts = list(texts)
+        self.heard = 0
+
+    async def hear(self, pieces: AsyncIterator[Piece]) -> AsyncGenerator[Line]:
+        last = -self.QUIET_MS
+        line: Line | None = None
+        async for piece in pieces:
+            if is_loud(samples(piece.samples)):
+                if line is None and piece.at >= last + self.QUIET_MS:
+                    text = self._texts[self.heard] if self.heard < len(self._texts) else "Yeh kisi ne nahi bola."
+                    self.heard += 1
+                    line = Line(
+                        id=f"line-turn-{self.heard}",
+                        speaker="speaker-1",
+                        text=text,
+                        start=piece.at,
+                        end=piece.at + 600,
+                        settled=False,
+                    )
+                last = piece.end
+            if line and piece.end >= line.end:
+                yield line
+                yield line.model_copy(update={"settled": True})
+                line = None
+
+
+class SpeaksTheDialogue:
+    """In place of the paid voice: whatever the text is, it goes on with the dialogue, 70 ms for each letter."""
+
+    LETTER_MS = 70
+
+    def __init__(self) -> None:
+        self._at = 60_000
+        self.said: list[Samples] = []
+
+    async def stay_ready(self) -> None:
+        pass
+
+    async def say(self, text: str) -> AsyncGenerator[bytes]:
+        part = DIALOGUE[self._at * MS :][: len(text) * self.LETTER_MS * MS]
+        self._at += len(text) * self.LETTER_MS
+        self.said.append(part)
+        yield soxr.resample(part, MICROPHONE_RATE, VOICE_RATE).astype(np.int16).tobytes()
 
 
 class Call:
@@ -198,9 +266,9 @@ class MeetingRoom:
 
 @asynccontextmanager
 async def in_a_call(
-    start_program: StartProgram, hearing: Callable[[Meeting], Hearing], data: Path
+    start_program: StartProgram, hearing: Callable[[Meeting], Hearing], data: Path, *more: Part
 ) -> AsyncIterator[tuple["Program", MeetingRoom, Call]]:
-    async with start_program(hearing) as program, Call().open() as call:
+    async with start_program(hearing, *more) as program, Call().open() as call:
         room = MeetingRoom(program, call, data)
         await room.do("start")
         try:
@@ -343,6 +411,77 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
         await room.do("start")
         await room.until_it_works(call)
         assert call.visits == 3
+
+
+async def test_it_answers_in_a_call_and_is_stopped(start_program: StartProgram, data: Path) -> None:
+    """The agent and its voice are the real ones. Claude, the voice's sound and what's heard are made up."""
+    name = brand().agent.name
+    hearing = HearsTurns(f"{name}, Redis kyun reject kiya tha?", f"{name}, aur Postgres kyun liya?", "Ruko.")
+    short = "Ek extra server chalana padta, isliye Redis nahi liya."
+    long = (
+        "Postgres pehle se chal raha hai, team usko jaanti hai, uska backup bhi roz hota hai, " * 2
+        + "isliye wahi liya."
+    )
+    claude = Server([Reply((f"records: none\n{answer}",)) for answer in (short, long)])
+    voice = SpeaksTheDialogue()
+    parts = (
+        Part("called", partial(called.run, make_claude=claude.claude), called.FEATURES),
+        Part("voice", partial(speaking.run, make_speech=lambda *_: voice), speaking.FEATURES),
+    )
+
+    async def speak_up(call: Call, seconds: float = 0.8) -> None:
+        await call.say(**{"from": SPOKEN[1].start})
+        await asyncio.sleep(seconds)
+        await call.be_quiet()
+
+    async def voice_is(program: "Program", *states: str) -> Answer:
+        return (await program.until(AnswerGiven, lambda given: given.answer.voice in states, seconds=40)).answer
+
+    async with in_a_call(start_program, lambda _: hearing, data, *parts) as (program, _, call):
+        meeting = await program.start_meeting("meet")
+        await reach(program, 2000)
+
+        # A whole answer comes out of the room's microphone, and into the call.
+        voice.said.clear()  # the sentences for when an answer takes long
+        call.heard.clear()
+        await speak_up(call)
+        await program.until(AgentChanged, lambda agent: agent.state == "speaking")
+        start = reached(program)
+        answer = await voice_is(program, "finished", "cut_off", "off")
+        assert (answer.voice, answer.said) == ("finished", short)
+        await asyncio.sleep(1)
+        there = samples(bytes(call.heard))
+        own = np.concatenate(voice.said)
+        alike = min(find(own[at * MS : (at + 1000) * MS], there)[1] for at in (500, 1500, 2500))
+        assert alike > 0.8
+        back = level(samples(cut(meeting.id, start + 1000, reached(program) - 500)))
+        print(f"\nThe call hears the answer, at least {alike:.2f} alike. The agent hears {back:.0f} dB meanwhile.")
+        assert back < HEARD
+        assert hearing.heard == 1
+
+        # “Ruko” ends the next one in the middle, also in the call.
+        await speak_up(call)
+        await program.until(AgentChanged, lambda agent: agent.state == "speaking")
+        await asyncio.sleep(4)
+        asked = asyncio.get_running_loop().time()
+        stopped = asyncio.create_task(program.until(StopSpeaking))
+        await speak_up(call)
+        await stopped
+        answer = await voice_is(program, "finished", "cut_off", "off")
+        took = asyncio.get_running_loop().time() - asked
+        await asyncio.sleep(0.5)
+        call.heard.clear()
+        await asyncio.sleep(2)
+        quiet = level(samples(bytes(call.heard)))
+        print(f"It's silent {took:.1f} s after somebody begins to say “ruko”, and the call hears {quiet:.0f} dB then.")
+        print(f"It said {len(answer.said)} of {len(long)} letters.")
+        assert answer.voice == "cut_off"
+        assert 0 < len(answer.said) < len(long)
+        assert long.startswith(answer.said)
+        assert quiet < HEARD
+        assert hearing.heard == 3
+        assert len(claude.asked) == 2
+        await program.ask("end_meeting")
 
 
 @pytest.mark.skipif("BUILDBERRY_CALL_MINUTES" not in os.environ, reason="BUILDBERRY_CALL_MINUTES isn't set")

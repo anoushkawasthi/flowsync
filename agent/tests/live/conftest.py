@@ -191,13 +191,13 @@ class Line:
 class Program:
     """The whole program in this process, with the real web server."""
 
-    def __init__(self, site: Path, hearing: Callable[[Meeting], Hearing]) -> None:
+    def __init__(self, site: Path, hearing: Callable[[Meeting], Hearing], *more: Part) -> None:
         port = free_port()
         self.line = Line(port)
         pages = f"http://localhost:{self.line.port}"
         settings = HubSettings(port=port, pages=pages, last_words_seconds=3, busy_load=1000, busy_memory_mb=0)
         sound = Part("sound", partial(part.run, hearing=hearing), part.FEATURES)
-        self._app = make_app(settings, [sound], site=site)
+        self._app = make_app(settings, [sound, *more], site=site)
         self._server = uvicorn.Server(uvicorn.Config(self._app, host="127.0.0.1", port=port, log_config=None))
         self.address = pages
         self.port = port
@@ -342,7 +342,7 @@ def data(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Path]:
 
 
 @pytest.fixture
-def start_program(site: Path) -> Callable[[Callable[[Meeting], Hearing]], Program]:
+def start_program(site: Path) -> Callable[..., Program]:
     return partial(Program, site)
 
 
