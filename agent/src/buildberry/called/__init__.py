@@ -5,6 +5,7 @@
 - `calls.py`: the same over several lines, with the Ask button and with questions that follow an answer
 - `conversation.py`: what it publishes when a conversation with it begins and when it's over
 - `agent.py`: takes the calls one after another, and stops an answer that's being spoken
+- `greeting.py`: what it says to "hi" and "bye"
 - `orders.py`: from an order to steps on the board, by the job `orders`
 - `rest.py`: which words of the talk are left for the notes
 - `dialogue.py`: plays the test dialogue through all of it

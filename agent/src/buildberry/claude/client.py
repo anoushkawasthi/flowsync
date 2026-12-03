@@ -435,6 +435,8 @@ class Claude:
         except ValidationError as error:
             now.failed("bad_pattern", str(error))
             raise BadReply(f"Claude's reply doesn't fit its pattern ({now.job}).") from error
+        used = (*(now.tools.used if now.tools else ()), *now.used)
+        now.checker.pages = tuple(page for use in used if use.tool == tools.WEB_SEARCH for page in use.output.split())
         try:
             value = check(parsed, now.checker)
         except Exception as error:

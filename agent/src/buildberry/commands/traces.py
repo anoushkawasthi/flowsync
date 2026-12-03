@@ -29,7 +29,7 @@ def _summary(traces: list[Trace]) -> str:
     dropped = Counter(lost.kind for one in traces for lost in one.dropped)
     parts = [f"{len(traces)} calls", f"{outcomes['ok']} good"]
     parts += [f"{outcomes[outcome]} {words}" for outcome, words in PROBLEMS.items() if outcomes[outcome]]
-    parts += [f"{dropped[kind]} {kind}s that don't exist" for kind in ("id", "quote") if dropped[kind]]
+    parts += [f"{dropped[kind]} {kind}s that don't exist" for kind in ("id", "quote", "site") if dropped[kind]]
     tried = Counter(use.tool for one in traces for use in one.tools)
     failed = Counter(use.tool for one in traces for use in one.tools if use.problem)
     parts += [f"{failed[tool]} of {tried[tool]} uses of {tool} failed" for tool in sorted(failed)]

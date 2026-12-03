@@ -24,7 +24,7 @@ from .words import as_json, line_for_claude, name_for, people_in, says
 log = logging.getLogger(__name__)
 
 JOB = "notes"
-VERSION = 2
+VERSION = 3
 AGENT = Author(kind="agent")
 DAYS_AHEAD = 14
 
@@ -41,6 +41,7 @@ class _Heard(BaseModel):
     line: str
     words: str
     says: str
+    gives: Literal["question", "option", "idea", "job", "reason", "change", "nothing"]
     settles: str | None
 
 

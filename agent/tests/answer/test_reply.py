@@ -53,3 +53,16 @@ def test_a_reply_that_cant_be_used(text: str) -> None:
 def test_a_record_that_exists_is_enough() -> None:
     reply, _ = read("records: decision-a, decision-x\nHaan.", 1000)
     assert (reply.text, reply.records, reply.named) == ("Haan.", ("decision-a",), ("decision-a", "decision-x"))
+
+
+@pytest.mark.parametrize("size", [1, 1000])
+def test_a_summary_may_have_four_sentences(size: int) -> None:
+    reply, _ = read("summary: decision-a\nEk. Do. Teen. Chaar. Paanch.", size)
+    assert (reply.kind, reply.text, reply.records) == ("answer", "Ek. Do. Teen. Chaar.", ("decision-a",))
+
+
+@pytest.mark.parametrize("size", [1, 1000])
+def test_something_to_look_up_is_not_spoken(size: int) -> None:
+    reply, pieces = read("look up in English: What is the latest version of Vite?\nIt's 4.", size)
+    assert (reply.kind, pieces) == ("look_up", [])
+    assert reply.look_up == ("What is the latest version of Vite?", "English")
