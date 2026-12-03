@@ -302,7 +302,7 @@ export function activate(context: vscode.ExtensionContext): void {
     clearTimeout(timer);
     timer = setTimeout(() => void decisions.reload().then(() => texts.refreshOpen()), 100);
   };
-  const watcher = vscode.workspace.createFileSystemWatcher(`**/${DECISIONS_FOLDER}/**`);
+  const watcher = vscode.workspace.createFileSystemWatcher("**/{.buildberry,.buildberry/**}");
 
   context.subscriptions.push(
     view,
