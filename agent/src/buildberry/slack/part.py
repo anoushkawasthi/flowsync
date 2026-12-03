@@ -101,9 +101,7 @@ async def _who_am_i(web: Web, bus: Bus, pauses: tuple[float, ...]) -> str | None
         try:
             return str((await web.call("auth.test"))["user_id"])
         except SlackError as problem:
-            if any(
-                code in str(problem) for code in ("invalid_auth", "not_authed", "account_inactive", "token_revoked")
-            ):
+            if any(code in str(problem) for code in REFUSED):
                 log.warning(WRONG_TOKEN)
                 bus.publish(health("down", WRONG_TOKEN))
                 return None
