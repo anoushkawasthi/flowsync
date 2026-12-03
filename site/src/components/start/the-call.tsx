@@ -1,16 +1,18 @@
 import { brand } from "@buildberry/contracts";
+import { Icon } from "@/components/shared/icon";
 
-/** The one step that a call needs: a person lets the agent in. */
+/** What a call needs first: a person lets the agent in, in the agent's own browser. */
 export function TheCall() {
   return (
     <div className="field">
       <span>The call</span>
-      <p className="the-call">
-        Join your call in {brand.agent.name}’s browser, then start here.
-        <a className="link" href="/api/room" target="_blank" rel="noreferrer">
+      <div className="the-call">
+        <a className="btn" href="/api/room" target="_blank" rel="noreferrer">
+          <Icon name="video-camera" />
           Open {brand.agent.name}’s browser
         </a>
-      </p>
+        <p>Put the call’s link there, then press Join. After that, start here.</p>
+      </div>
     </div>
   );
 }
