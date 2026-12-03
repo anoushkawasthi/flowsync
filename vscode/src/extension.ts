@@ -136,13 +136,26 @@ class Decisions implements vscode.TreeDataProvider<Node> {
   }
 }
 
-/** The file in the active editor tab, as a path from the top of its project folder. */
-function openFile(): { folder: vscode.WorkspaceFolder; path: string } | undefined {
+type OpenFile = { folder: vscode.WorkspaceFolder; path: string };
+
+/**
+ * The file in the active editor tab, as a path from the top of its project folder.
+ * While a decision's text is the active tab, this stays the project file that was open before it.
+ */
+let lastOpen: OpenFile | undefined;
+
+function openFile(): OpenFile | undefined {
   const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
   let uri: vscode.Uri | undefined;
   if (input instanceof vscode.TabInputText || input instanceof vscode.TabInputCustom) uri = input.uri;
   else if (input instanceof vscode.TabInputTextDiff) uri = input.modified;
   else uri = vscode.window.activeTextEditor?.document.uri;
+  if (uri?.scheme === TEXT_SCHEME) return lastOpen;
+  lastOpen = fileInProject(uri);
+  return lastOpen;
+}
+
+function fileInProject(uri: vscode.Uri | undefined): OpenFile | undefined {
   if (uri?.scheme !== "file") return undefined;
   const folder = vscode.workspace.getWorkspaceFolder(uri);
   if (!folder) return undefined;
@@ -275,7 +288,8 @@ async function addMcpServer(context: vscode.ExtensionContext): Promise<void> {
       modal: true,
       detail:
         `Coding agents that read ${vscode.workspace.asRelativePath(file, true)} will be able to search and read ` +
-        `this project's decisions. This goes into "mcpServers":\n\n${preview(SERVER_NAME, entry)}`,
+        `this project's decisions. This goes into "mcpServers":\n\n${preview(SERVER_NAME, entry)}\n\n` +
+        "The path works only on this computer, so leave this entry out if your team commits .mcp.json.",
     },
     "Add",
   );
