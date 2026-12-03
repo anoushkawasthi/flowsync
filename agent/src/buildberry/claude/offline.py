@@ -2,7 +2,7 @@
 
 There's one file for each job: `replies/<job>.jsonl`. A reply is found by what was asked: the job, the prompt's version
 and the input. They're in git, so only replies to made-up input belong here. The agent's name may change, so `{agent}`
-stands for it in the files.
+stands for it in the files and in what they're found by. `new_keys.py` brings older files up to date.
 """
 
 import hashlib
@@ -29,8 +29,14 @@ class SavedReply(Settings):
     tokens: Tokens
 
 
+def without_name(text: str) -> str:
+    """The text with `{agent}` wherever it has the agent's name as a word of its own."""
+    return re.sub(rf"(?<!\w){re.escape(brand().agent.name)}(?!\w)", AGENT, text)
+
+
 def key(job: str, prompt: Prompt, stable: str, data: str) -> str:
-    asked = json.dumps([job, prompt.label, stable, data], ensure_ascii=False)
+    """The same for every name that the agent may have."""
+    asked = json.dumps([job, prompt.label, without_name(stable), without_name(data)], ensure_ascii=False)
     return hashlib.sha256(asked.encode()).hexdigest()[:20]
 
 
@@ -53,8 +59,20 @@ class Replies:
         return saved.model_copy(update={"text": saved.text.replace(AGENT, brand().agent.name)})
 
     def save(self, job: str, reply: SavedReply) -> None:
-        text = re.sub(rf"(?<!\w){re.escape(brand().agent.name)}(?!\w)", AGENT, reply.text)
-        replies = self._all(job) | {reply.key: reply.model_copy(update={"text": text})}
+        self._write(job, self._all(job) | {reply.key: reply})
+
+    def move(self, job: str, old: str, new: str) -> bool:
+        """Find the reply by its new key from now on. False if it's up to date, or isn't there."""
+        replies = self._all(job)
+        reply = replies.get(new) or replies.get(old)
+        if reply is None or (reply.key == new and reply.text == without_name(reply.text)):
+            return False
+        moved = reply.model_copy(update={"key": new})
+        self._write(job, {one.key: one for one in (moved if one is reply else one for one in replies.values())})
+        return True
+
+    def _write(self, job: str, replies: dict[str, SavedReply]) -> None:
+        saved = [reply.model_copy(update={"text": without_name(reply.text)}) for reply in replies.values()]
         self._folder.mkdir(parents=True, exist_ok=True)
-        content = "".join(f"{saved.model_dump_json()}\n" for saved in replies.values())
+        content = "".join(f"{reply.model_dump_json()}\n" for reply in saved)
         (self._folder / f"{job}.jsonl").write_text(content, encoding="utf-8")

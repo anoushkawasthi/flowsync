@@ -56,7 +56,7 @@ async def test_a_card_that_rests_on_nothing_real_is_left_out_and_counted(room: "
 )
 async def test_an_owner_is_in_the_meeting_or_was_named(room: "Room", owner: str | None, found: str | None) -> None:
     job = room.new("Write the docs", "job", owner=owner, due="2026-12-04")
-    await room.hear(1, f"{brand().agent.name}, docs Rohan likh dega, Friday tak.", {"new": [job]} | NOTHING_ELSE)
+    await room.hear(1, "Docs Rohan likh dega, Friday tak.", {"new": [job]} | NOTHING_ELSE)
     card = room.cards["card-write-the-docs"]
     assert (card.owner, card.due) == (found, date(2026, 12, 4))
 
@@ -83,8 +83,16 @@ async def test_the_board_asks_when_something_sounds_decided(room: "Room") -> Non
     assert room.asked()["board"][0]["asked"] is True
 
 
-async def test_nothing_is_asked_about_what_was_said_to_the_agent(room: "Room") -> None:
-    text = f"{brand().agent.name}, reports ke liye kya final hua?"
+async def test_what_was_said_to_the_agent_isnt_read(room: "Room") -> None:
+    await room.hear(1, f"{brand().agent.name}, reports ke liye kya final hua?")
+    assert room.server.asked == []
+    await room.hear(2, f"Haan, cron final. {brand().agent.name}, note kar lo, logs Rohan dekhega.")
+    assert room.asked()["new"][0]["text"] == "Haan, cron final."
+    assert room.asked()["before"][0]["to_agent"] is True
+
+
+async def test_nothing_is_asked_about_talk_that_has_the_agents_name(room: "Room") -> None:
+    text = f"Aaj {brand().agent.name} bahut slow hai, cron final."
     reply = NOTHING_ELSE | {"new": [room.new("Reports by cron", name="r")], "decided": decided("r", "line-1")}
     await room.hear(1, text, reply)
     assert room.questions == ()
@@ -170,7 +178,9 @@ async def test_what_was_settled_isnt_withdrawn(room: "Room") -> None:
 
 
 async def test_claude_is_told_which_lines_say_final(room: "Room") -> None:
-    for number, text in enumerate(("Theek hai, pakka.", "Finally ho gaya", f"{brand().agent.name}, kya final hua?"), 1):
+    for number, text in enumerate(
+        ("Theek hai, pakka.", "Finally ho gaya", f"Aaj {brand().agent.name} final nahi hua."), 1
+    ):
         await room.hear(number, text)
     assert ["says_final" in room.asked(number)["new"][0] for number in range(3)] == [True, False, False]
 

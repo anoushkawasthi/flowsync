@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import Field
 
-from .base import ClipId, DecisionId, LineId, Ms, Pattern, When
+from .base import AnswerId, ClipId, DecisionId, LineId, Ms, Pattern, When
 from .decision import DecisionRecord
 from .events import Meeting
 from .steps import Author, StepAction
@@ -57,6 +57,16 @@ class RecordSaved(Pattern):
     """The hub saved a decision record. Parts that act on records wait for this."""
 
     record: DecisionRecord
+
+
+class AnswerPiece(Pattern):
+    """The next few words of an answer while it's still being written. They may be spoken at once.
+
+    `AnswerGiven` with the same ID always follows, and its text is exactly the pieces put together.
+    """
+
+    answer: AnswerId
+    text: str = Field(min_length=1)
 
 
 class ClipCut(Pattern):

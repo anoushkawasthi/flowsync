@@ -1,0 +1,156 @@
+# No line here speaks to the agent. {agent} is its name.
+
+# Words that sound like its name or hold it
+Innovation ke naam pe hum kuch bhi nahi daalenge.
+Yeh innovation award ke liye apply karna hai kya?
+Innovative hai, but time nahi hai.
+Casanova wala meme bhej, bahut funny tha.
+Supernova naam ka ek library bhi hai.
+Office ka renovation chal raha hai.
+No, wah, kya baat hai!
+No wah, that's nice.
+Arre no, wah wala option nahi.
+Nau baje milte hain kal.
+Nahi wahan pe nahi, config mein daalo.
+November tak chalega na?
+Know-how nahi hai abhi team mein.
+Naya wala branch bana lo.
+Nava code push kar diya kya?
+Novel idea hai, but nahi karenge.
+Novice users ke liye kya karein?
+Nope, wahi purana tareeka theek hai.
+Now a quick question, who is doing the tests?
+Now we have to pick a database.
+No, ab nahi karenge.
+Nokia wala phone pe test kiya?
+Kya Noah ne PR dekha?
+Noah, tum review kar loge?
+Bossa nova laga do background mein.
+
+# Talk about it, and not to it
+{agent} ne sahi bola tha.
+{agent} ko bolo note karne ke liye.
+{agent} ka naam badalna hai abhi.
+{agent} ki awaaz thodi fast hai.
+{agent} ke hisaab se REST final hai.
+Maine {agent} se poocha tha kal.
+Humne {agent} mein yeh feature daala hai kya?
+{agent} sun rahi hai kya sab kuch?
+{agent} is listening to everything.
+{agent} was right about Redis.
+{agent}'s answer was too long.
+Let's ask {agent} later.
+Yeh kaam {agent} karegi.
+{agent} note karegi apne aap.
+Kya {agent} Hindi samajhti hai?
+Panel ko {agent} dikhana hai Friday ko.
+Demo mein {agent} aur board dono dikhayenge.
+Agar {agent} galat bole toh kya karenge?
+Toh {agent} wala part kaun karega?
+I think {agent} heard that wrong.
+Thanks, {agent}.
+Good one, {agent}.
+Theek hai {agent}, thanks.
+
+# The other names people see
+{product} ka logo kab tak aayega?
+{product}, matlab humara product, uska naam final hai kya?
+{site} pe yeh card dikh raha hai?
+{site}, usko projector pe kholo.
+{pr_check} ne PR pe comment kiya kya?
+{pr_check}, kya yeh merge block karta hai?
+{extension} install ho gaya?
+Hey, {product} ka demo kab hai?
+Kyun na {product} hi naam rakhein?
+
+# An ordinary page of talk
+Chal start karte hain, aaj login aur database final karna hai.
+Haan, pehle login.
+Abhi hum JWT use kar rahe hain, but logout properly kaam nahi karta.
+Kyunki token expire hone tak valid rehta hai.
+Maybe sessions use karein?
+Redis fast hai, but ek extra server chalana padega.
+Okay, final karte hain.
+Yeh sirf ek idea hai, decide nahi kar rahe.
+Rohan likh dega, Friday tak.
+Uske baare mein baad mein sochte hain.
+Ruko, humne toh Redis ke liye mana kiya tha na?
+Arre haan, extra server wali baat.
+Kya kar rahe ho yaar?
+Yeh kyun nahi chal raha?
+Note kar lo koi, warna bhool jayenge.
+Isko undo kar do, galti se ho gaya.
+Iska owner kaun hai?
+Very good, very nice.
+Very fast build hai Vite ka.
+Mera wala laptop slow hai.
+Meera, tum CI dekh logi?
+Rohan, note kar lo, docs tumhare paas hain.
+Tara ko bhi bata dena.
+Stop the server first, phir restart karo.
+Stop, stop, yeh galat file hai.
+Bas ek index add kar do.
+Haan.
+Hmm.
+Theek hai.
+Accha, samajh gaya.
+Nahi nahi, woh production hai.
+Wah, kya speed hai.
+Nice, that works.
+What about rate limiting?
+Who is writing the docs?
+Koi bhi API ko spam kar sakta hai.
+Hundred requests per minute theek rahega.
+Middleware mein daal denge.
+Pehle GitHub Actions mein tests chalne chahiye.
+Har PR pe ek approval chahiye.
+Direct main pe push nahi.
+Kal college kitne baje aana hai?
+Lunch ke baad karte hain baaki.
+Screen share ho raha hai kya?
+Awaaz aa rahi hai meri?
+Ek second, charger laga loon.
+Database ka backup kab lete hain hum?
+Migration likhna padega iske liye.
+Env file mein key daal di hai maine.
+Yeh button kaam nahi kar raha phone pe.
+Dark mode baad mein karenge.
+Professor ne bola tha testing dikhana zaroori hai.
+Slides kaun bana raha hai?
+Hum teeno milke kar lenge.
+Last cheez, pull request review.
+Chalo, done, kal milte hain.
+Waise naam kya rakhna hai app ka?
+Google Meet pe join kar lo sab.
+Uska link group mein daal do.
+Main dekh leta hoon woh bug.
+Yeh wala commit revert karna padega.
+Kaunsa model use kar rahe hain hum?
+Cost kitni aayegi ek mahine ki?
+Free tier pe chal jayega abhi.
+Aur kuch hai kya discuss karne ko?
+
+# More talk about it
+{agent} Scotia se hai woh professor.
+{agent} naam hi theek hai kya?
+Kaunsa naam better hai, {agent} ya Lily?
+Uska naam {agent} hai.
+{agent} final name nahi hai.
+{agent} app crash ho gaya kya?
+{agent} mujhe pasand nahi aaya.
+{agent} theek se sun rahi hai?
+{agent} live hai kya abhi?
+{agent} jab bolti hai tab mic band karna.
+Aaj {agent} bahut slow hai.
+{agent} abhi chup hai.
+{agent} samajh gayi.
+{agent} galat bol rahi hai yaar.
+Pehle {agent} test karte hain, phir board.
+Dekho {agent} kya bolti hai.
+Mujhe lagta hai {agent} kaam kar rahi hai.
+{agent} demo kaun dega?
+{agent} jaisa tool koi aur nahi hai.
+Amazon {agent} model sasta hai kya?
+Supernova.
+{agent} activated.
+Hey, woh {agent} wala slide kahan hai?
