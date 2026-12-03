@@ -59,17 +59,17 @@ def test_what_the_words_alone_get_wrong(name: Name) -> None:
 
 
 def test_any_other_name_works_as_well() -> None:
-    name = Name("Kavya", ("kaviya",))
-    assert [line for line in CALLS if not name.said(with_names(line, "Kavya"))] == []
-    assert [line for line in NOT_CALLS if name.said(with_names(line, "Kavya"))] == []
+    name = Name("Bholanath", ("bolanath",))
+    assert [line for line in CALLS if not name.said(with_names(line, "Bholanath"))] == []
+    assert [line for line in NOT_CALLS if name.said(with_names(line, "Bholanath"))] == []
 
 
 def test_its_name_in_hindi_script() -> None:
-    name = Name("Kavya")
-    said = name.said("हे काव्या, Redis क्यों reject किया था?")
+    name = Name("Bholanath")
+    said = name.said("हे भोलानाथ, Redis क्यों reject किया था?")
     assert said is not None
     assert (said.kind, said.words) == ("question", "Redis kyun reject kiya tha?")
-    assert name.said("Postgres क्यों, काव्या?")
+    assert name.said("Postgres क्यों, भोलानाथ?")
 
 
 def test_a_name_that_its_own_is_a_part_of() -> None:

@@ -27,7 +27,7 @@ from buildberry.settings import load
 if TYPE_CHECKING:
     from buildberry.hearing.dialogue import Version
 
-OTHER = "Kavya"
+OTHER = "Bholanath"
 PROMPT = prompt("answer", 1)
 
 
