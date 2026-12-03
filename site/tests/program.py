@@ -3,8 +3,8 @@
     uv run --project ../agent python tests/program.py [--until question|hand|speaking|end] [--speed 1] [--from-page]
 
 It plays the sample as far as `--until` at once, and the rest at `--speed`, or not at all at 0. With `--from-page`, the
-meeting begins when a page starts one, and whoever is at the page settles the questions. Nothing is sent to any paid
-service.
+meeting begins when a page starts one, and whoever is at the page settles the questions. That page's microphone
+opens and its level shows, but the words are the sample's. Nothing is sent to any paid service.
 """
 
 import argparse
@@ -28,6 +28,7 @@ from buildberry.contracts.events import (
     FinalQuestionAsked,
     HandUp,
     Heard,
+    SoundHealth,
     StartMeeting,
     StopSpeaking,
 )
@@ -37,6 +38,7 @@ from buildberry.hub import sample
 from buildberry.hub.engine import HubSettings
 from buildberry.hub.server import serve
 from buildberry.settings import load
+from buildberry.sound.socket import line_of
 
 FEATURES: tuple[Feature, ...] = ("recordings", "final_question", "ask", "hand", "voice")
 REST = ("decision-rest-api",)
@@ -115,7 +117,7 @@ class Agent:
 
 def script(by_page: bool) -> Iterator[tuple[int, Pattern]]:
     for at, message in sample.messages():
-        if by_page and isinstance(message, StartMeeting | EndMeeting):
+        if by_page and isinstance(message, StartMeeting | EndMeeting | SoundHealth):
             continue
         if by_page and isinstance(message, StepsProposed) and message.author.kind == "person":
             continue
@@ -125,6 +127,7 @@ def script(by_page: bool) -> Iterator[tuple[int, Pattern]]:
 async def main(bus: Bus, until: str | None, speed: float, by_page: bool) -> None:
     started = bus.subscribe(MeetingStarted)
     agent = asyncio.create_task(Agent(bus).run())
+    line = asyncio.create_task(line_of(bus).run()) if by_page else None
     await asyncio.sleep(0.2)
     messages = script(by_page)
     if by_page:
@@ -142,7 +145,7 @@ async def main(bus: Bus, until: str | None, speed: float, by_page: bool) -> None
         await asyncio.sleep((at - now) / 1000 / speed)
         now = at
         bus.publish(message)
-    await agent
+    await (asyncio.gather(agent, line) if line else agent)
 
 
 if __name__ == "__main__":

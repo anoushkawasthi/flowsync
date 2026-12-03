@@ -62,6 +62,9 @@
   font-weight: 600;
   animation: arrive 0.28s cubic-bezier(0.2, 0.8, 0.2, 1) backwards;
 }
+.mic p {
+  max-width: calc(100% - 2.5rem);
+}
 .mic .btn {
   height: 2.5rem;
 }
@@ -473,6 +476,9 @@
 }
 
 /* start a meeting */
+.field > span {
+  color: var(--soft);
+}
 .field input {
   text-overflow: ellipsis;
 }
