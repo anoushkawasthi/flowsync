@@ -14,7 +14,7 @@ from buildberry.bus import Bus
 from buildberry.called.agent import TAKEN, Agent
 from buildberry.called.calls import called_settings
 from buildberry.called.dialogue import record_of
-from buildberry.claude import client
+from buildberry.claude import Claude, client
 from buildberry.claude.pretend import Reply, Server
 from buildberry.contracts.base import Pattern
 from buildberry.contracts.events import Answer, Heard, Line, Meeting, Snapshot, Speaker, Speakers
@@ -39,7 +39,7 @@ class Room:
 
     name = NAME
 
-    def __init__(self, data: Path) -> None:
+    def __init__(self, data: Path, claude: Claude | None = None) -> None:
         self.server = Server([Reply(ANSWER)])
         self.bus = Bus()
         self.store = Store(data)
@@ -58,7 +58,7 @@ class Room:
         self.everything = self.bus.subscribe(Pattern)
         self._to_agent = self.bus.subscribe(*TAKEN)
         self.engine = Engine(self.bus, self.store, HUB)
-        self.agent = Agent(self.bus, self.server.claude(), self.store, called_settings())
+        self.agent = Agent(self.bus, claude or self.server.claude(), self.store, called_settings())
         self._running = [asyncio.create_task(one) for one in (self.engine.run(), self._listen(), self.agent.run())]
         self._lines = 0
 

@@ -31,6 +31,7 @@ class CalledSettings(Settings):
     lines_before: int = Field(ge=0)
     lines_of_meeting: int = Field(ge=0)
     looked_up_minutes: float = Field(ge=0)
+    plan_seconds: float = Field(gt=0)
 
 
 def called_settings() -> CalledSettings:

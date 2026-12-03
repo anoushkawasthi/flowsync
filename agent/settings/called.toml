@@ -26,3 +26,7 @@ lines_of_meeting = 250
 
 # Minutes in which something that was looked up on the web isn't looked up again.
 looked_up_minutes = 20.0
+
+# Seconds in which Google has to confirm that an idea is in the planning doc. After that it's tried once more, and then
+# the agent says that it didn't work.
+plan_seconds = 10.0

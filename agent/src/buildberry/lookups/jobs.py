@@ -35,7 +35,11 @@ def say(saved: Saved, asked: JobsAsked) -> str:
     if not ordered:
         return f"There are no jobs in {meetings}."
 
-    named = [(job, tidy(job.card.owner or "")) for job in ordered]
+    newest: dict[tuple[str, str], tuple[Job, str]] = {}
+    for job in ordered:
+        owner = tidy(job.card.owner or "")
+        newest.setdefault((tidy(job.card.text).casefold(), owner.casefold()), (job, owner))
+    named = list(newest.values())
     who = tidy(asked.who or "")
     if who:
         matching = [(job, owner) for job, owner in named if _matches(who, owner)]

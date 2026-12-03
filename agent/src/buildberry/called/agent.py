@@ -446,7 +446,7 @@ class Agent:
                 if answered.kind == "not_for_me":
                     return None
             else:
-                done = await carry_out(self._bus, await (order or read()), asked)
+                done = await carry_out(self._bus, await (order or read()), asked, self._settings.plan_seconds)
                 if done.meant_for == "order":
                     say(done.say)
                     return Answered("answer", done.say)
