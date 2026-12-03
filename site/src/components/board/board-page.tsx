@@ -3,6 +3,7 @@
 import type { Snapshot } from "@buildberry/contracts";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useMemo } from "react";
+import { Lost } from "@/components/shared/lost";
 import { EMPTY, saved } from "@/lib/live";
 import { leave } from "@/lib/motion";
 import { useLive, useSaved } from "@/lib/use-live";
@@ -39,14 +40,7 @@ export function BoardPage() {
     router.push("/");
   };
   if (!current && failed && live.connected) {
-    return (
-      <div className="lost-page">
-        <h1>This meeting isn’t here.</h1>
-        <button className="btn" type="button" onClick={toMeetings}>
-          All meetings
-        </button>
-      </div>
-    );
+    return <Lost on="start" title="This meeting isn’t here." back="All meetings" />;
   }
   // A saved meeting is another board, not the same one with other things on it.
   return current ? (

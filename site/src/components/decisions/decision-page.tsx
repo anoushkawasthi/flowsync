@@ -7,6 +7,7 @@ import { useMemo } from "react";
 import { recordTitle } from "@/components/board/scene";
 import { ScreensOf } from "@/components/screens/screens-of";
 import { Bar } from "@/components/shared/bar";
+import { Lost } from "@/components/shared/lost";
 import { Words } from "@/components/shared/title";
 import { type Live, saved } from "@/lib/live";
 import { type AskProgram, useLive, useSaved } from "@/lib/use-live";
@@ -27,14 +28,7 @@ export function DecisionPage() {
   const record = decisions.records?.find((one) => idOf(one) === id);
 
   if (decisions.read && !record) {
-    return (
-      <div className="lost-page">
-        <h1>This decision isn’t here.</h1>
-        <Link className="btn" href="/decisions">
-          All decisions
-        </Link>
-      </div>
-    );
+    return <Lost on="decisions" title="This decision isn’t here." back="All decisions" />;
   }
   return <Decision key={id} id={id} record={record} decisions={decisions} live={live} ask={ask} />;
 }

@@ -1,12 +1,5 @@
-/**
- * {product} keeps the team's jobs and decisions in this sheet, and reads which jobs are ticked.
- * It changes only cells that nobody has edited by hand.
- *
- * @OnlyCurrentDoc
- */
-
 const SECRET = '{secret}';
-const VERSION = 1;
+const VERSION = 2;
 
 const JOBS = {
   name: 'Jobs',
@@ -27,6 +20,7 @@ const DECISIONS = {
 };
 const LISTS = 'Lists';
 const MEMORY = 'Memory';
+const PLANNING = 'planning doc';
 
 const DARK_GREEN = '#1b4d2e';
 const LIGHT_GREEN = '#edf6ef';
@@ -42,9 +36,20 @@ const STATES = {
   'Undone': ['#e4e4e4', '#4a4a4a'],
 };
 
-/** Run this once. It makes the tabs. What's there already stays as it is. */
 function setup() {
-  const file = SpreadsheetApp.getActive();
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) throw problem('busy', 'The sheet is busy. Run setup again.');
+  try {
+    const file = SpreadsheetApp.getActive();
+    const memory = setupTabs(file);
+    planningDoc(file, memory);
+    console.log('The sheet and planning doc are ready. Go on with the next step.');
+  } finally {
+    try { SpreadsheetApp.flush(); } finally { lock.releaseLock(); }
+  }
+}
+
+function setupTabs(file) {
   const before = file.getSheets();
   if (!file.getSheetByName(MEMORY)) {
     const tab = file.insertSheet(MEMORY);
@@ -60,7 +65,7 @@ function setup() {
   }
   if (before.length === 1 && before[0].getLastRow() === 0) file.deleteSheet(before[0]);
   file.setActiveSheet(findTab(file, memory, JOBS.name));
-  console.log('The sheet is ready. Go on with the next step.');
+  return memory;
 }
 
 function makeLists(file) {
@@ -140,10 +145,13 @@ function doGet() {
 /** {product} sends what's new, and gets back what people have ticked. */
 function doPost(event) {
   let answer;
+  let body;
   try {
-    answer = take(JSON.parse(event.postData.contents));
+    body = JSON.parse(event.postData.contents);
+    answer = take(body);
   } catch (error) {
-    answer = { problem: error.problem || 'script', note: String(error.message) };
+    answer = body?.idea ? { problem: error.problem || 'planning' }
+      : { problem: error.problem || 'script', note: String(error.message) };
   }
   answer.version = VERSION;
   return ContentService.createTextOutput(JSON.stringify(answer)).setMimeType(ContentService.MimeType.JSON);
@@ -152,17 +160,123 @@ function doPost(event) {
 function take(body) {
   if (body.secret !== SECRET) return { problem: 'secret' };
   const file = SpreadsheetApp.getActive();
-  const writes = body.jobs.length || body.decisions.length || body.people.length || body.forget_tests;
+  const writes = body.idea || body.jobs.length || body.decisions.length || body.people.length || body.forget_tests;
   if (!writes) return look(file, body);
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { problem: 'busy' };
   try {
+    if (body.idea) {
+      const answer = writeIdea(file, body.idea, body.forget_idea);
+      SpreadsheetApp.flush();
+      return answer;
+    }
     write(file, body);
     SpreadsheetApp.flush();
     return look(file, body);
   } finally {
     lock.releaseLock();
   }
+}
+
+function planningFile(id) {
+  try {
+    const info = Drive.Files.get(id, { fields: 'parents,trashed', supportsAllDrives: true });
+    return info.trashed ? null : info;
+  } catch (error) {
+    if (error.details?.code === 404 || /\bFile not found:/.test(error.message)) return null;
+    throw error;
+  }
+}
+
+function planningDoc(file, memory) {
+  let { id, placed } = memory.entries.get(PLANNING) || {};
+  let info = id ? planningFile(id) : null;
+  if (info && placed) return id;
+  const parent = Drive.Files.get(file.getId(), { fields: 'parents', supportsAllDrives: true }).parents?.[0];
+  if (!info) {
+    id = Docs.Documents.create({ title: `${file.getName()} Planning` }).documentId;
+    remember(memory, PLANNING, { id });
+    SpreadsheetApp.flush();
+    info = Drive.Files.get(id, { fields: 'parents', supportsAllDrives: true });
+  }
+  if (parent && !info.parents?.includes(parent)) {
+    Drive.Files.update({}, id, null, {
+      addParents: parent, removeParents: info.parents?.join(','), fields: 'id', supportsAllDrives: true,
+    });
+  }
+  remember(memory, PLANNING, { id, placed: true });
+  SpreadsheetApp.flush();
+  return id;
+}
+
+function writeIdea(file, idea, forget) {
+  const memory = readMemory(file);
+  const known = memory.entries.get(PLANNING);
+  if (!known) throw problem('setup', '');
+  const digest = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, idea.id, Utilities.Charset.UTF_8);
+  const key = 'idea ' + Utilities.base64EncodeWebSafe(digest);
+  const saved = memory.entries.get(key);
+  if (forget && !idea.id.startsWith('test/')) throw problem('planning', '');
+  const id = forget ? known.id : planningDoc(file, memory);
+  if (forget && !planningFile(id)) return { removed: true };
+  const url = `https://docs.google.com/document/d/${id}/edit`;
+  if (!forget && saved?.doc === id) return { doc: url };
+
+  const body = forget ? 'body(content)' : 'body(content(endIndex))';
+  const doc = Docs.Documents.get(id, { fields: `revisionId,${body},namedRanges` });
+  const writeControl = { requiredRevisionId: doc.revisionId };
+  const marker = doc.namedRanges?.[key]?.namedRanges[0];
+  const heading = [idea.day, plainIdeaText(idea.who || '').replace(/\n/g, ' ')].filter(Boolean).join(' · ');
+  const meeting = idea.url ? '\nOpen meeting' : '';
+  const text = `\n${heading}\n${plainIdeaText(idea.text)}${meeting}`;
+  if (forget) {
+    const removed = removeTestIdea(id, doc, marker, text, writeControl);
+    if (removed && saved?.doc === id) memory.tab.deleteRow(saved.row);
+    return { removed };
+  }
+  if (!marker) {
+    const content = doc.body.content;
+    const start = content[content.length - 1].endIndex - 1;
+    const end = start + text.length;
+    const range = (startIndex, endIndex) => ({ startIndex, endIndex });
+    const style = (selection, namedStyleType) => ({
+      updateParagraphStyle: { range: selection, paragraphStyle: { namedStyleType }, fields: 'namedStyleType' },
+    });
+    const requests = [
+      { insertText: { location: { index: start }, text } },
+      style(range(start + 1, end), 'NORMAL_TEXT'),
+      style(range(start + 1, start + 1 + heading.length), 'HEADING_3'),
+      { updateTextStyle: { range: range(start + 1, end), textStyle: {}, fields: 'link' } },
+      { createNamedRange: { name: key, range: range(start, end) } },
+    ];
+    if (meeting) requests.push({ updateTextStyle: {
+      range: range(end - meeting.length + 1, end), textStyle: { link: { url: idea.url } }, fields: 'link',
+    } });
+    Docs.Documents.batchUpdate({ writeControl, requests }, id);
+  }
+  remember(memory, key, { doc: id });
+  return { doc: url };
+}
+
+function plainIdeaText(text) {
+  return text.replace(/\r\n?/g, '\n').replace(/[\x00-\x08\x0b-\x1f\ue000-\uf8ff]/g, '');
+}
+
+function removeTestIdea(id, doc, marker, text, writeControl) {
+  if (!marker) return true;
+  if (marker.ranges?.length !== 1) return false;
+  const range = marker.ranges[0];
+  const found = doc.body.content.flatMap((item) => item.paragraph?.elements || [])
+    .filter((run) => run.startIndex < range.endIndex && run.endIndex > range.startIndex)
+    .map((run) => (run.textRun?.content || '').slice(
+      Math.max(0, range.startIndex - run.startIndex), range.endIndex - run.startIndex,
+    )).join('');
+  if (found !== text) return false;
+  Docs.Documents.batchUpdate({ writeControl, requests: [
+    { deleteNamedRange: { namedRangeId: marker.namedRangeId } },
+    { deleteContentRange: { range } },
+  ] }, id);
+  return true;
 }
 
 function write(file, body) {

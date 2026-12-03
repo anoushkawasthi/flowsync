@@ -1,6 +1,6 @@
 """What Claude is shown to understand a question or an order: the records, the board and the last lines of talk."""
 
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from typing import Any
 
 from ..brand import brand
@@ -27,11 +27,9 @@ def team(state: State, records: Mapping[str, DecisionRecord]) -> dict[str, Any]:
     }
 
 
-def team_for_answers(
-    state: State, records: Mapping[str, DecisionRecord], jobs_before: Sequence[Mapping[str, Any]]
-) -> dict[str, Any]:
-    """The same with the jobs and records of earlier meetings. It's equal for every question of a meeting."""
-    return {**team(state, _of_meeting(state, records, this=False)), "jobs_before": list(jobs_before)}
+def team_for_answers(state: State, records: Mapping[str, DecisionRecord]) -> dict[str, Any]:
+    """The same with the records of earlier meetings. It's equal for every question of a meeting."""
+    return team(state, _of_meeting(state, records, this=False))
 
 
 def records_today(state: State, records: Mapping[str, DecisionRecord]) -> list[dict[str, Any]]:
@@ -46,23 +44,6 @@ def _by_day(records: Mapping[str, DecisionRecord]) -> list[dict[str, Any]]:
 def _of_meeting(state: State, records: Mapping[str, DecisionRecord], this: bool) -> dict[str, DecisionRecord]:
     now = state.meeting.id if state.meeting else None
     return {name: record for name, record in records.items() if (record.shared.meeting_id == now) is this}
-
-
-def open_jobs(meetings: Iterable[State]) -> list[dict[str, Any]]:
-    """The jobs that weren't finished in these meetings. One that comes in several is there once, as it was last."""
-    found: dict[str, dict[str, Any]] = {}
-    for state in meetings:
-        assert state.meeting is not None
-        for card in state.replay.board.cards:
-            if card.kind != "job" or card.withdrawn is not None:
-                continue
-            same = card.text.casefold().strip()
-            found.pop(same, None)
-            if card.status == "open":
-                due = card.due and card.due.isoformat()
-                from_day = f"{state.meeting.began_at:%Y-%m-%d}"
-                found[same] = _filled({"text": card.text, "owner": card.owner, "due": due, "from_meeting": from_day})
-    return list(found.values())
 
 
 def _record(record: DecisionRecord) -> dict[str, Any]:

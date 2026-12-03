@@ -2,9 +2,8 @@
 
 import logging
 import re
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Callable, Mapping
 from dataclasses import dataclass
-from typing import Any
 
 from ..claude import Checker, Claude, ClaudeError, prompt
 from ..contracts.decision import DecisionRecord
@@ -14,17 +13,18 @@ from ..notes.words import as_json, speaker_of
 from ..settings import SettingsError
 from .look_up import LookedUp, look_up
 from .material import answered, board, records_today, talk, team_for_answers
+from .project import Lookups, look_at_the_project
 from .reply import For, Reply
 
 log = logging.getLogger(__name__)
 
 JOB = "answer"
-VERSION = 5
+VERSION = 6
 NO_ANSWER = "Abhi jawab nahi mil paya. Thodi der mein phir se poochho."
 """Said when Claude can't be reached or its reply can't be used."""
 
 _WHOLE_MEETING = re.compile(
-    r"\b(?:summ?ar\w*|recap|catch (?:me|us) up|miss(?:ed)?|so far|ab tak|abhi tak|overall|progress|status|pending|"
+    r"\b(?:summ?ar\w*|recap|catch (?:me|us) up|miss(?:ed)?|so far|ab tak|abhi tak|overall|status|"
     r"(?:aaj|abhi|meeting|yahan)\b.*\b(?:kya|what)|(?:kya|what)\b.*\b(?:aaj|abhi|meeting|yahan|today)|"
     r"(?:kya|what)(?:[ -]kya)? (?:hua|happened|discuss\w*|baat\w*|chal)|(?:abhi|late|just) (?:aay[aie]|join\w*|came)|"
     r"what did (?:we|you|i)|who (?:does|is doing)|kaun kya)\b",
@@ -59,13 +59,13 @@ async def write_answer(
     say: Callable[[str], None],
     *,
     lines_of_meeting: int = 0,
-    jobs_before: Sequence[Mapping[str, Any]] = (),
     looked_up: LookedUp | None = None,
+    lookups: Lookups | None = None,
 ) -> Answered:
     """Answer what was said to the agent. `say` gets each piece as soon as it's sure.
 
-    `lines_of_meeting` is how many lines of talk go along when the question is about the whole meeting. `jobs_before`
-    are the open jobs of earlier meetings, and `looked_up` is what was found on the web in this one.
+    `lines_of_meeting` is how many lines of talk go along when the question is about the whole meeting. `looked_up`
+    is what was found on the web in this one, and `lookups` is where the project's progress and the jobs come from.
 
     There's always an answer, unless the words are an order or weren't said to the agent.
     """
@@ -91,7 +91,7 @@ async def write_answer(
         }
     )
     try:
-        stable = as_json(team_for_answers(state, records, jobs_before))
+        stable = as_json(team_for_answers(state, records))
         async with claude.stream(JOB, prompt("answer", VERSION), data, stable=stable, check=check) as stream:
             async for text in stream:
                 try:
@@ -107,9 +107,14 @@ async def write_answer(
             say(NO_ANSWER)
             return Answered("answer", NO_ANSWER)
     if reply.look_up:
-        question, language = reply.look_up
-        before = looked_up or LookedUp(minutes=0)
-        return Answered("answer", await look_up(claude, state, records, question, language, asked.lines, before, say))
+        need = reply.look_up
+        if need.where == "look up":
+            before = looked_up or LookedUp(minutes=0)
+            text = await look_up(claude, state, records, need.what, need.language, asked.lines, before, say)
+        else:
+            who = speaker_of(asked.lines[-1], state) if asked.lines else None
+            text = await look_at_the_project(claude, state, records, need, asked.words, who, lookups or Lookups(), say)
+        return Answered("answer", text)
     return Answered(reply.kind or "answer", reply.text, reply.records)
 
 

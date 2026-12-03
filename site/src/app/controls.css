@@ -126,9 +126,6 @@
   font-size: 1.5rem;
   padding: 0;
 }
-.typing input:focus-visible {
-  outline: none;
-}
 .typing input::placeholder {
   opacity: 0.7;
 }
@@ -576,6 +573,11 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.to-tour {
+  display: inline-block;
+  margin-top: 1.5rem;
+  line-height: 2.75rem;
+}
 .recordings {
   display: flex;
   flex-wrap: wrap;
@@ -685,19 +687,6 @@
   border-top: 1px solid var(--line);
   padding-top: 0.9375rem;
 }
-.lost-page {
-  min-height: 100vh;
-  display: grid;
-  place-content: center;
-  justify-items: center;
-  gap: 1.5rem;
-  padding: 1.5rem;
-  text-align: center;
-}
-.lost-page h1 {
-  font-size: 2.75rem;
-}
-
 /* decisions: the map */
 .plan .m small:empty {
   display: none;
@@ -799,6 +788,7 @@
   gap: 0.75rem;
   padding: 2.5rem 0;
 }
+.nothing h1,
 .nothing h2 {
   font-size: 2.34375rem;
 }

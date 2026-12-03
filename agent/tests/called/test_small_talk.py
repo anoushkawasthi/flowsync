@@ -1,24 +1,17 @@
 """What isn't about a decision: small talk, general questions, summaries, and what has to be looked up on the web."""
 
 import json
-from datetime import timedelta
-from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
-from buildberry.answer import open_jobs
 from buildberry.answer.look_up import NOT_FOUND, NOT_PUBLIC, ONE_SECOND
 from buildberry.claude.pretend import Reply, Searched
-from buildberry.contracts.events import Meeting
 from buildberry.contracts.inside import AnswerPiece
-from buildberry.contracts.steps import AddCard, Author, CardChanges, ChangeCard, Step
-from buildberry.hub.state import State
-from buildberry.hub.store import Store
 from buildberry.notes.dialogue import BEGAN_AT
 
 if TYPE_CHECKING:
-    from .conftest import OpenRoom, Room
+    from .conftest import Room
 
 VITE = "look up in Hindi-English: What is the latest version of Vite?"
 PAGE = "https://vite.dev/releases"
@@ -64,44 +57,6 @@ async def test_old_records_stay_the_same_and_todays_come_with_the_question(room:
     first, second = (asked["messages"][0]["content"][0] for asked in room.server.asked)
     assert first == second and "cache_control" in first
     assert "records" in json.loads(first["text"]) and "records_today" in room.asked()
-
-
-async def test_it_knows_the_unfinished_jobs_of_earlier_meetings(
-    open_room: "OpenRoom", tmp_path: Path, room: "Room"
-) -> None:
-    await room.stop()
-    store = Store(tmp_path)
-    meeting = store.latest().meeting
-    assert meeting is not None
-    with store.in_one_piece():
-        later = meeting.model_copy(update={"id": "meeting-next", "began_at": BEGAN_AT + timedelta(days=7)})
-        store.save(State(), State(meeting=later))
-    store.close()
-    room = open_room()
-    room.replies("records: none\nDocs.")
-    await room.hear("{agent}, mera kya pending hai?", at=10)
-    stable = json.loads(room.server.asked[0]["messages"][0]["content"][0]["text"])
-    assert stable["jobs_before"] == [{"text": "Write the docs", "from_meeting": f"{BEGAN_AT:%Y-%m-%d}"}]
-
-
-def test_a_job_that_was_finished_later_isnt_open() -> None:
-    def meeting(number: int, *actions: AddCard | ChangeCard) -> State:
-        began = BEGAN_AT + timedelta(days=number)
-        state = State(
-            meeting=Meeting(
-                id=f"meeting-{number}", title="Login", mode="table", people=(), words=(), began_at=began, length=None
-            )
-        )
-        for at, action in enumerate(actions, start=1):
-            state.replay.apply(Step(number=at, at=at, author=Author(kind="agent"), lines=(), action=action))
-        return state
-
-    docs = AddCard(card="card-docs", kind="job", text="Write the docs", owner="Asha")
-    tests = AddCard(card="card-tests", kind="job", text="Write the tests")
-    idea = AddCard(card="card-dark", kind="idea", text="Add a dark mode")
-    done = ChangeCard(card="card-docs", changes=CardChanges(status="done"))
-    assert [job["text"] for job in open_jobs([meeting(1, docs, tests, idea)])] == ["Write the docs", "Write the tests"]
-    assert [job["text"] for job in open_jobs([meeting(1, docs, tests), meeting(2, docs, done)])] == ["Write the tests"]
 
 
 # On the web

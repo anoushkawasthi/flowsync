@@ -11,7 +11,7 @@ import logging
 import os
 import re
 from pathlib import Path
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 import httpx2
 from dotenv import dotenv_values
@@ -23,8 +23,7 @@ from ..brand import brand
 log = logging.getLogger(__name__)
 
 ADDRESS, SECRET = "BUILDBERRY_SHEET_URL", "BUILDBERRY_SHEET_SECRET"
-VERSION = 1
-"""The script's. They change together when an older script can't do what's asked of it."""
+VERSION = 2
 
 SECONDS = 20.0
 """How long one request may take. Google mostly answers within a few seconds, also when it has to wake the script up."""
@@ -35,8 +34,9 @@ TRIES = 3
 _SCRIPT = Path(__file__).with_name("sheet.gs")
 _AT_GOOGLE = re.compile(r"https://script\.google\.com/(?:a/[^/]+/)?macros/s/[\w-]+/exec")
 _ON_THIS_MACHINE = re.compile(r"http://127\.0\.0\.1:\d+/macros/s/[\w-]+/exec")
+_DOC_ADDRESS = re.compile(r"https://docs\.google\.com/document/d/[\w-]+/edit", re.ASCII)
 
-type Problem = Literal["address", "private", "secret", "script", "setup", "busy", "network"]
+type Problem = Literal["address", "private", "secret", "script", "setup", "busy", "network", "old_script"]
 
 
 class SheetProblem(Exception):
@@ -84,6 +84,10 @@ def script(secret: str) -> str:
     """What a person pastes into the sheet."""
     text = _SCRIPT.read_text(encoding="utf-8")
     return text.replace("{product}", brand().product.name).replace("{secret}", secret)
+
+
+def manifest() -> str:
+    return _SCRIPT.with_name("appsscript.json").read_text(encoding="utf-8")
 
 
 # What's sent and what comes back
@@ -182,7 +186,6 @@ class Sheet:
         `at` grows with each request. What comes after something newer is left out.
         """
         body = {
-            "secret": self._place.secret.get_secret_value(),
             "at": at,
             "jobs": [row.model_dump() for row in jobs],
             "decisions": [row.model_dump() for row in decisions],
@@ -190,14 +193,44 @@ class Sheet:
             "read": read,
             "forget_tests": forget_tests,
         }
+        return _read(await self._post(body))
+
+    async def add_idea(self, idea: dict[str, str | None]) -> str:
+        content = await self._plan(idea)
+        url = content.get("doc")
+        if isinstance(url, str) and _DOC_ADDRESS.fullmatch(url):
+            return url
+        raise _network("No save confirmation from Google Docs")
+
+    async def remove_test_idea(self, idea: dict[str, str | None]) -> bool:
+        content = await self._plan(idea, remove=True)
+        removed = content.get("removed")
+        if isinstance(removed, bool):
+            return removed
+        raise _network("No removal confirmation from Google Docs")
+
+    async def _plan(self, idea: dict[str, str | None], *, remove: bool = False) -> dict[str, Any]:
+        response = await self._post({"jobs": [], "decisions": [], "people": [], "idea": idea, "forget_idea": remove})
+        content, answer = _read_answer(response)
+        if answer.problem in ("secret", "busy", "setup", "tab", "column"):
+            raise _script_problem(answer)
+        if answer.problem:
+            raise _network("No confirmation from Google Docs")
+        if answer.version == 1:
+            raise SheetProblem("old_script", PLANNING_UPGRADE)
+        if answer.version != VERSION:
+            raise _network("Unexpected version from Google")
+        return content
+
+    async def _post(self, body: dict[str, Any]) -> httpx2.Response:
+        body["secret"] = self._place.secret.get_secret_value()
         address = self._place.address.get_secret_value()
         if not is_address(address):
             raise SheetProblem("address", WRONG_ADDRESS)
         for _ in range(TRIES):
             try:
                 async with asyncio.timeout(SECONDS):
-                    response = await self._http.post(address, json=body)
-                return _read(response)
+                    return await self._http.post(address, json=body)
             except (TimeoutError, httpx2.TimeoutException):
                 log.info("the sheet didn't answer within %.0f s", SECONDS)
             except httpx2.HTTPError:  # its own message may hold the address
@@ -218,17 +251,23 @@ PRIVATE = (
     "to Anyone, and click Deploy. If it asks, allow the access."
 )
 NEW_VERSION = "open Deploy > Manage deployments, click the pencil, choose New version under Version, and click Deploy."
+PLANNING_UPGRADE = "The sheet's script can't save ideas yet. Run `buildberry tracker` and follow the upgrade steps."
 
 
-def _read(response: httpx2.Response) -> SheetAnswer:
+def _read_answer(response: httpx2.Response) -> tuple[dict[str, Any], _Answer]:
     try:
-        content = json.loads(response.content)
+        content: dict[str, Any] = json.loads(response.content)
         answer = _Answer.model_validate(content)
     except (ValueError, ValidationError):
         raise _not_the_script(response) from None
+    return content, answer
+
+
+def _read(response: httpx2.Response) -> SheetAnswer:
+    content, answer = _read_answer(response)
     if answer.problem:
         raise _script_problem(answer)
-    if answer.version != VERSION:
+    if answer.version not in (1, VERSION):
         raise SheetProblem(
             "script",
             f"The sheet has another version of the script. Paste the new one over it, save it, then {NEW_VERSION}",

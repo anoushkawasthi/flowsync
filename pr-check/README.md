@@ -1,11 +1,11 @@
 # BuildBerry Review
 
-The pull request check. When a pull request goes against a decision the team made, it leaves one comment: which decision, why the team made it, and the file and line that goes against it, with a link to the decision's page.
+The pull request check. When a pull request goes against a decision the team made, it leaves one comment: which decision, why the team made it, and the file and line that goes against it. With a valid `site-address`, it also links to the decision's page.
 
 - It reads the decisions in `.buildberry/decisions/` on the default branch, never the ones in the pull request.
 - It reads the pull request through GitHub's API. It never checks out, builds or runs the pull request's code.
-- It comments only when the judge is sure. "Fine" and "not sure" stay silent.
-- A new push edits the same comment. Once the conflict is gone, the comment says it's fixed.
+- It comments only when the judge is sure. "Fine" and "not sure" leave no new comment.
+- A new push edits the same comment. Only a "fine" verdict changes it to say the conflict is fixed. "Not sure" leaves an earlier comment as it is.
 - It never fails, blocks or merges a pull request. If GitHub or Claude can't be reached, it prints one line in the log.
 
 ## Add it to a project

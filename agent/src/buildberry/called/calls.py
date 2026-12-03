@@ -30,7 +30,6 @@ class CalledSettings(Settings):
     stop_seconds: float = Field(ge=0)
     lines_before: int = Field(ge=0)
     lines_of_meeting: int = Field(ge=0)
-    meetings_before: int = Field(ge=0)
     looked_up_minutes: float = Field(ge=0)
 
 
