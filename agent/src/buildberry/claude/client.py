@@ -47,7 +47,7 @@ from .limit import Teller, counter
 from .options import ClaudeSettings, Job, Tokens
 from .prompts import Prompt
 from .quotes import Checker
-from .tools import Round, Tool, ToolUse
+from .tools import Round, Tool, ToolCall, ToolUse
 from .trace import Outcome, Trace
 
 log = logging.getLogger(__name__)
@@ -315,10 +315,17 @@ class Claude:
                             now.first = now.first or time.monotonic()
                             now.output += text
                             yield text
-                    if with_tools is not None and not with_tools.last and now.stop == "tool_use":
-                        stream._round = now.round = await _use(now, with_tools)
-                        now.outcome = "ok"
-                        return
+                    if with_tools is not None and now.message is not None and now.stop == "tool_use":
+                        asked = tools.calls(now.message)
+                        if not asked:
+                            now.failed("failed", "the reply stopped for tools but had no tool calls")
+                            if number == self.settings.tries or time.monotonic() >= with_tools.until:
+                                raise CallFailed(f"Claude didn't answer: {now.problem}.")
+                            continue
+                        if not with_tools.last:
+                            stream._round = now.round = await _use(now.message, asked, with_tools)
+                            now.outcome = "ok"
+                            return
                     value = self._read(now, parse, check)
                 except _NETWORK as error:
                     now.failed("failed", _describe(error))
@@ -545,16 +552,14 @@ def _request(now: _Try, pattern: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
-async def _use(now: _Try, with_tools: _Tools) -> Round:
+async def _use(message: Message, asked: tuple[ToolCall, ...], with_tools: _Tools) -> Round:
     """Use what Claude asks for, all at once. What was asked before is answered as it was then."""
-    assert now.message is not None
-    asked = tools.calls(now.message)
     left = with_tools.until - time.monotonic()
     known = {(use.tool, use.input): use for use in with_tools.used}
     new = {(call.name, call.as_text): call for call in asked if (call.name, call.as_text) not in known}
     uses = await asyncio.gather(*(tools.use(call, with_tools.mine, left) for call in new.values()))
     known |= zip(new, uses, strict=True)
-    return Round(tools.content(now.message), asked, tuple(known[call.name, call.as_text] for call in asked))
+    return Round(tools.content(message), asked, tuple(known[call.name, call.as_text] for call in asked))
 
 
 def _to_save(now: _Try) -> offline.SavedReply:
