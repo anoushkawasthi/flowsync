@@ -4,7 +4,7 @@ from typing import TYPE_CHECKING
 
 from buildberry.contracts.inside import RecordWritten
 
-from .conftest import ADDRESS, BOT_TOKEN, CHANNEL, LINK, THREAD, decided, to_save
+from .conftest import ADDRESS, BOT_TOKEN, CHANNEL, LINK, ME, THREAD, decided, to_save
 
 if TYPE_CHECKING:
     from .conftest import Room
@@ -50,6 +50,9 @@ async def test_two_presses_save_once(room: "Room") -> None:
     assert len(room.written()) == 1
     assert list(room.records) == [SESSIONS]
     assert room.records[SESSIONS].shared.status == "final"
+    await room.until(lambda: len(room.slack.told) == 2)
+    assert {user for user, _ in room.slack.told} == {"U0MEERA", "U0KABIR"}
+    assert all("changed nothing" in text for _, text in room.slack.told)
 
 
 async def test_the_same_event_twice_is_handled_once(room: "Room") -> None:
@@ -159,3 +162,28 @@ def _against(decision: str) -> dict[str, object]:
     reason = "One keeps sessions in Redis, the other in Postgres."
     found = {"decision": decision, "decision_words": "Redis", "said_words": "Postgres", "reason": reason, "sure": True}
     return {"against": [found]}
+
+
+async def test_a_tag_outside_a_thread_reads_that_message_and_answers_under_it(room: "Room") -> None:
+    alone = {"ts": "1764763320.000300", "user": "U0RIYA", "text": f"<@{ME}> save this: sessions in Postgres"}
+    room.slack.messages[:] = [alone]
+    room.slack.envelopes.put_nowait(
+        {
+            "envelope_id": "env-alone",
+            "type": "events_api",
+            "payload": {"event_id": "EvAlone", "event": {"type": "app_mention", "channel": CHANNEL, **alone}},
+        }
+    )
+    await room.until(lambda: room.slack.posted and room.slack.buttons)
+    (posted,) = room.slack.called("chat.postMessage")
+    assert posted["thread_ts"] == alone["ts"]
+    (replies,) = room.slack.called("conversations.replies")
+    assert replies["ts"] == alone["ts"]
+    assert room.claude.read[0]["asked"] == "save this: sessions in Postgres"
+
+
+async def test_when_slack_cant_give_the_thread_it_says_to_try_again(room: "Room") -> None:
+    room.slack.refuse["conversations.replies"] = "ratelimited"
+    await room.tagged()
+    assert "Tag me again in a minute" in room.slack.text
+    assert room.claude.read == []

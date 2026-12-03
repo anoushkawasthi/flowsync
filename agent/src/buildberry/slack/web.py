@@ -120,6 +120,13 @@ class Web:
     async def update(self, channel: str, ts: str, text: str, blocks: list[dict[str, Any]]) -> None:
         await self.call("chat.update", channel=channel, ts=ts, text=text, blocks=blocks)
 
+    async def tell(self, channel: str, user: str, text: str) -> None:
+        """One plain line that only this person sees. It may be missed, so it never fails."""
+        try:
+            await self.call("chat.postEphemeral", channel=channel, user=user, text=text)
+        except SlackError as problem:
+            log.warning("A line to one person wasn't sent: %s", problem)
+
     async def link_to(self, channel: str, ts: str) -> str | None:
         try:
             body = await self.call("chat.getPermalink", channel=channel, message_ts=ts)

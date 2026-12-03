@@ -42,6 +42,7 @@ CANT_READ = "I couldn't read the thread just now. Tag me again in a minute."
 CANT_SAVE = "It couldn't be saved just now. Press again to try once more."
 NOT_COMPARED = "It couldn't be compared with the older decisions, so it was saved without that."
 GONE = "This one was thrown away after a week. Tag me again to save it."
+LATE = "Somebody pressed a button on this already, so this press changed nothing."
 
 
 FROM: dict[str, Stage] = {
@@ -178,8 +179,10 @@ class Work:
             if channel and ts:
                 await self._web.update(channel, ts, *messages.plain(GONE))
             return
-        if FROM.get(action) != draft.stage:
-            return  # a second press, or one on a message that has changed since
+        if FROM.get(action) != draft.stage:  # a second press, or one on a message that has changed since
+            if user:
+                await self._web.tell(draft.channel, user, LATE)
+            return
         # Changed before anything is awaited, so a press that comes now finds it.
         draft.stage = TO.get(action, "saving")
         self._drafts.put(draft)

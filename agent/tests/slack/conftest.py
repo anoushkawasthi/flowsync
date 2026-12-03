@@ -130,6 +130,8 @@ class Slack:
         self.shown: dict[str, tuple[str, list[dict[str, Any]]]] = {}
         """What each of the agent's messages says now, by its `ts`."""
         self.posted: list[str] = []
+        self.told: list[tuple[str, str]] = []
+        """Lines that only one person sees: to whom, and what."""
         self.envelopes: asyncio.Queue[dict[str, Any] | None] = asyncio.Queue()
         self.acks: list[str] = []
         self.opened = 0
@@ -171,6 +173,9 @@ class Slack:
             case "chat.update":
                 self.shown[values["ts"]] = (values["text"], values["blocks"])
                 return {"ts": values["ts"]}
+            case "chat.postEphemeral":
+                self.told.append((values["user"], values["text"]))
+                return {"message_ts": "1764770000.999999"}
             case "chat.getPermalink":
                 return {"permalink": LINK}
         raise AssertionError(f"the agent called {method}")
