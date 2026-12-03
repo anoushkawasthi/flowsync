@@ -11,10 +11,11 @@ export function Mark() {
 const PAGES = [
   { page: "start", href: "/", name: "Meetings" },
   { page: "decisions", href: "/decisions", name: "Decisions" },
+  { page: "project", href: "/project", name: "Project" },
 ];
 
 /** The top of every page but the board. */
-export function Bar({ on = "start" }: { on?: "start" | "decisions" | "meet" }) {
+export function Bar({ on = "start" }: { on?: "start" | "decisions" | "project" | "meet" }) {
   const go = () => leave(on);
   return (
     <header className="bar">
