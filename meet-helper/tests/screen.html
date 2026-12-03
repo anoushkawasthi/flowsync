@@ -5,22 +5,32 @@
 <style>
   body { margin: 0; display: grid; grid-template-columns: 1fr 260px; gap: 12px; background: #202124; color: #fff; font: 14px sans-serif; }
   #tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 8px; }
-  .tile { position: relative; background: #3c4043; border-radius: 8px; }
-  .tile video { width: 100%; display: block; }
-  .name { position: absolute; left: 8px; bottom: 8px; }
+  [data-participant-id] { position: relative; background: #3c4043; border-radius: 8px; }
+  video { width: 100%; display: block; }
 </style>
+<!-- Laid out as in a real call: each video is a few wrappers deep in its tile. A person's tile has their name twice,
+     and one of them has a second video that shows nothing. The shared screen's tile has no name, only its buttons. -->
 <div id="tiles">
-  <div class="tile" data-participant-id="spaces/abc/devices/1">
-    <video data-shade="10" data-width="640" data-height="360"></video><div class="name">Riya Sharma</div>
+  <div data-participant-id="spaces/abc/devices/1" data-requested-participant-id="spaces/abc/devices/1">
+    <div><div data-layout="roi-crop"><div><div data-ssrc="1"><video data-shade="10" data-width="1280" data-height="720"></video></div></div>
+      <div data-ssrc="1"><video data-shade="10" data-width="0" data-height="0"></video></div></div></div>
+    <div>Riya Sharma</div><div>Riya Sharma</div>
   </div>
-  <div class="tile" data-participant-id="spaces/abc/devices/2">
-    <video data-shade="20" data-width="640" data-height="360"></video><div class="name">Aahil Khan</div>
+  <div data-participant-id="spaces/abc/devices/2" data-requested-participant-id="spaces/abc/devices/2">
+    <div><div data-layout="roi-crop"><div><div data-ssrc="2"><video data-shade="20" data-width="480" data-height="270"></video></div></div></div></div>
+    <div>Aahil Khan</div><div>Aahil Khan</div>
   </div>
-  <div class="tile" data-participant-id="spaces/abc/devices/3">
-    <video data-shade="30" data-width="640" data-height="360"></video><div class="name">Dev Patel</div>
+  <div data-participant-id="spaces/abc/devices/3" data-requested-participant-id="spaces/abc/devices/3">
+    <div><div data-layout="roi-crop"><div><div data-ssrc="3"><video data-shade="30" data-width="640" data-height="360"></video></div></div></div></div>
+    <div>Dev Patel</div><div>Dev Patel</div>
   </div>
-  <div class="tile" data-participant-id="spaces/abc/devices/2/presentation" id="presentation">
-    <video data-shade="200" data-width="1920" data-height="1080"></video><div class="name">Aahil Khan (Presentation)</div>
+  <div data-participant-id="spaces/abc/devices/4" data-requested-participant-id="spaces/abc/devices/4" id="presentation">
+    <div><div data-layout="roi-crop"><div><div data-ssrc="4"><video data-shade="200" data-width="2057" data-height="987"></video></div></div></div></div>
+    <div>
+      <button aria-label="Zoom in"><i>zoom_in</i>Zoom in</button>
+      <button aria-label="Open in new window"><i>open_in_new</i>Open in new window</button>
+      <button aria-label="Enter Full Screen"><i>open_in_full</i>Enter Full Screen</button>
+    </div>
   </div>
 </div>
 <aside>
@@ -30,7 +40,7 @@
     <div role="listitem">Dev Patel</div>
   </div>
   <div aria-label="Chat">
-    <p>Dev Patel: the button on the left, is presenting it well?</p>
+    <p>Dev Patel: zoom in on the button, or open in new window?</p>
   </div>
 </aside>
 <script>

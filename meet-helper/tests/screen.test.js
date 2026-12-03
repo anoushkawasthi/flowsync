@@ -75,7 +75,7 @@ test("it finds none when it isn't sure", () => {
   const { window, call } = openCall();
   call.screen.dataset.width = "0"; // not playing yet
   assert.equal(window.sharedVideo(), null);
-  call.screen.dataset.width = "1920";
+  call.screen.dataset.width = "2057";
 
   const second = call.presentation.cloneNode(true);
   call.size(second.querySelector("video"));
@@ -84,15 +84,23 @@ test("it finds none when it isn't sure", () => {
   second.remove();
 
   const camera = window.document.querySelector("video");
-  call.presentation.append(camera); // a face in the same tile
+  call.screen.parentElement.append(camera); // a face in the same tile
   assert.equal(window.sharedVideo(), null);
 });
 
-test("without a marked tile, the nearest parent with no other video is the tile", () => {
+test("a person's tile isn't a screen, even with a second video that shows nothing", () => {
   const { window, call } = openCall();
-  for (const tile of window.document.querySelectorAll("[data-participant-id]")) tile.removeAttribute("data-participant-id");
-  assert.equal(window.sharedVideo(), call.screen);
   call.stopSharing();
+  assert.equal(window.sharedVideo(), null);
+  for (const tile of window.document.querySelectorAll("[data-participant-id]")) {
+    tile.append(window.document.createTextNode(" Zoom in")); // one of the buttons is not enough
+  }
+  assert.equal(window.sharedVideo(), null);
+});
+
+test("without the buttons it's no screen", () => {
+  const { window, call } = openCall();
+  for (const button of call.presentation.querySelectorAll("button")) button.remove();
   assert.equal(window.sharedVideo(), null);
 });
 
