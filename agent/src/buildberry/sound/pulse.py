@@ -7,6 +7,7 @@ the program: only the bridge touches a device.
 import ctypes
 from ctypes import POINTER, byref, c_char_p, c_int, c_size_t, c_uint8, c_uint32, c_uint64, c_void_p
 
+from ..brand import brand
 from ..contracts.sound import MICROPHONE_BYTES, MICROPHONE_RATE, PIECE_MS, VOICE_BYTES, VOICE_RATE
 
 MOUTH_PIECES = 3
@@ -56,7 +57,7 @@ class _Stream:
         self._error = c_int()
         self._stream = self._library.pa_simple_new(
             None,
-            b"BuildBerry",
+            brand().product.name.encode(),
             direction,
             device.encode(),
             b"bridge",
