@@ -55,7 +55,7 @@ again python3 -m buildberry.cli bridge --program "$ROOM_PROGRAM" --ears ears.mon
 # The lock is left over when the room was cut off. Only this container uses the profile.
 rm -f /data/profile/Singleton*
 again google-chrome-stable --user-data-dir=/data/profile --password-store=basic --no-first-run \
-  --no-default-browser-check --start-maximized "$ROOM_OPENS" & chrome=$!
+  --no-default-browser-check --start-maximized "$ROOM_OPENS" 2>/dev/null & chrome=$!
 
 # On a stop, Chrome closes first so that it saves its profile.
 stop() { kill -TERM "$chrome" "$bridge" 2>/dev/null || true; wait "$chrome" "$bridge" || true; }

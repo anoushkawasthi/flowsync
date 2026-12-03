@@ -16,7 +16,7 @@ import os
 import subprocess
 import sys
 import wave
-from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Iterable
 from contextlib import asynccontextmanager
 from http import HTTPStatus
 from pathlib import Path
@@ -58,6 +58,8 @@ LOUD = 300
 """As an average over a piece. The call is silent before the first word."""
 HEARD = -45
 """In decibels, as in the pretend room. The people in the dialogue speak at about -20."""
+MOST_LATE = 500
+"""In milliseconds, from the other person's mouth to the saved sound. A part of it is the call's own delay."""
 
 
 def samples(raw: bytes) -> Samples:
@@ -112,6 +114,8 @@ class Call:
     def __init__(self) -> None:
         self.port = free_port()
         self.visits = 0
+        self.delay = 0.0
+        """How many milliseconds WebRTC itself holds the sound back, to even out how it arrives."""
         self.here = asyncio.Event()
         self.heard = bytearray()
         """What the person hears."""
@@ -138,7 +142,8 @@ class Call:
             if isinstance(message, bytes):
                 self.heard += message
             else:
-                self.visits = json.loads(message)["visits"]
+                told = json.loads(message)
+                self.visits, self.delay = told["visits"], told.get("delay", 0.0)
                 self.here.set()
         self.here.clear()
 
@@ -200,6 +205,10 @@ async def in_a_call(
         await room.do("start")
         try:
             await room.until_it_works(call)
+            # The call has been going for a while, as it has when a real meeting begins.
+            await call.say()
+            await asyncio.sleep(20)
+            await call.be_quiet()
             yield program, room, call
         finally:
             await room.do("stop")
@@ -215,15 +224,20 @@ def reached(program: "Program") -> int:
     return now
 
 
-def lateness(meeting: Meeting, began: int, lines: list[Line], said_from: int = 0) -> list[float]:
-    """How many milliseconds after `began` each line is in the saved sound, beyond its place in the dialogue."""
+def lateness(meeting: Meeting, began: int, lines: Iterable[Line]) -> list[float]:
+    """How many milliseconds each line is later in the saved sound than it was said.
+
+    A call changes the pace a little to even out its own delay. So a line is looked for in short pieces.
+    """
     late = []
     for line in lines:
-        spoken = DIALOGUE[line.start * MS : line.end * MS]
-        around = max(began + line.start - said_from - 1000, 0)
-        place, alike = find(spoken, samples(cut(meeting.id, around, around + line.end - line.start + 4000)))
-        assert alike > 0.9, f"“{line.text}” isn't there ({alike:.2f})"
-        late.append(around + place - (began + line.start - said_from))
+        found = []
+        for at in range(line.start, line.end - 499, 500):
+            around = max(began + at - 1000, 0)
+            place, alike = find(DIALOGUE[at * MS :][: 500 * MS], samples(cut(meeting.id, around, around + 3000)))
+            found.append((alike, around + place - began - at))
+        assert np.median([alike for alike, _ in found]) > 0.7, f"“{line.text}” isn't there: {found}"
+        late.append(max(found)[1])
     return late
 
 
@@ -243,12 +257,13 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
                 assert not isinstance(message, SoundLost)
                 if len(heard) == len(SPOKEN):
                     break
-        late = lateness(meeting, began, list(SPOKEN))
-        print(f"\n{len(SPOKEN)} lines arrived {min(late):.0f} to {max(late):.0f} ms after they were said.")
-        assert max(late) - min(late) < 100
+        late = lateness(meeting, began, SPOKEN)
+        print(f"\n{len(SPOKEN)} lines arrived {min(late):.0f} to {max(late):.0f} ms after they were said, ", end="")
+        print(f"and {np.median(late):.0f} ms as a rule. The call itself took {call.delay:.0f} ms of that.")
+        assert 0 < min(late) <= max(late) < MOST_LATE
         assert [line.text for _, line in heard] == [line.text for line in SPOKEN]
-        for (at, line), spoken, after in zip(heard, SPOKEN, late, strict=True):
-            assert abs(line.start - (began + spoken.start + after)) < 60
+        for (at, line), spoken in zip(heard, SPOKEN, strict=True):
+            assert abs(line.start - began - spoken.start) < MOST_LATE
             assert at - line.end < SETTLES_AFTER + 100
 
         # The agent speaks while nobody else does. The call hears it, and the agent doesn't.
@@ -270,10 +285,10 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
         alike = [how for _, how in pieces]
         print(f"The call hears the agent, {min(alike):.2f} to {max(alike):.2f} alike.")
         assert min(alike) > 0.8
-        own = samples(cut(meeting.id, start, start + 24_000))
-        through = 100 * np.mean([level(part) > HEARD for part in np.split(own, len(own) // (20 * MS))])
+        back = samples(cut(meeting.id, start, start + 24_000))
+        through = 100 * np.mean([level(part) > HEARD for part in np.split(back, len(back) // (20 * MS))])
         print(
-            f"While it speaks, the agent hears {level(own):.0f} dB. {through:.1f} % of the pieces are above {HEARD} dB."
+            f"While it speaks, the agent hears {level(back):.0f} dB. {through:.1f} % of the sound is above {HEARD} dB."
         )
         assert through == 0
 
@@ -283,10 +298,11 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
         play.send(voice)
         await call.say(**{"from": line.start})
         await reach(program, start + line.end - line.start + 3000)
+        assert lateness(meeting, start - line.start, [line])[0] < MOST_LATE
         both = samples(cut(meeting.id, start, start + line.end - line.start + 2000))
-        _, same = find(DIALOGUE[line.start * MS : line.end * MS], both)
-        print(f"With both speaking, the other person arrives {same:.2f} alike.")
-        assert same > 0.9
+        own = max(find(said[at * MS : (at + 1000) * MS], both)[1] for at in range(0, line.end - line.start, 1000))
+        print(f"With both speaking, the other person arrives, and nothing in it is more than {own:.2f} like the agent.")
+        assert own < 0.6
         play.stop()
         assert (await asyncio.wait_for(play.done(), 2)).state == "stopped"
         await asyncio.sleep(1)
@@ -298,7 +314,7 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
         # The bridge is started again in the middle of a line.
         began = reached(program)
         await call.say()
-        await reach(program, began + 5000)
+        await reach(program, began + 12_000)
         await room.inside("pkill", "-f", "buildberry.cli bridge")
         gap = (await program.until(SoundLost)).gap
         await reach(program, began + 30_000)
@@ -306,8 +322,7 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
         before = [one for one in SPOKEN if began + one.end + 500 < gap.start]
         after = [one for one in SPOKEN if gap.end < began + one.start and one.end + 2000 < 30_000]
         assert before and after
-        late = lateness(meeting, began, before + after)
-        assert max(late) - min(late) < 100, late
+        assert max(lateness(meeting, began, before + after)) < MOST_LATE
 
         # The whole room is started again. The browser opens the call again by itself.
         lost = asyncio.create_task(program.until(SoundLost, seconds=120))
@@ -319,7 +334,7 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
         began = reached(program)
         await call.say()
         await reach(program, began + 20_000)
-        assert max(lateness(meeting, began, [one for one in SPOKEN if one.end < 15_000])) < 1000
+        assert max(lateness(meeting, began, [one for one in SPOKEN if one.end < 15_000])) < MOST_LATE
         await program.ask("end_meeting")
 
         # It's stopped and started, and Chrome still knows what it knew.
@@ -386,7 +401,7 @@ async def test_a_long_call_stays_inside_its_limits(start_program: StartProgram, 
         # The last whole round of the dialogue is there too, at an even pace.
         round_length = len(DIALOGUE) // MS
         rounds = length // round_length - 1
-        late = lateness(meeting, began + rounds * round_length, list(SPOKEN))
+        late = lateness(meeting, began + rounds * round_length, SPOKEN)
         print(f"In the last round, lines arrived {min(late):.0f} to {max(late):.0f} ms after they were said.")
-        assert max(late) - min(late) < 150
+        assert max(late) < MOST_LATE
         await program.ask("end_meeting")

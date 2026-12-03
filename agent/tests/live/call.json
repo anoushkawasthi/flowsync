@@ -2,5 +2,6 @@
   "AudioCaptureAllowedUrls": ["http://127.0.0.1:*"],
   "AutoplayAllowlist": ["http://127.0.0.1:*"],
   "EnableMediaRouter": false,
-  "VideoCaptureAllowed": false
+  "VideoCaptureAllowed": false,
+  "WebRtcIPHandling": "default_public_and_private_interfaces"
 }

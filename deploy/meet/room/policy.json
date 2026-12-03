@@ -5,5 +5,6 @@
   "DefaultNotificationsSetting": 2,
   "EnableMediaRouter": false,
   "PasswordManagerEnabled": false,
-  "VideoCaptureAllowed": false
+  "VideoCaptureAllowed": false,
+  "WebRtcIPHandling": "default_public_and_private_interfaces"
 }
