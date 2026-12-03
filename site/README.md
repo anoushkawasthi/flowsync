@@ -14,7 +14,7 @@ The pages people see during and after a meeting. It's a static Next.js build tha
 
 ## Run it
 
-You need [Node.js](https://nodejs.org) 22 and [uv](https://docs.astral.sh/uv/).
+You need macOS or Linux, [Node.js](https://nodejs.org) 22 and [uv](https://docs.astral.sh/uv/). On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
 
 ```sh
 npm ci && npm run build

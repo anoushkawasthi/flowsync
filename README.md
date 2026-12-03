@@ -50,7 +50,7 @@ Nova is one program, and it serves the board from its own address. The pull requ
 
 The sample is a short made-up meeting of three people about order tracking. It plays into the real board and needs no keys.
 
-You need [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22 and [uv](https://docs.astral.sh/uv/). uv gets the right Python by itself.
+You need macOS or Linux, [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22 and [uv](https://docs.astral.sh/uv/). uv gets the right Python by itself. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
 
 ```sh
 git clone https://github.com/anoushkawasthi/flowsync.git

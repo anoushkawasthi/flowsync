@@ -4,7 +4,7 @@ The Python program behind BuildBerry. It hears a meeting, proposes cards for the
 
 ## Run it
 
-You need [uv](https://docs.astral.sh/uv/). It gets Python 3.12 and the packages by itself. For the pages, build `site/` once, as `site/README.md` says.
+You need macOS or Linux and [uv](https://docs.astral.sh/uv/). On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install). uv gets Python 3.12 and the packages by itself. For the pages, build `site/` once, as `site/README.md` says.
 
 ```sh
 uv run buildberry play-sample
