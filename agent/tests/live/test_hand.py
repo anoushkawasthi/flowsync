@@ -282,7 +282,7 @@ async def room_add_on(posts: Posts, tmp_path: Path) -> AsyncIterator[AddOn]:
             "PYTHONPATH": str(AGENT / "src"),
         },
     )
-    yield AddOn(process, tmp_path / "hand.json")
+    yield AddOn(process, tmp_path)
     if process.returncode is None:
         process.kill()
         await process.wait()
@@ -310,7 +310,7 @@ async def test_it_posts_the_screen_with_the_rooms_key_and_no_origin(posts: Posts
 async def test_what_isnt_a_picture_goes_nowhere_and_the_hand_still_works(posts: Posts, room_add_on: AddOn) -> None:
     say_raw(room_add_on, {"screen": "not base64!", "type": "image/webp"})
     say_raw(room_add_on, {"screen": base64.b64encode(b"x").decode(), "type": "text/html"})
-    room_add_on.say(button=True, works=True)
+    room_add_on.say(CallStatus(), button=True, works=True)
     await room_add_on.until_written(HandStatus(button=True, works=True))
     say_raw(room_add_on, {"sharing": False})
     await posts.until(1)
@@ -320,6 +320,6 @@ async def test_what_isnt_a_picture_goes_nowhere_and_the_hand_still_works(posts: 
 async def test_a_program_that_isnt_there_disturbs_nothing(room_add_on: AddOn, posts: Posts) -> None:
     await posts.stop()
     say_raw(room_add_on, {"sharing": True})
-    room_add_on.say(button=True, works=False)
+    room_add_on.say(CallStatus(), button=True, works=False)
     await room_add_on.until_written(HandStatus(button=True, works=False))
     assert await room_add_on.close() == 0
