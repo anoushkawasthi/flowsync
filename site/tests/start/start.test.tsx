@@ -136,11 +136,32 @@ test("a start that's refused says why, and can be tried again", async () => {
   expect(screen.getByRole<HTMLButtonElement>("button", { name: "Everyone agreed, start" }).disabled).toBe(false);
 });
 
-test("without a microphone it says what to do, and doesn't start", () => {
+/** What the page says beside the start button about it. */
+const whyNot = (button: HTMLElement) =>
+  document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent;
+
+test("without a microphone it says what to do, beside the start too, and doesn't start", () => {
   microphone.state = "refused";
   render(page());
-  expect(screen.getByText(/^Allow the microphone/)).toBeTruthy();
-  expect(screen.getByRole<HTMLButtonElement>("button", { name: "Everyone agreed, start" }).disabled).toBe(true);
+  expect(screen.getAllByText(/^Allow the microphone/)).toHaveLength(2);
+  const start = screen.getByRole<HTMLButtonElement>("button", { name: "Everyone agreed, start" });
+  expect(start.disabled).toBe(true);
+  expect(whyNot(start)).toMatch(/^Allow the microphone/);
+});
+
+test("a start that can't be pressed while the connection is away says so beside it", () => {
+  live = { ...live, connected: false };
+  render(page());
+  const start = screen.getByRole<HTMLButtonElement>("button", { name: "Everyone agreed, start" });
+  expect(start.disabled).toBe(true);
+  expect(whyNot(start)).toBe(`Can’t reach ${brand.product.name}. Trying again.`);
+});
+
+test("a start that can be pressed says nothing beside it", () => {
+  render(page());
+  const start = screen.getByRole<HTMLButtonElement>("button", { name: "Everyone agreed, start" });
+  expect(start.disabled).toBe(false);
+  expect(start.getAttribute("aria-describedby")).toBeNull();
 });
 
 test("the microphone opens before the meeting starts, and no means no meeting", async () => {
