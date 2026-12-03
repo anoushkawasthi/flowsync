@@ -23,14 +23,14 @@ cd ../agent && uv run buildberry play-sample
 
 Then open the address it prints, and go to `/board`. It plays a short made-up meeting into the board and needs no keys.
 
-To work on the pages, keep a program running and start the site beside it. The program has to know the site's address, because it refuses pages from any other:
+To work on the pages, keep a program running in one terminal and start the site in a second one. The program has to know the site's address, because it refuses pages from any other:
 
 ```sh
 BUILDBERRY_HUB_PAGES=http://localhost:3000 uv run --project ../agent python tests/program.py --from-page
 npm run dev
 ```
 
-`tests/program.py` is the real program with the sample meeting and a scripted agent that answers *Ask*, *Call on* and *Stop*. With `--from-page` the meeting begins when a page starts one, and that page's microphone opens, but the words are the sample's. `--until question` (or `clash`, `hand`, `speaking`, `end`) goes there at once, and `--speed 0` stays there. `--call in_call` adds a made-up meeting room, so a page can bring the agent into a call. `--call refused` (or `signed_out`, `not_let_in`, `wrong_link`, `no_room`) goes wrong that way first, and `--call asking` waits to be let in. The next try gets in. `--clash` makes up a new decision that goes against the sample's polling, so the board asks *Replace, keep both, or cancel?*. `BUILDBERRY_PROGRAM` names the program's address if it isn't `http://127.0.0.1:8790`.
+`tests/program.py` is the real program with the sample meeting and a scripted agent that answers *Ask*, *Call on* and *Stop*. With `--from-page` the meeting begins when a page starts one, and that page's microphone opens, but the words are the sample's. `--until question` (or `clash`, `hand`, `speaking`, `end`) goes there at once, and `--speed 0` stays there. `--call in_call` adds a made-up meeting room, so a page can bring the agent into a call. `--call refused` (or `signed_out`, `not_let_in`, `wrong_link`, `no_room`) goes wrong that way first, and `--call asking` waits to be let in. After `refused`, `signed_out`, `not_let_in` or `wrong_link`, the next try gets in. `--clash` makes up a new decision that goes against the sample's polling, so the board asks *Replace, keep both, or cancel?*. `BUILDBERRY_PROGRAM` names the program's address if it isn't `http://127.0.0.1:8790`.
 
 ## Sound at the table
 
