@@ -32,6 +32,7 @@ from ..contracts.decision import (
     VersionCheck,
 )
 from ..contracts.events import Line
+from ..contracts.replay import UNDONE
 from ..contracts.steps import Card, CardLink
 from ..hub.state import State
 from .names import People, tidy
@@ -324,17 +325,30 @@ def follow_board(card: Card, state: State, records: Mapping[str, DecisionRecord]
     shared, private = record.shared, record.private
     board = state.replay.board
     cards = {other.id: other for other in board.cards}
-    replaces = [link for link in board.links if link.kind == "replaces" and link.withdrawn is None]
+    replaces = [link for link in board.links if link.kind == "replaces"]
+    # A person kept both. The agent's links only say what the talk was about.
+    conflicts = [link for link in board.links if link.kind == "conflicts_with" and link.author.kind == "person"]
 
     def record_of(other: str) -> str | None:
         name = cards[other].record
         return name if name in records and name != shared.id else None
 
-    newer = [name for link in replaces if link.target == card.id and (name := record_of(link.source))]
-    older = [name for link in replaces if link.source == card.id and (name := record_of(link.target))]
+    def named(before: tuple[str, ...], links: list[tuple[CardLink, str]]) -> tuple[str, ...]:
+        """The records it named before and those it's linked to now, without those whose link was withdrawn."""
+        linked = [(link, name) for link, other in links if (name := record_of(other))]
+        now = [name for link, name in linked if link.withdrawn is None]
+        gone = {name for link, name in linked if link.withdrawn is not None} - {*now}
+        return tuple(dict.fromkeys((*(name for name in before if name not in gone), *now)))
+
+    newer = [
+        name
+        for link in replaces
+        if link.target == card.id and link.withdrawn is None and (name := record_of(link.source))
+    ]
     status, replaced_by = shared.status, shared.replaced_by
     if card.withdrawn is not None:
-        if card.locked:  # a person did it, and not the agent tidying up
+        only_taken_off = card.withdrawn == UNDONE and (state.meeting is None or shared.meeting_id != state.meeting.id)
+        if card.locked and not only_taken_off:  # a person did it, and not the agent tidying up
             status, replaced_by = "withdrawn", None
     elif card.kind != "decision":
         status, replaced_by = "idea", None
@@ -345,7 +359,12 @@ def follow_board(card: Card, state: State, records: Mapping[str, DecisionRecord]
         status, replaced_by = card.status, None
 
     changes: dict[str, Any] = {"status": status, "replaced_by": replaced_by}
-    changes["replaces"] = tuple(dict.fromkeys((*shared.replaces, *older)))
+    changes["replaces"] = named(shared.replaces, [(link, link.target) for link in replaces if link.source == card.id])
+    changes["conflicts_with"] = named(
+        shared.conflicts_with,
+        [(link, link.target) for link in conflicts if link.source == card.id]
+        + [(link, link.source) for link in conflicts if link.target == card.id],
+    )
     meeting = state.meeting
     if meeting is not None and shared.meeting_id == meeting.id:
         private = private.model_copy(update={"owner": card.owner, "moment": _with_speaker(private.moment, state)})

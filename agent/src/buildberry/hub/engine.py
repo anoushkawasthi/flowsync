@@ -25,11 +25,16 @@ from ..contracts.base import Pattern
 from ..contracts.decision import DecisionMoment, DecisionRecord
 from ..contracts.events import (
     AgentChanged,
+    AnswerConflict,
     AnswerFinal,
     AnswerGiven,
     AnswerSuggestion,
     Ask,
     CallOnHand,
+    ConflictChoice,
+    ConflictQuestion,
+    ConflictQuestionAnswered,
+    ConflictQuestionAsked,
     DismissHand,
     EndMeeting,
     Feature,
@@ -77,9 +82,13 @@ from ..contracts.inside import (
 )
 from ..contracts.replay import StepRefused
 from ..contracts.steps import (
+    AddCard,
     Author,
+    Card,
     CardChanges,
     ChangeCard,
+    LinkCards,
+    LinkKind,
     RefusedBecause,
     Step,
     StepAction,
@@ -87,7 +96,7 @@ from ..contracts.steps import (
     Withdraw,
 )
 from ..settings import Settings
-from .state import State, Switches
+from .state import AnsweredConflict, State, Switches
 from .store import Store
 
 log = logging.getLogger(__name__)
@@ -112,6 +121,7 @@ TAKEN: tuple[type[Pattern], ...] = (
     AnswerGiven,
     FinalQuestionAsked,
     FinalQuestionAnswered,
+    ConflictQuestionAsked,
     HandUp,
     HandDown,
     SoundReached,
@@ -475,6 +485,8 @@ class Engine:
             case FinalQuestionAnswered():
                 if state.questions.pop(message.question, None):
                     change.show(message)
+            case ConflictQuestionAsked():
+                self._ask_about_conflict(change, message.question)
             case HandUp():
                 hand = message.hand
                 if not state.on:
@@ -482,6 +494,10 @@ class Engine:
                 _refuse_unknown([hand.record] if hand.record else [], change.records)
                 _refuse_unknown([hand.card] if hand.card else [], {card.id for card in state.replay.board.cards})
                 _refuse_unheard(hand.lines, state)
+                if any(
+                    hand.record == older.record for one in state.conflict_questions.values() for older in one.against
+                ):
+                    raise StepRefused("not_now", f"the board already asks about {hand.record}")
                 state.hands = {hand.id: hand}
                 change.show(message)
             case HandDown():
@@ -564,6 +580,7 @@ class Engine:
         change.records = {**change.records, shared.id: record}
         self._store.save_record(record)
         change.say(RecordSaved(record=record))
+        self._close_conflicts(change)
 
     # What pages ask for
 
@@ -601,6 +618,8 @@ class Engine:
                 self._answer_suggestion(change, request)
             case AnswerFinal():
                 self._answer_final(change, request)
+            case AnswerConflict():
+                self._answer_conflict(change, request)
             case NameSpeaker():
                 self._name_speaker(change, request)
             case CallOnHand() | DismissHand():
@@ -741,23 +760,36 @@ class Engine:
         self, change: _Change, author: Author, actions: tuple[StepAction, ...], lines: tuple[str, ...] = ()
     ) -> None:
         """Make all of these steps, or raise `StepRefused` at the first one that isn't allowed."""
-        state = change.state
-        _refuse_unheard(lines, state)
-        records = {name: record.shared for name, record in change.records.items()}
+        _refuse_unheard(lines, change.state)
+        undone: set[int] = set()
+        """The steps of answers that were undone as a whole."""
         for action in actions:
-            step = Step(number=state.replay.next_number, at=state.clock, author=author, lines=lines, action=action)
-            try:
-                state.replay.check(action, author, records)
-            except StepRefused as refusal:
-                if refusal.because != "locked":
-                    raise
-                state.replay.copy().apply(step)  # one that a person could never take is refused
-                self._suggest(change, action, lines)
-                continue
+            if isinstance(action, Undo) and author.kind == "person":
+                if action.step in undone:
+                    continue
+                if answered := _answer_with(change.state, action.step):
+                    self._undo_answer(change, author, answered, lines)
+                    undone.update(answered.steps)
+                    continue
+            self._make_one(change, author, action, lines)
+        self._close_questions(change)
+        self._close_conflicts(change)
+
+    def _make_one(self, change: _Change, author: Author, action: StepAction, lines: tuple[str, ...] = ()) -> None:
+        """Make this step, or suggest it if a person has edited what the agent wants to change."""
+        state = change.state
+        step = Step(number=state.replay.next_number, at=state.clock, author=author, lines=lines, action=action)
+        try:
+            state.replay.check(action, author, {name: record.shared for name, record in change.records.items()})
+        except StepRefused as refusal:
+            if refusal.because != "locked":
+                raise
+            state.replay.copy().apply(step)  # one that a person could never take is refused
+            self._suggest(change, action, lines)
+        else:
             touched = state.replay.apply(step)
             state.steps.append(step)
             change.tell(StepMade(at=state.now, step=step, cards=touched.cards, links=touched.links))
-        self._close_questions(change)
 
     def _suggest(self, change: _Change, action: StepAction, lines: tuple[str, ...]) -> None:
         state = change.state
@@ -779,6 +811,79 @@ class Engine:
             del state.questions[question.id]
             answer: Literal["final"] | None = "final" if card.withdrawn is None else None
             change.tell(FinalQuestionAnswered(at=state.now, question=question.id, answer=answer))
+
+    # A new decision that goes against an older one
+
+    def _ask_about_conflict(self, change: _Change, question: ConflictQuestion) -> None:
+        state = change.state
+        _refuse_unknown([older.record for older in question.against], change.records)
+        _refuse_unknown([question.card], {card.id for card in state.replay.board.cards})
+        if any(one.card == question.card for one in state.conflict_questions.values()):
+            raise StepRefused("already_there", f"the board already asks about {question.card}")
+        standing = _still_to_ask(change, question)
+        if standing is None:
+            raise StepRefused("not_valid", f"{question.card} and what it goes against aren't all final any more")
+        asked = {older.record for older in standing.against}
+        for hand in [hand for hand in state.hands.values() if hand.record in asked]:
+            del state.hands[hand.id]
+            change.tell(HandDown(at=state.now, hand=hand.id, because="settled"))
+        state.conflict_questions[question.id] = standing
+        change.show(ConflictQuestionAsked(at=state.now, question=standing))
+
+    def _answer_conflict(self, change: _Change, request: AnswerConflict) -> None:
+        state = change.state
+        question = state.conflict_questions.pop(request.question, None)
+        if question is None:
+            raise NotDone("not_found", "That question is already closed.")
+        # The older decisions have to be on the board to be linked. Undoing the answer leaves them there.
+        person = _person(request.by)
+        older = [self._on_board(change, person, one.record) for one in question.against if request.answer != "cancel"]
+        first = state.replay.next_number
+        for action in _answer_steps(state, question.card, older, request.answer):
+            self._make_one(change, person, action)
+        steps = tuple(range(first, state.replay.next_number))
+        answered = AnsweredConflict(question=question, answer=request.answer, steps=steps)
+        state.answered_conflicts[question.id] = answered
+        change.tell(ConflictQuestionAnswered(at=state.now, question=question.id, answer=request.answer))
+        self._close_conflicts(change)  # another question may be about the same decisions
+
+    def _on_board(self, change: _Change, person: Author, record: str) -> str:
+        """The card that stands for this record. It's added if the decision is from an earlier meeting."""
+        if card := _card_of(change.state, record):
+            return card.id
+        taken = {card.id for card in change.state.replay.board.cards}
+        name = f"card-{record.removeprefix('decision-')}"
+        if name in taken:
+            name = f"card-{uuid.uuid4().hex[:12]}"
+        title = change.records[record].shared.title
+        self._make_one(change, person, AddCard(card=name, kind="decision", text=title, record=record))
+        return name
+
+    def _undo_answer(self, change: _Change, author: Author, answered: AnsweredConflict, lines: tuple[str, ...]) -> None:
+        """Undo every step of an answer and ask again. Undoing that brings the answer back."""
+        state, question = change.state, answered.question
+        first = state.replay.next_number
+        for step in reversed(answered.steps):
+            self._make_one(change, author, Undo(step=step), lines)
+        steps, undone = tuple(range(first, state.replay.next_number)), not answered.undone
+        state.answered_conflicts[question.id] = answered.model_copy(update={"steps": steps, "undone": undone})
+        if undone:
+            state.conflict_questions[question.id] = question
+            change.tell(ConflictQuestionAsked(at=state.now, question=question))
+        elif state.conflict_questions.pop(question.id, None):
+            change.tell(ConflictQuestionAnswered(at=state.now, question=question.id, answer=answered.answer))
+
+    def _close_conflicts(self, change: _Change) -> None:
+        """A question goes when the new decision, or every older one, doesn't count any more."""
+        state = change.state
+        for question in list(state.conflict_questions.values()):
+            standing = _still_to_ask(change, question)
+            if standing is None:
+                del state.conflict_questions[question.id]
+                change.tell(ConflictQuestionAnswered(at=state.now, question=question.id, answer=None))
+            elif standing != question:
+                state.conflict_questions[question.id] = standing
+                change.tell(ConflictQuestionAsked(at=state.now, question=standing))
 
     def _refuse_unreadable(self, page: Page, text: str, error: ValidationError) -> None:
         problem = error.errors(include_input=False, include_url=False)[0]
@@ -806,6 +911,50 @@ def _with_clip(record: DecisionRecord, clip: str | None, no_clip: NoClip | None)
     assert moment is not None
     changed = DecisionMoment.model_validate(moment.model_dump() | {"clip": clip, "no_clip": no_clip})
     return record.model_copy(update={"private": record.private.model_copy(update={"moment": changed})})
+
+
+def _is_final(card: Card) -> bool:
+    return card.kind == "decision" and card.status == "final" and card.withdrawn is None
+
+
+def _card_of(state: State, record: str) -> Card | None:
+    """The card on the board that stands for this record."""
+    cards = [card for card in state.replay.board.cards if card.record == record and card.withdrawn is None]
+    return cards[-1] if cards else None
+
+
+def _still_to_ask(change: _Change, question: ConflictQuestion) -> ConflictQuestion | None:
+    """The question with the older decisions that still count. None if there's nothing left to ask."""
+    cards = {card.id: card for card in change.state.replay.board.cards}
+
+    def counts(record: str) -> bool:
+        card = _card_of(change.state, record)  # the record follows the board a moment later
+        return _is_final(card) if card else change.records[record].shared.status == "final"
+
+    against = tuple(older for older in question.against if counts(older.record))
+    if not against or not _is_final(cards[question.card]):
+        return None
+    return question if against == question.against else question.model_copy(update={"against": against})
+
+
+def _answer_steps(state: State, card: str, older: list[str], answer: ConflictChoice) -> tuple[StepAction, ...]:
+    """What this answer does to the board."""
+    if answer == "cancel":
+        made_final = state.replay.last_step_on(card, {"kind", "status", "withdrawn"})
+        assert made_final is not None
+        return (Undo(step=made_final),)
+    kind: LinkKind = "replaces" if answer == "replace" else "conflicts_with"
+    steps: list[StepAction] = []
+    for one in older:
+        steps.append(LinkCards(link=f"link-{uuid.uuid4().hex[:12]}", kind=kind, source=card, target=one))
+        if answer == "replace":
+            steps.append(ChangeCard(card=one, changes=CardChanges(status="replaced")))
+    return tuple(steps)
+
+
+def _answer_with(state: State, step: int) -> AnsweredConflict | None:
+    """The answer that this step belongs to."""
+    return next((one for one in state.answered_conflicts.values() if step in one.steps), None)
 
 
 def _person(name: str | None) -> Author:

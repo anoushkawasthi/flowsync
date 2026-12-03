@@ -18,11 +18,22 @@ from typing import IO
 from pydantic import BaseModel
 
 from ..contracts.decision import DecisionRecord
-from ..contracts.events import Answer, FinalQuestion, Gap, Hand, Line, Meeting, Refused, Speaker, Suggestion
+from ..contracts.events import (
+    Answer,
+    ConflictQuestion,
+    FinalQuestion,
+    Gap,
+    Hand,
+    Line,
+    Meeting,
+    Refused,
+    Speaker,
+    Suggestion,
+)
 from ..contracts.replay import Replay
 from ..contracts.steps import Step
 from ..places import data_folder
-from .state import State, Switches
+from .state import AnsweredConflict, State, Switches
 
 TABLES = """
 CREATE TABLE IF NOT EXISTS meetings (
@@ -48,6 +59,8 @@ THINGS: dict[str, type[BaseModel]] = {
     "gaps": Gap,
     "suggestions": Suggestion,
     "questions": FinalQuestion,
+    "conflict_questions": ConflictQuestion,
+    "answered_conflicts": AnsweredConflict,
     "hands": Hand,
     "answers": Answer,
 }
