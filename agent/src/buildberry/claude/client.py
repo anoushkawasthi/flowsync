@@ -430,6 +430,7 @@ def _request(now: _Try, pattern: dict[str, Any] | None) -> dict[str, Any]:
     if pattern is not None:
         output["format"] = {"type": "json_schema", "schema": pattern}
     return {
+        **({} if now.how.thinking else {"thinking": {"type": "disabled"}}),
         "model": now.how.model,
         "max_tokens": now.how.most_tokens,
         "system": now.prompt.text,

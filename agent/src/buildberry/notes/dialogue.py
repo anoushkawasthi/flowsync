@@ -54,7 +54,7 @@ class Played:
     questions: list[tuple[FinalQuestion, FinalChoice, str | None]] = field(default_factory=list)
     """Each question, how it was answered, and the name of the expected card it was about."""
     batches: list[int] = field(default_factory=list)
-    """When in the meeting each batch was shown."""
+    """When in the meeting each batch was shown, without the cards that came early because of a question."""
 
 
 async def play(claude: Claude, version: Version) -> Played:
@@ -99,12 +99,16 @@ async def _play(claude: Claude, version: Version, expected: Dialogue, store: Sto
             notes.take(message)
 
     async def answer() -> None:
+        asked_at = -1
         async for message in to_person:
             if isinstance(message, StepsProposed):
-                if message.author == AGENT and message.lines and played.batches[-1:] != [now]:
+                if message.author == AGENT and message.lines and now not in (asked_at, *played.batches[-1:]):
                     played.batches.append(now)
                 continue
             assert isinstance(message, FinalQuestionAsked)
+            asked_at = now
+            if played.batches[-1:] == [now]:
+                played.batches.pop()
             question = message.question
             choice, name = _right_answer(question, expected, played)
             played.questions.append((question, choice, name))

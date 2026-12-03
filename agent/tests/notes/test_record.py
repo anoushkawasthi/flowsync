@@ -14,7 +14,7 @@ async def record_of(room: "Room", said: str, **values: Any) -> None:
     """Somebody says this, and it becomes final with these values in Claude's reply."""
     decided = [{"card": "o", "settles": "It's settled.", "lines": ["line-1"]}]
     card = room.new("Reports by cron", name="o")
-    await room.hear(1, said, {"decided": decided, "new": [card], "changes": [], "withdraw": []})
+    await room.hear(1, said, {"heard": [], "decided": decided, "new": [card], "changes": [], "withdraw": []})
     await room.answer("final", room.a_record(**values))
 
 
