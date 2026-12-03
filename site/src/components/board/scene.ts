@@ -282,14 +282,19 @@ function newest(live: Live): Card | null {
 const heardUntil = (live: Live, lines: string[]): Ms =>
   live.lines.reduce((last, line) => (lines.includes(line.id) ? Math.max(last, line.end) : last), 0);
 
+const placesOf = (live: Live) => live.cards.filter((card) => placeOf(live, card) === card);
+
+/** The numbered place of a card, or of what it belongs to. 0 if it has none. */
+export function numberOfCard(live: Live, id: CardId): number {
+  const card = byId(live, id);
+  const place = card && (placeOf(live, card) ?? placeOf(live, byId(live, card.parent) ?? card));
+  return place ? placesOf(live).indexOf(place) + 1 : 0;
+}
+
 export function sceneOf(live: Live, here: Here = NOWHERE): Scene {
   const agent = agentOf(live);
-  const places = live.cards.filter((card) => placeOf(live, card) === card);
-  const rows = places.map((card, i) => rowOf(live, card, i + 1));
-  const numberOf = (card: Card) => {
-    const place = placeOf(live, card) ?? placeOf(live, byId(live, card.parent) ?? card);
-    return place ? places.indexOf(place) + 1 : 0;
-  };
+  const rows = placesOf(live).map((card, i) => rowOf(live, card, i + 1));
+  const numberOf = (card: Card) => numberOfCard(live, card.id);
   const item = (card: Card, notes = true): Point => ({
     kind: "item",
     id: card.id,

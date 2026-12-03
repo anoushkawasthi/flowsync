@@ -1,0 +1,192 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$comment": "Made from agent/src/buildberry/contracts/call.py by `uv run buildberry contracts`.",
+  "$defs": {
+    "BringIn": {
+      "additionalProperties": false,
+      "description": "Bring the agent into this call, then start a meeting there.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "call": {
+          "$ref": "#/$defs/CallLink"
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "people": {
+          "default": [],
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        },
+        "words": {
+          "default": [],
+          "description": "Special words to expect.",
+          "items": {
+            "$ref": "#/$defs/Text"
+          },
+          "type": "array"
+        },
+        "everyone_agreed": {
+          "const": true,
+          "description": "Somebody tapped that everyone agreed to be recorded.",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "request",
+        "call",
+        "title",
+        "people",
+        "words",
+        "everyone_agreed"
+      ],
+      "title": "BringIn",
+      "type": "object"
+    },
+    "CallLink": {
+      "description": "The link of one Google Meet call, written exactly like this. No other address is ever opened.",
+      "pattern": "^https://meet\\.google\\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}$",
+      "type": "string"
+    },
+    "CallMeeting": {
+      "additionalProperties": false,
+      "description": "The meeting that's on in a call.",
+      "properties": {
+        "meeting": {
+          "$ref": "#/$defs/MeetingId"
+        },
+        "call": {
+          "$ref": "#/$defs/CallLink"
+        }
+      },
+      "required": [
+        "meeting",
+        "call"
+      ],
+      "title": "CallMeeting",
+      "type": "object"
+    },
+    "CallProblem": {
+      "enum": [
+        "no_room",
+        "no_browser",
+        "signed_out",
+        "refused",
+        "not_let_in",
+        "wrong_link",
+        "no_way_in",
+        "other_meeting",
+        "not_started"
+      ],
+      "type": "string"
+    },
+    "CallState": {
+      "additionalProperties": false,
+      "properties": {
+        "way": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/OnTheWay"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "The last `BringIn`, until its meeting is on or somebody stops it. One with a problem stays until the next `BringIn`."
+        },
+        "on": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CallMeeting"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null if no meeting is on, if it isn't in Google Meet, or if its call isn't known."
+        }
+      },
+      "required": [
+        "way",
+        "on"
+      ],
+      "title": "CallState",
+      "type": "object"
+    },
+    "MeetingId": {
+      "description": "Names a meeting: `meeting-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^meeting-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "OnTheWay": {
+      "additionalProperties": false,
+      "description": "How far the agent is on its way into a call.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId",
+          "description": "The `BringIn` it goes back to."
+        },
+        "call": {
+          "$ref": "#/$defs/CallLink"
+        },
+        "state": {
+          "$ref": "#/$defs/WayState",
+          "description": "`opening`: its browser opens the call. `asking`: somebody in the call has to let it in. `in_call`: it's in, and the meeting is about to start. `problem`: it isn't coming."
+        },
+        "problem": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/CallProblem"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Set exactly when `state` is `problem`."
+        },
+        "said": {
+          "description": "What went wrong, in one plain line. Empty without a problem.",
+          "type": "string"
+        },
+        "do": {
+          "description": "What to do about it. Empty without a problem.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request",
+        "call",
+        "state",
+        "problem",
+        "said",
+        "do"
+      ],
+      "title": "OnTheWay",
+      "type": "object"
+    },
+    "RequestId": {
+      "description": "Made up by the page for each thing it sends, such as a random UUID. The answer names it, and a request that arrives twice after a lost connection is carried out once.",
+      "maxLength": 64,
+      "minLength": 1,
+      "type": "string"
+    },
+    "Text": {
+      "minLength": 1,
+      "type": "string"
+    },
+    "WayState": {
+      "enum": [
+        "opening",
+        "asking",
+        "in_call",
+        "problem"
+      ],
+      "type": "string"
+    }
+  }
+}

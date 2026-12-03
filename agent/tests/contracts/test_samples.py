@@ -9,6 +9,7 @@ import pytest
 from jsonschema import Draft202012Validator
 from pydantic import TypeAdapter
 
+from buildberry.contracts.call import BringIn, CallState
 from buildberry.contracts.decision import DecisionRecord
 from buildberry.contracts.events import (
     AgentChanged,
@@ -70,6 +71,8 @@ BOARD = Board.model_validate(read("meeting/board.json"))
         (read("meeting/decisions.json"), DecisionRecord, "decision", "DecisionRecord"),
         ([pr["input"] for pr in read("pull-requests.json")], PullRequestCheck, "pr_check", "PullRequestCheck"),
         ([pr["output"] for pr in read("pull-requests.json")], PullRequestResult, "pr_check", "PullRequestResult"),
+        ([read("call.json")["ask"]], BringIn, "call", "BringIn"),
+        (read("call.json")["states"], CallState, "call", "CallState"),
         (sound("receiver"), SoundToProgram, "sound", "SoundToProgram"),
         (sound("program"), SoundFromProgram, "sound", "SoundFromProgram"),
     ],

@@ -3,7 +3,8 @@
 It listens only on this machine. To open it from elsewhere, something in front of it has to pass requests on, and the
 setting `pages` has to name the address that people then open. A browser always says which site a page came from, so
 another website that's open in the same browser is refused. The `Host` header is checked too, because a website can
-give its own name this machine's address.
+give its own name this machine's address. No other website can show the pages in a frame either: only our own pages can,
+and those of a browser extension.
 """
 
 import asyncio
@@ -16,11 +17,11 @@ from urllib.parse import urlsplit
 import uvicorn
 from fastapi import FastAPI, Request
 from fastapi.exceptions import HTTPException
-from starlette.datastructures import Headers
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.requests import HTTPConnection
 from starlette.responses import PlainTextResponse, Response
 from starlette.staticfiles import StaticFiles
-from starlette.types import ASGIApp, Receive, Scope, Send
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .. import discover
 from ..brand import brand
@@ -37,6 +38,8 @@ ADDRESS = "127.0.0.1"
 SITE = REPO / "site" / "out"
 BIGGEST_MESSAGE = 1_000_000
 """The most bytes a page may send in one message."""
+FRAMES = "frame-ancestors 'self' chrome-extension:"
+"""Who may show a page in a frame, as the browser reads it."""
 
 
 def allowed_pages(settings: HubSettings) -> frozenset[str]:
@@ -51,7 +54,7 @@ def allowed_pages(settings: HubSettings) -> frozenset[str]:
 
 
 class OnlyOurPages:
-    """Refuses a request for another host name, and a connection or change that another website asks for."""
+    """Refuses a request for another host name, and a connection, change or frame that another website asks for."""
 
     def __init__(self, app: ASGIApp, pages: frozenset[str]) -> None:
         self._app = app
@@ -62,9 +65,15 @@ class OnlyOurPages:
         if scope["type"] == "lifespan":
             await self._app(scope, receive, send)
             return
+
+        async def send_framed(message: Message) -> None:
+            if message["type"] == "http.response.start":
+                MutableHeaders(scope=message)["Content-Security-Policy"] = FRAMES
+            await send(message)
+
         wrong = self._what_is_wrong(scope)
         if wrong is None:
-            await self._app(scope, receive, send)
+            await self._app(scope, receive, send_framed)
             return
         log.warning("refused %s: %s", scope["path"], wrong)
         if scope["type"] == "websocket":

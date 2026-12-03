@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
-import { brand, type Feature, type Meeting, type ServiceHealth } from "@buildberry/contracts";
+import { type BringIn, brand, type Feature, type Meeting, type ServiceHealth } from "@buildberry/contracts";
 import meeting from "@buildberry/contracts/samples/meeting/meeting.json";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { sumOf } from "@/components/start/past";
-import { Start, splitWords, titleToday } from "@/components/start/start";
+import { titleToday } from "@/components/start/setup";
+import { Start, splitWords } from "@/components/start/start";
 import type { Live } from "@/lib/live";
 import { SoundContext } from "@/lib/use-sound";
 import { at, EVENTS, play } from "../sample";
@@ -17,6 +18,8 @@ let live: Live;
 let recordings: string[];
 let meetings: Meeting[];
 let checks: ServiceHealth[];
+let brought: BringIn[];
+const CALL = "https://meet.google.com/abc-defg-hij";
 let there: ReturnType<typeof pretendTable>;
 const readyAsked = vi.fn();
 
@@ -57,12 +60,20 @@ beforeEach(() => {
   meetings = [meeting as unknown as Meeting];
   microphone.state = "heard";
   checks = [];
+  brought = [];
   there = pretendTable();
-  vi.stubGlobal("fetch", async (path: string) => {
+  vi.stubGlobal("fetch", async (path: string, init?: RequestInit) => {
     if (path === "/api/meetings") return Response.json(meetings);
     if (path === "/api/ready") {
       readyAsked();
       return Response.json(checks);
+    }
+    if (path === "/api/call") {
+      if (init?.method !== "POST") return Response.json({ way: null, on: null });
+      const wish = JSON.parse(String(init.body));
+      brought.push(wish);
+      const way = { request: wish.request, call: wish.call, state: "opening", problem: null, said: "", do: "" };
+      return Response.json({ way, on: null });
     }
     if (path === "/api/recordings") return Response.json(recordings);
     return Response.json(last);
@@ -153,23 +164,46 @@ test("what the ready check finds is said with how to fix it, and checked again o
   expect(readyAsked).toHaveBeenCalledTimes(2);
 });
 
-test("Google Meet is there only while the program has it, and starts without this page's microphone", async () => {
+test("Google Meet is there only while the program has it, and brings the agent into the call of a link", async () => {
   checks = [
     service("room", "Meeting room", "ok"),
     service("call", "Sound of the call", "off", "Its browser isn't in a call."),
+    service("address", "Address", "down", "Chrome allows the microphone only over https."),
   ];
   const { rerender } = render(page());
   expect(screen.queryByRole("button", { name: /^Google Meet/ })).toBeNull();
   live = idle("table", "meet");
   rerender(page());
   await userEvent.click(screen.getByRole("button", { name: /^Google Meet/ }));
-  const way = screen.getByRole("link", { name: `Open ${brand.agent.name}’s browser` });
-  expect(way.getAttribute("href")).toBe("/api/room");
-  expect(await screen.findByText("Its browser isn't in a call.")).toBeTruthy();
-  expect(screen.getByText("Meeting room")).toBeTruthy();
-  await userEvent.click(screen.getByRole("button", { name: "Everyone agreed, start" }));
+  expect(await screen.findByText("Meeting room")).toBeTruthy();
+  expect(screen.queryByText("Its browser isn't in a call.")).toBeNull();
+  expect(screen.queryByText("Address")).toBeNull();
+
+  const go = () => userEvent.click(screen.getByRole("button", { name: "Everyone agreed, start" }));
+  await go();
+  expect(screen.getByRole("alert").textContent).toBe("Put in the call’s link first.");
+  await userEvent.type(screen.getByLabelText("The call’s link"), "https://example.com/abc-defg-hij");
+  await go();
+  expect(screen.getByRole("alert").textContent).toContain("That isn’t a call’s link.");
+  expect(brought).toEqual([]);
+  await userEvent.clear(screen.getByLabelText("The call’s link"));
+  await userEvent.type(screen.getByLabelText("The call’s link"), CALL);
+  await go();
+  expect(await screen.findByText("Opening your call")).toBeTruthy();
+  expect(brought).toEqual([expect.objectContaining({ call: CALL, people: ["Asha", "Kabir", "Meera"] })]);
   expect(there.table.open).not.toHaveBeenCalled();
+  expect(ask).not.toHaveBeenCalled();
+});
+
+test("a call that somebody joined by hand needs no link", async () => {
+  live = { ...idle("meet") };
+  if (live.health) live.health = { ...live.health, services: [service("call", "Sound of the call", "ok")] };
+  render(page());
+  const byHand = screen.getByRole("link", { name: `Open ${brand.agent.name}’s browser` });
+  expect(byHand.getAttribute("href")).toBe("/api/room");
+  await userEvent.click(screen.getByRole("button", { name: "Everyone agreed, start" }));
   expect(ask).toHaveBeenCalledWith(expect.objectContaining({ mode: "meet", recording: null, everyone_agreed: true }));
+  expect(brought).toEqual([]);
 });
 
 test("a recording from the program's list plays into a new meeting", async () => {
