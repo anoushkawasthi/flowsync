@@ -86,6 +86,10 @@ def script(secret: str) -> str:
     return text.replace("{product}", brand().product.name).replace("{secret}", secret)
 
 
+def manifest() -> str:
+    return _SCRIPT.with_name("appsscript.json").read_text(encoding="utf-8")
+
+
 # What's sent and what comes back
 
 
