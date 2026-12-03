@@ -1,0 +1,26 @@
+{
+  "english": {
+    "KYC": "K Y C", "QR": "Q R", "UPI": "U P I", "Razorpay": "razor pay", "WebSocket": "web socket",
+    "notifications": "notifications", "haha": "haa haa", "Haha": "Haa haa"
+  },
+  "hindi": {
+    "aadha": "AdhA", "aayenge": "AyeMge", "achha": "achChA", "andaza": "a.ndAzA", "apne": "apane", "aap": "Apa",
+    "baat": "bAta", "bada": "ba.DA", "badhiya": "ba.DhiyA", "bana": "banA", "banayega": "banAyegA", "bhaagti": "bhAgatI",
+    "bolo": "bolo", "chaap": "chApa", "chaar": "chAra", "chai": "chAya", "chal": "chala", "chalta": "chalatA",
+    "chalti": "chalatI", "chhodo": "Cho.Do", "chup": "chupa", "daalte": "DAlate", "dekhenge": "dekheMge",
+    "dekhna": "dekhanA", "deta": "detA", "dikha": "dikhA", "dikhni": "dikhanI", "dikhta": "dikhatA", "din": "dina",
+    "dono": "donoM", "dunga": "dU.NgA", "farhan": "pharahAna", "gaadi": "gA.DI", "gayab": "gAyaba", "ghanta": "gha.nTA",
+    "gaye": "gae", "hisse": "hisse", "hota": "hotA", "hote": "hote", "itna": "itanA", "itni": "itanI", "is": "isa",
+    "jaata": "jAtA", "jaate": "jAte", "jaayega": "jAegA", "jayega": "jAegA", "jayegi": "jAegI", "jaaye": "jAe",
+    "jaye": "jAe", "kal": "kala", "kaash": "kAsha", "kaise": "kaise", "karne": "karane", "kat": "kaTa",
+    "kholenge": "kholeMge", "kholta": "kholatA", "kitne": "kitane", "kuch": "kuCha", "kunal": "kuNAla", "lete": "lete",
+    "liya": "liyA", "log": "loga", "maang": "mA.Nga", "maangte": "mA.Ngate", "main": "maiM", "mast": "masta",
+    "matlab": "matalaba", "mere": "mere", "mujhse": "mujhase", "pachaas": "pachAsa", "pakka": "pakkA", "paisa": "paisA",
+    "pata": "patA", "pichhle": "piChale", "pooch": "pUCha", "raat": "rAta", "rahi": "rahI", "rahega": "rahegA",
+    "rakh": "rakha", "rakhein": "rakheM", "raste": "rAste", "saal": "sAla", "saath": "sAtha", "sab": "saba",
+    "sabko": "sabako", "sau": "sau", "seedha": "sIdhA", "shayad": "shAyada", "so": "so", "tarah": "taraha", "teen": "tIna",
+    "tez": "teza", "the": "the", "theek": "ThIka", "thodi": "tho.DI", "toot": "TUTa", "tumhara": "tumhArA",
+    "usme": "usameM", "uska": "usakA", "wahi": "vahI", "wale": "vAle", "yaar": "yAra", "zoya": "zoyA", "kiya": "kiyA",
+    "ka": "kA", "ko": "ko", "hi": "hI", "baar": "bAra", "zyada": "zyAdA", "agli": "agalI", "aaj": "Aja", "raha": "rahA"
+  }
+}
