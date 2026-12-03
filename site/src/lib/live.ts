@@ -6,6 +6,8 @@ import type {
   Card,
   CardId,
   CardLink,
+  ConflictChoice,
+  ConflictQuestion,
   Feature,
   FinalChoice,
   FinalQuestion,
@@ -32,6 +34,15 @@ export interface Settled {
   step: number | null;
 }
 
+/** The last "replace, keep both, or cancel?" that was answered while this page was open. */
+export interface Clashed {
+  question: ConflictQuestion;
+  choice: ConflictChoice;
+  at: Ms;
+  /** A step of the answer. Undoing it undoes the whole answer and asks again. */
+  step: number | null;
+}
+
 export interface Live {
   /** The connection to the program is open. */
   connected: boolean;
@@ -48,6 +59,8 @@ export interface Live {
   gaps: Gap[];
   suggestions: Suggestion[];
   questions: FinalQuestion[];
+  /** The open "replace, keep both, or cancel?" questions. */
+  clashes: ConflictQuestion[];
   hand: Hand | null;
   answers: Answer[];
   agent: AgentState;
@@ -55,6 +68,9 @@ export interface Live {
   /** Its voice is off. It stays so while it's thinking. */
   muted: boolean;
   settled: Settled | null;
+  clashed: Clashed | null;
+  /** The newest step a person made while this page was open. An answer's steps come just before the answer. */
+  lastStep: number | null;
   /** When the newest answer came or was last heard. Null if that was before this page opened. */
   answeredAt: Ms | null;
   /** The newest step a person made on each card while this page was open, and which card was last. */
@@ -77,12 +93,15 @@ export const EMPTY: Live = {
   gaps: [],
   suggestions: [],
   questions: [],
+  clashes: [],
   hand: null,
   answers: [],
   agent: "not_listening",
   health: null,
   muted: false,
   settled: null,
+  clashed: null,
+  lastStep: null,
   answeredAt: null,
   changes: {},
   lastChanged: null,
@@ -104,7 +123,7 @@ export const isOn = (live: Live) => live.meeting !== null && live.meeting.length
 
 function fromSnapshot(live: Live, shown: Snapshot): Live {
   const same = shown.meeting !== null && shown.meeting.id === live.meeting?.id;
-  const { board, final_questions, type: _, ...rest } = shown;
+  const { board, final_questions, conflict_questions, type: _, ...rest } = shown;
   return {
     ...live,
     ...rest,
@@ -112,8 +131,11 @@ function fromSnapshot(live: Live, shown: Snapshot): Live {
     cards: board.cards,
     links: board.links,
     questions: final_questions,
+    clashes: conflict_questions,
     muted: shown.agent === "muted" || (same && live.muted && shown.agent !== "listening"),
     settled: same ? live.settled : null,
+    clashed: same && !conflict_questions.some((one) => one.id === live.clashed?.question.id) ? live.clashed : null,
+    lastStep: same ? live.lastStep : null,
     answeredAt: same ? live.answeredAt : null,
     changes: same ? live.changes : {},
     lastChanged: same ? live.lastChanged : null,
@@ -141,6 +163,8 @@ export function take(live: Live, message: ToPage): Live {
         cards: put(next.cards, ...cards),
         links: put(next.links, ...links),
         settled: undone !== null && undone === next.settled?.step ? null : next.settled,
+        clashed: undone !== null && undone === next.clashed?.step ? null : next.clashed,
+        lastStep: step.author.kind === "person" ? step.number : next.lastStep,
         changes: byPerson ? { ...next.changes, [card]: step.number } : next.changes,
         lastChanged: byPerson ? card : undone !== null && card === next.lastChanged ? null : next.lastChanged,
       };
@@ -172,9 +196,20 @@ export function take(live: Live, message: ToPage): Live {
           message.answer === null ? next.settled : { card: question.card, choice: message.answer, at: now, step },
       };
     }
-    case "conflict_question":
-    case "conflict_answer":
-      return next;
+    case "conflict_question": {
+      const again = next.clashed?.question.id === message.question.id;
+      return { ...next, clashes: put(next.clashes, message.question), clashed: again ? null : next.clashed };
+    }
+    case "conflict_answer": {
+      const question = next.clashes.find((one) => one.id === message.question);
+      if (!question) return next;
+      const { answer } = message;
+      return {
+        ...next,
+        clashes: next.clashes.filter((one) => one !== question),
+        clashed: answer === null ? next.clashed : { question, choice: answer, at: now, step: next.lastStep },
+      };
+    }
     case "hand_up":
       return { ...next, hand: message.hand };
     case "hand_down":

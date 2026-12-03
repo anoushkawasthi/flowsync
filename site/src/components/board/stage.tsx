@@ -6,6 +6,7 @@ import { Icon } from "@/components/shared/icon";
 import { Words } from "@/components/shared/title";
 import type { Live } from "@/lib/live";
 import type { AskProgram } from "@/lib/use-live";
+import { ClashAsk } from "./clash";
 import { AGENT, type Point, type Slot } from "./scene";
 
 /** A long title gets a smaller size, so it stays on the screen. */
@@ -118,7 +119,8 @@ export function SlotView(props: SlotProps) {
   const quiet =
     slot.kind === "ask" ||
     slot.kind === "settled" ||
-    (slot.kind === "question" && slot.off) ||
+    slot.kind === "clashed" ||
+    ((slot.kind === "question" || slot.kind === "clash") && slot.off) ||
     (slot.kind === "answer" && !slot.speaking);
   return (
     <section className={`slot${quiet ? " quiet" : ""}`} aria-live="polite" key={slot.kind}>
@@ -156,7 +158,10 @@ function SlotInside({ slot, live, behind, ask, onAnswered, onTyped, onStopAsking
           </div>
         </>
       );
+    case "clash":
+      return <ClashAsk slot={slot} ask={ask} onAnswered={onAnswered} />;
     case "settled":
+    case "clashed":
       return (
         <>
           <p className="q">{slot.text}</p>
