@@ -86,6 +86,24 @@ export type LinkId = string;
  */
 export type LinkKind = "replaces" | "depends_on" | "conflicts_with" | "answers" | "supports" | "rejects";
 /**
+ * The link of one Google Meet call, written exactly like this. No other address is ever opened.
+ */
+export type CallLink = string;
+/**
+ * Names a meeting: `meeting-`, then small letters, digits and single hyphens.
+ */
+export type MeetingId = string;
+export type CallProblem =
+  | "no_room"
+  | "no_browser"
+  | "signed_out"
+  | "refused"
+  | "not_let_in"
+  | "wrong_link"
+  | "other_meeting"
+  | "not_started";
+export type WayState = "opening" | "asking" | "in_call" | "problem";
+/**
  * A whole commit ID.
  */
 export type Commit = string;
@@ -102,10 +120,6 @@ export type When = string;
  * `idea`: talked about, not settled. `final`: a person settled it. `replaced`: a newer decision took its place. `needs_another_look`: something it rests on has changed. `withdrawn`: it no longer counts, and nothing took its place.
  */
 export type DecisionStatus = "idea" | "final" | "replaced" | "needs_another_look" | "withdrawn";
-/**
- * Names a meeting: `meeting-`, then small letters, digits and single hyphens.
- */
-export type MeetingId = string;
 /**
  * Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `conflict_question`: it asks what to do when a new final decision goes against an older one. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo.
  */
@@ -400,12 +414,72 @@ export interface CardLink {
   withdrawn: string | null;
 }
 /**
+ * Bring the agent into this call, then start a meeting there.
+ */
+export interface BringIn {
+  request: RequestId;
+  call: CallLink;
+  title: Text;
+  people: Text[];
+  /**
+   * Special words to expect.
+   */
+  words: Text[];
+  /**
+   * Somebody tapped that everyone agreed to be recorded.
+   */
+  everyone_agreed: true;
+}
+/**
+ * The meeting that's on in a call.
+ */
+export interface CallMeeting {
+  meeting: MeetingId;
+  call: CallLink;
+}
+/**
  * Let the agent say what its hand is up for.
  */
 export interface CallOnHand {
   request: RequestId;
   type: "call_on_hand";
   hand: HandId;
+}
+export interface CallState {
+  /**
+   * The last `BringIn`, until its meeting is on or somebody stops it. One with a problem stays until the next `BringIn`.
+   */
+  way: OnTheWay | null;
+  /**
+   * Null if no meeting is on, if it isn't in Google Meet, or if its call isn't known.
+   */
+  on: CallMeeting | null;
+}
+/**
+ * How far the agent is on its way into a call.
+ */
+export interface OnTheWay {
+  /**
+   * The `BringIn` it goes back to.
+   */
+  request: RequestId;
+  call: CallLink;
+  /**
+   * `opening`: its browser opens the call. `asking`: somebody in the call has to let it in. `in_call`: it's in, and the meeting is about to start. `problem`: it isn't coming.
+   */
+  state: WayState;
+  /**
+   * Set exactly when `state` is `problem`.
+   */
+  problem: CallProblem | null;
+  /**
+   * What went wrong, in one plain line. Empty without a problem.
+   */
+  said: string;
+  /**
+   * What to do about it. Empty without a problem.
+   */
+  do: string;
 }
 /**
  * The fields of a card that change. A missing field stays as it is, and `null` empties it.
