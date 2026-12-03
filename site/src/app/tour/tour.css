@@ -21,12 +21,8 @@
   line-height: 2.75rem;
 }
 .tour .lead {
-  min-height: calc(72vh - 4.5rem);
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  max-width: 56rem;
-  padding: 2rem 0 4rem;
+  max-width: 60rem;
+  padding: 3rem 0 3.5rem;
 }
 .tour .lead h1 {
   font-size: 4.875rem;
@@ -280,7 +276,7 @@
 }
 
 .tour .parts {
-  padding: 6rem 0 2rem;
+  padding: 3rem 0 1rem;
 }
 .tour .parts h2 {
   font-size: 2.34375rem;
@@ -306,7 +302,7 @@
   margin-bottom: 0.5rem;
 }
 .tour .made-up {
-  margin-top: 3rem;
+  margin-top: 2rem;
   color: var(--soft);
   font-size: 0.90625rem;
 }
@@ -318,18 +314,19 @@
 }
 @media (min-width: 1101px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   .tour .story > ol {
-    padding: 25vh 0 45vh;
+    padding: 0 0 4vh;
   }
   .tour .story > ol > li {
-    height: var(--track);
+    height: calc(var(--track) * 0.85);
     padding: 0;
     grid-template-columns: 22rem minmax(0, 1fr);
     column-gap: 2rem;
     align-items: start;
   }
+  /* level with the top of the picture beside it */
   .tour .words {
     position: sticky;
-    top: 36vh;
+    top: calc(max(2rem, 50vh - 22rem) + 2.5rem);
     padding-bottom: 4rem;
   }
   .tour[data-mode="still"] .tour-picture {
@@ -478,8 +475,7 @@
     padding: 0 1rem 2rem;
   }
   .tour .lead {
-    min-height: 0;
-    padding: 2.5rem 0 1rem;
+    padding: 1.5rem 0 1.5rem;
   }
   .tour .lead h1 {
     font-size: 2.4375rem;
