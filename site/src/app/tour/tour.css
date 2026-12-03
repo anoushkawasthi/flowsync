@@ -210,7 +210,7 @@
 .tour .start-view {
   background:
     radial-gradient(28rem 18rem at 85% 15%, color-mix(in srgb, var(--yellow) 30%, transparent), transparent 70%),
-    linear-gradient(135deg, var(--strong), var(--strong-deep));
+    linear-gradient(135deg, var(--strong), color-mix(in srgb, var(--strong) 72%, #000));
   border-color: transparent;
 }
 .tour .moves {
