@@ -4,6 +4,7 @@
 """
 
 import asyncio
+import base64
 import os
 import wave
 from collections.abc import Callable
@@ -70,19 +71,52 @@ def found_at(part: Samples, whole: Samples) -> tuple[int, float]:
     return best, float(alike[best] / strength[best])
 
 
-def check_sound(meeting: str, dialogue: Samples, start: int, end: int) -> int:
-    """The saved sound from `start` to `end` is the dialogue's, second by second. Gives how late it is, in samples."""
-    saved = samples(cut(meeting, start, end))
-    assert len(saved) == (end - start) * MS
-    late = set()
-    for at in range(start, end - 999, 500):
-        second = saved[(at - start) * MS :][: 1000 * MS]
+class Given:
+    """What the microphone gave to the page, from when it was opened."""
+
+    def __init__(self, text: str) -> None:
+        # The noting may begin a few milliseconds after the site's code, and nobody speaks that early.
+        before = np.zeros(20 * MS, np.int16)
+        self._samples = np.concatenate([before, np.frombuffer(base64.b64decode(text), np.int16)])
+        self._began: int | None = None
+        """Where in it the meeting begins."""
+
+    def check_saved(self, meeting: str, start: int, end: int) -> None:
+        """The saved sound from `start` to `end` is this, sample for sample: whole, once, in order and at its time."""
+        saved = np.frombuffer(cut(meeting, start, end), np.int16)
+        assert len(saved) == (end - start) * MS
+        if self._began is None:
+            loud = int(np.argmax(np.abs(saved) > 1000))
+            second = saved[loud : loud + 1000 * MS]
+            place, _ = found_at(second.astype(float), self._samples.astype(float))
+            self._began = place - loud - start * MS
+        assert self._began >= 0
+        given = self._samples[self._began + start * MS :][: len(saved)]
+        assert len(given) == len(saved)
+        wrong = np.flatnonzero(given != saved)
+        assert not len(wrong), f"{len(wrong)} samples are others, the first at {start + wrong[0] // MS} ms"
+
+
+def how_late(meeting: str, dialogue: Samples, end: int) -> float:
+    """How many milliseconds after the dialogue's own time it was saved. It's the same for all of it, within 40 ms.
+
+    When the computer is busy, Chrome's made-up microphone gives 10 ms of silence and goes on after that. So the second
+    it's in isn't like the dialogue's, and what follows is later.
+    """
+    saved = samples(cut(meeting, 0, end))
+    late, others = [], 0
+    for at in range(0, end - 999, 500):
+        second = saved[at * MS :][: 1000 * MS]
         if np.sqrt(np.mean(second**2)) > 300:
             begins = max(at * MS - 8000, 0)
             place, alike = found_at(second, dialogue[begins : begins + len(second) + 16000])
-            assert alike > 0.98, f"the second at {at} ms is another one ({alike:.2f})"
-            late.add(at * MS - begins - place)
-    assert late and max(late) - min(late) <= 2, late
+            if alike > 0.98:
+                late.append((at * MS - begins - place) / MS)
+            else:
+                others += 1
+    assert len(late) > others
+    print(f"the microphone was silent for {max(late) - min(late):.0f} ms in between")
+    assert max(late) - min(late) <= 40, late
     return max(late)
 
 
@@ -121,11 +155,13 @@ async def test_the_dialogue_arrives_whole(
         ended = await program.until(MeetingEnded)
         await page.until("sound.now().state === 'closed'")
         assert await page.run("sound.now().problem.because") == "meeting_ended"
+        given = Given(await page.run("givenAsText()"))
     assert not lost
     assert heard[: len(said_by(length))] == said_by(length)
-    late = check_sound(meeting.id, dialogue, 0, length)
-    print(f"the sound is {late / MS:.1f} ms late")
-    assert abs(late) < 100 * MS
+    given.check_saved(meeting.id, 0, length)
+    late = how_late(meeting.id, dialogue, length)
+    print(f"the sound is {late:.1f} ms late")
+    assert abs(late) < 100
     assert (ended.meeting.length or 0) >= length
 
 
@@ -160,17 +196,16 @@ async def test_a_short_cut_loses_nothing(
         assert (played.state, played.heard_ms) == ("finished", 1000)
         after, lost_after = await hear_until(program, 14_000)
         await program.ask("end_meeting")
+        given = Given(await page.run("givenAsText()"))
     assert not lost + lost_after
-    check_sound(meeting.id, dialogue, 0, 14_000)
+    given.check_saved(meeting.id, 0, 14_000)
+    how_late(meeting.id, dialogue, 14_000)
     across = next(line for line in SPOKEN if line.start < 6000 and line.end > 11_000)
-    check_sound(meeting.id, dialogue, across.start, across.end)
     assert {line.id for line in before + after} >= {line.id for line in said_by(14_000)} - {across.id}
 
 
 @long
-async def test_a_long_cut_leaves_one_gap(
-    start_program: StartProgram, open_chrome: "OpenChrome", says: Path, dialogue: Samples
-) -> None:
+async def test_a_long_cut_leaves_one_gap(start_program: StartProgram, open_chrome: "OpenChrome", says: Path) -> None:
     async with start_program(script) as program:
         page = await open_chrome(program.address, says)
         meeting = await program.start_meeting()
@@ -182,12 +217,13 @@ async def test_a_long_cut_leaves_one_gap(
         program.line.mend()
         _, lost_after = await hear_until(program, 115_000)
         await program.ask("end_meeting")
+        given = Given(await page.run("givenAsText()"))
     (gap,) = lost + lost_after
     print(f"lost from {gap.start} to {gap.end}")
     assert 10_000 <= gap.start < 12_000
     assert 24_000 < gap.end - gap.start < 34_000
-    check_sound(meeting.id, dialogue, 0, gap.start)
-    check_sound(meeting.id, dialogue, gap.end, 115_000)
+    given.check_saved(meeting.id, 0, gap.start)
+    given.check_saved(meeting.id, gap.end, 115_000)
     assert not any(cut(meeting.id, gap.start, gap.end))
 
 
