@@ -87,6 +87,11 @@ class Calls:
         """Whether this line was settled before."""
         return line.id in self._seen
 
+    @property
+    def begun(self) -> Call | None:
+        """Its name alone, or something to it that may still go on."""
+        return self._open
+
     def press(self, at: Ms) -> None:
         """Somebody pressed Ask, so the next line is for the agent."""
         self._pressed = at

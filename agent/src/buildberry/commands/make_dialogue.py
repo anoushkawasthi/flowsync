@@ -41,6 +41,8 @@ BETWEEN = (450, 850)
 """The shortest and longest silence between two lines."""
 FOR_AN_ANSWER = 6000
 """The silence after a line that calls the agent, so there's time for its answer."""
+FOR_THE_HAND = 30_000
+"""More silence at the end when the agent's hand should go up, so there's time for it and for calling on it."""
 
 VOICES = {"speaker-1": "hf_alpha", "speaker-2": "hm_omega"}
 SAY_IT_BY = "Kokoro-82M"
@@ -76,7 +78,9 @@ def _put_together(script: Dialogue, speak: Speak) -> tuple[Samples, dict[str, tu
         times[line.id] = (at, at + len(said) // SAMPLES_IN_MS)
         parts += [said, np.zeros(pause * SAMPLES_IN_MS, np.float32)]
         at = times[line.id][1] + pause
-    return np.concatenate([*parts, np.zeros(BEFORE * SAMPLES_IN_MS, np.float32)]), times
+    goes_up = any(against.hand == "up" for against in script.answers.against_a_decision)
+    after = BEFORE + (FOR_THE_HAND if goes_up else 0)
+    return np.concatenate([*parts, np.zeros(after * SAMPLES_IN_MS, np.float32)]), times
 
 
 def _only_the_voice(said: Samples) -> Samples:

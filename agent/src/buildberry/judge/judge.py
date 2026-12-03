@@ -37,6 +37,9 @@ class StatementResult(Pattern):
 
     verdict: Verdict
     conflicts: tuple[SpokenConflict, ...] = ()
+    unsure: tuple[SpokenConflict, ...] = Field(
+        default=(), description="What may go against a decision. It's only for a closer look, never to show to people."
+    )
 
     @model_validator(mode="after")
     def _conflicts_match_the_verdict(self) -> Self:
@@ -83,17 +86,20 @@ async def judge_statement(
         return StatementResult(verdict="fine")
 
     def check(reply: _StatementReply, checker: Checker) -> StatementResult:
-        conflicts = []
+        conflicts: list[SpokenConflict] = []
+        unsure: list[SpokenConflict] = []
         for one in reply.against:
             words = _decision_words(one.decision, one.decision_words, final, checker)
             said_words = checker.quote(one.said_words, said)
-            if one.sure and words and said_words and one.reason.strip():
-                conflicts.append(
+            if words and said_words and one.reason.strip():
+                (conflicts if one.sure else unsure).append(
                     SpokenConflict(
                         decision=one.decision, decision_words=words, said_words=said_words, reason=one.reason
                     )
                 )
-        return StatementResult(verdict=_verdict(conflicts, reply.against), conflicts=tuple(conflicts))
+        return StatementResult(
+            verdict=_verdict(conflicts, reply.against), conflicts=tuple(conflicts), unsure=tuple(unsure)
+        )
 
     data = _json({"before": list(before), "said": said})
     try:
