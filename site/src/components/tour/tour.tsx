@@ -65,10 +65,10 @@ export function Tour() {
   return (
     <main className="tour" data-mode={on ? "moving" : "still"} data-step={on ? now?.id : undefined}>
       <header className="top">
-        <span className="brand">
+        <Link className="brand" href="/">
           <Mark />
           {brand.product.name}
-        </span>
+        </Link>
         <Link className="link" href="/">
           Start a meeting
         </Link>
