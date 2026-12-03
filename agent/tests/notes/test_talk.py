@@ -38,7 +38,7 @@ async def test_each_card_points_to_exactly_the_lines_it_came_from(room: "Room") 
     )
 
 
-NOTHING_ELSE: dict[str, Any] = {"decided": [], "changes": [], "withdraw": []}
+NOTHING_ELSE: dict[str, Any] = {"heard": [], "decided": [], "changes": [], "withdraw": []}
 
 
 async def test_a_card_that_rests_on_nothing_real_is_left_out_and_counted(room: "Room") -> None:
@@ -114,8 +114,80 @@ async def test_changes_and_withdrawals(room: "Room") -> None:
     await room.hear(1, "Paise kaun dega? Canteen?", {"new": cards} | NOTHING_ELSE)
     later = room.change("card-the-canteen", ("line-2",), kind="idea", text="The canteen pays, later")
     drop = {"card": "card-who-pays", "why": "Put off", "lines": ["line-2"]}
-    await room.hear(2, "Baad ka idea hai.", {"decided": [], "new": [], "changes": [later], "withdraw": [drop]})
+    await room.hear(
+        2, "Baad ka idea hai.", {"heard": [], "decided": [], "new": [], "changes": [later], "withdraw": [drop]}
+    )
     card = room.cards["card-the-canteen"]
     assert (card.kind, card.text, card.parent) == ("idea", "The canteen pays, later", None)
     assert room.cards["card-who-pays"].withdrawn == "Put off"
     assert card.lines == ("line-1", "line-2")
+
+
+@pytest.mark.parametrize(("owner", "kind"), [(None, "idea"), ("Asha", "job")])
+async def test_what_was_settled_is_a_job_only_if_somebody_has_it(room: "Room", owner: str | None, kind: str) -> None:
+    job = room.new("Add an index", "job", name="i", owner=owner)
+    await room.hear(1, "Index laga do, final.", NOTHING_ELSE | {"new": [job], "decided": decided("i", "line-1")})
+    assert room.cards["card-add-an-index"].kind == kind
+    assert len(room.questions) == (kind == "idea")
+
+
+async def test_a_settled_idea_doesnt_become_a_job_that_nobody_has(room: "Room") -> None:
+    await room.hear(1, "Index?", {"new": [room.new("Add an index")]} | NOTHING_ELSE)
+    change = room.change("card-add-an-index", ("line-2",), kind="job")
+    reply = NOTHING_ELSE | {"new": [], "changes": [change], "decided": decided("card-add-an-index", "line-2")}
+    await room.hear(2, "Haan, laga do.", reply)
+    assert room.cards["card-add-an-index"].kind == "idea"
+    assert len(room.questions) == 1
+
+
+@pytest.mark.parametrize("named", ["card-cron-or-a-queue", "card-that-was-never-made"])
+async def test_a_question_that_was_settled_gets_its_answer_as_a_card(room: "Room", named: str) -> None:
+    await room.hear(1, "Cron ya queue?", {"new": [room.new("Cron or a queue?", "question")]} | NOTHING_ELSE)
+    done = room.change("card-cron-or-a-queue", ("line-2",), done=True)
+    reply = NOTHING_ELSE | {"new": [], "changes": [done], "decided": decided(named, "line-2")}
+    await room.hear(2, "Cron. Final.", reply)
+    (question,) = room.questions
+    card = room.cards[question.card]
+    assert (card.kind, card.text, card.parent) == (
+        "option",
+        "The reports are sent by a cron job.",
+        "card-cron-or-a-queue",
+    )
+    assert card.lines == ("line-2",)
+    await room.answer("final")
+    await room.hear(3, "Haan, cron final.", NOTHING_ELSE | {"new": [], "decided": decided(card.parent, "line-3")})
+    assert room.questions == (), "its answer is a decision already"
+
+
+async def test_what_was_settled_isnt_withdrawn(room: "Room") -> None:
+    await room.hear(1, "Cron?", {"new": [room.new("Reports by cron")]} | NOTHING_ELSE)
+    card = "card-reports-by-cron"
+    drop = {"card": card, "why": "Settled", "lines": ["line-2"]}
+    reply = NOTHING_ELSE | {"new": [], "withdraw": [drop], "decided": decided(card, "line-2")}
+    await room.hear(2, "Haan, final.", reply)
+    assert room.cards[card].withdrawn is None
+    assert len(room.questions) == 1
+
+
+async def test_claude_is_told_which_lines_say_final(room: "Room") -> None:
+    for number, text in enumerate(("Theek hai, pakka.", "Finally ho gaya", f"{brand().agent.name}, kya final hua?"), 1):
+        await room.hear(number, text)
+    assert ["says_final" in room.asked(number)["new"][0] for number in range(3)] == [True, False, False]
+
+
+@pytest.mark.parametrize(("owner", "kind"), [(None, "idea"), ("Asha", "job")])
+async def test_a_job_that_nobody_has_can_be_settled(room: "Room", owner: str | None, kind: str) -> None:
+    await room.hear(1, "Index laga do.", {"new": [room.new("Add an index", "job")]} | NOTHING_ELSE)
+    change = room.change("card-add-an-index", ("line-2",), text="Add an index on user_id", owner=owner)
+    reply = NOTHING_ELSE | {"new": [], "changes": [change], "decided": decided("card-add-an-index", "line-2")}
+    await room.hear(2, "Sahi hai, user_id pe.", reply)
+    card = room.cards["card-add-an-index"]
+    assert (card.kind, card.text, card.owner) == (kind, "Add an index on user_id", owner)
+    assert len(room.questions) == (kind == "idea")
+
+
+async def test_a_made_up_card_alone_settles_nothing(room: "Room") -> None:
+    await room.hear(1, "Cron ya queue?", {"new": [room.new("Cron or a queue?", "question")]} | NOTHING_ELSE)
+    await room.hear(2, "Final.", NOTHING_ELSE | {"new": [], "decided": decided("card-that-was-never-made", "line-2")})
+    assert room.questions == ()
+    assert list(room.cards) == ["card-cron-or-a-queue"]
