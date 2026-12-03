@@ -67,8 +67,8 @@ class OwnWords:
     """What the agent has said lately, and when."""
 
     def __init__(self, stops: Iterable[str] = ()) -> None:
-        """`stops` are the words that make it stop. A short line with one is always a person's. So is a longer one, if it
-        isn't saying the word itself."""
+        """`stops` are the words that make it stop. A short line with one is always a person's. So is a longer one,
+        if it isn't saying the word itself."""
         self._stops = frozenset(word.lower() for word in stops)
         self.now = 0
         """How far the microphone's sound has come."""
