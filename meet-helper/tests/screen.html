@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A call like Google Meet's, with a shared screen</title>
+<style>
+  body { margin: 0; display: grid; grid-template-columns: 1fr 260px; gap: 12px; background: #202124; color: #fff; font: 14px sans-serif; }
+  #tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 8px; }
+  .tile { position: relative; background: #3c4043; border-radius: 8px; }
+  .tile video { width: 100%; display: block; }
+  .name { position: absolute; left: 8px; bottom: 8px; }
+</style>
+<div id="tiles">
+  <div class="tile" data-participant-id="spaces/abc/devices/1">
+    <video data-shade="10" data-width="640" data-height="360"></video><div class="name">Riya Sharma</div>
+  </div>
+  <div class="tile" data-participant-id="spaces/abc/devices/2">
+    <video data-shade="20" data-width="640" data-height="360"></video><div class="name">Aahil Khan</div>
+  </div>
+  <div class="tile" data-participant-id="spaces/abc/devices/3">
+    <video data-shade="30" data-width="640" data-height="360"></video><div class="name">Dev Patel</div>
+  </div>
+  <div class="tile" data-participant-id="spaces/abc/devices/2/presentation" id="presentation">
+    <video data-shade="200" data-width="1920" data-height="1080"></video><div class="name">Aahil Khan (Presentation)</div>
+  </div>
+</div>
+<aside>
+  <div role="list" aria-label="Participants">
+    <div role="listitem">Riya Sharma</div>
+    <div role="listitem">Aahil Khan (Presentation)</div>
+    <div role="listitem">Dev Patel</div>
+  </div>
+  <div aria-label="Chat">
+    <p>Dev Patel: the button on the left, is presenting it well?</p>
+  </div>
+</aside>
+<script>
+// A video in jsdom has no size and draws nothing. These have the size in their data, and the made-up canvas draws their
+// shade. `call` is for the test.
+(() => {
+  const size = (video) => {
+    Object.defineProperty(video, "videoWidth", { configurable: true, get: () => Number(video.dataset.width ?? 0) });
+    Object.defineProperty(video, "videoHeight", { configurable: true, get: () => Number(video.dataset.height ?? 0) });
+  };
+  document.querySelectorAll("video").forEach(size);
+  const presentation = document.getElementById("presentation");
+  window.call = {
+    size,
+    presentation,
+    screen: presentation.querySelector("video"),
+    stopSharing: () => presentation.remove(),
+    startSharing: () => document.getElementById("tiles").append(presentation),
+  };
+})();
+</script>

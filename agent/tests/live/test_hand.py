@@ -4,6 +4,7 @@ The add-on's own tests are in `meet-helper/`. `test_meet_hand.py` has all of it 
 """
 
 import asyncio
+import base64
 import json
 import os
 import struct
@@ -13,6 +14,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from aiohttp import web
 from websockets.asyncio.server import Server, ServerConnection, serve
 
 from buildberry.places import AGENT, REPO
@@ -163,3 +165,103 @@ async def test_it_writes_down_what_the_add_on_says_and_ends_with_it(add_on: AddO
     add_on.say(button=True, works=False)
     await add_on.until_written(HandStatus(button=True, works=False))
     assert await add_on.close() == 0
+
+
+class Posts:
+    """Stands in for the program's `/api/screens`, and writes down what reaches it."""
+
+    def __init__(self) -> None:
+        self.port = free_port()
+        self.got: list[tuple[str, str | None, str | None, str | None, bytes]] = []
+        self._runner: web.AppRunner | None = None
+
+    async def start(self) -> None:
+        app = web.Application()
+        app.router.add_post("/api/screens{rest:.*}", self._post)
+        self._runner = web.AppRunner(app)
+        await self._runner.setup()
+        await web.TCPSite(self._runner, "127.0.0.1", self.port).start()
+
+    async def stop(self) -> None:
+        if self._runner:
+            await self._runner.cleanup()
+
+    async def _post(self, request: web.Request) -> web.Response:
+        headers = request.headers
+        self.got.append(
+            (request.path, headers.get("X-Room-Key"), headers.get("Content-Type"), headers.get("Origin"),
+             await request.read())
+        )  # fmt: skip
+        return web.Response(status=204)
+
+    async def until(self, count: int) -> None:
+        async with asyncio.timeout(5):
+            while len(self.got) < count:  # noqa: ASYNC110
+                await asyncio.sleep(0.05)
+
+
+@pytest.fixture
+async def posts() -> AsyncIterator[Posts]:
+    posts = Posts()
+    await posts.start()
+    yield posts
+    await posts.stop()
+
+
+@pytest.fixture
+async def room_add_on(posts: Posts, tmp_path: Path) -> AsyncIterator[AddOn]:
+    (tmp_path / "password").write_text("made-up-password\n")
+    process = await asyncio.create_subprocess_exec(
+        *(sys.executable, str(HAND), "chrome-extension://made-up/"),
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+        stderr=asyncio.subprocess.PIPE,
+        env=os.environ
+        | {
+            "ROOM_PROGRAM": f"http://127.0.0.1:{posts.port}",
+            "ROOM_PASSWORD_FILE": str(tmp_path / "password"),
+            "XDG_RUNTIME_DIR": str(tmp_path),
+            "PYTHONPATH": str(AGENT / "src"),
+        },
+    )
+    yield AddOn(process, tmp_path / "hand.json")
+    if process.returncode is None:
+        process.kill()
+        await process.wait()
+
+
+def say_raw(add_on: AddOn, message: dict[str, Any]) -> None:
+    assert add_on._process.stdin
+    data = json.dumps(message).encode()
+    add_on._process.stdin.write(struct.pack("=I", len(data)) + data)
+
+
+async def test_it_posts_the_screen_with_the_rooms_key_and_no_origin(posts: Posts, room_add_on: AddOn) -> None:
+    picture = b"RIFF made up, the program checks it"
+    say_raw(room_add_on, {"screen": base64.b64encode(picture).decode(), "type": "image/webp"})
+    say_raw(room_add_on, {"sharing": True})
+    say_raw(room_add_on, {"sharing": False})
+    await posts.until(3)
+    assert posts.got[0] == ("/api/screens", "made-up-password", "image/webp", None, picture)
+    assert [(path, key, origin, body) for path, key, _, origin, body in posts.got[1:]] == [
+        ("/api/screens/still", "made-up-password", None, b""),
+        ("/api/screens/stopped", "made-up-password", None, b""),
+    ]
+
+
+async def test_what_isnt_a_picture_goes_nowhere_and_the_hand_still_works(posts: Posts, room_add_on: AddOn) -> None:
+    say_raw(room_add_on, {"screen": "not base64!", "type": "image/webp"})
+    say_raw(room_add_on, {"screen": base64.b64encode(b"x").decode(), "type": "text/html"})
+    room_add_on.say(button=True, works=True)
+    await room_add_on.until_written(HandStatus(button=True, works=True))
+    say_raw(room_add_on, {"sharing": False})
+    await posts.until(1)
+    assert [one[0] for one in posts.got] == ["/api/screens/stopped"]
+
+
+async def test_a_program_that_isnt_there_disturbs_nothing(room_add_on: AddOn, posts: Posts) -> None:
+    await posts.stop()
+    say_raw(room_add_on, {"sharing": True})
+    room_add_on.say(button=True, works=False)
+    await room_add_on.until_written(HandStatus(button=True, works=False))
+    assert await room_add_on.close() == 0

@@ -1,5 +1,6 @@
-// Carries messages between Meet's pages and the program beside this Chrome. Chrome starts that program, and only this
-// add-on may talk to it. Neither it nor the pages are connected to anything else.
+// Carries messages between Meet's pages and the program beside this Chrome: about the hand, and pictures of a shared
+// screen. Chrome starts that program, and only this add-on may talk to it. Neither it nor the pages are connected to
+// anything else.
 
 const PROGRAM = "meeting_room.hand";
 
@@ -55,6 +56,14 @@ chrome.runtime.onConnect.addListener((page) => {
       hand = null;
     }
   });
+});
+
+// A picture of the shared screen, or word that it's the same or gone, from `shots.js`. It goes to the program only while a
+// page is connected for the hand, which is always the case in a call.
+chrome.runtime.onMessage.addListener((message, sender) => {
+  const fromMeet = sender.id === chrome.runtime.id && sender.url?.startsWith("https://meet.google.com/");
+  const aboutScreen = typeof message?.screen === "string" || typeof message?.sharing === "boolean";
+  if (fromMeet && aboutScreen) program?.postMessage(message);
 });
 
 // Chrome only brings the scripts into pages that open later. At the room's start, Meet can be open before the add-on is

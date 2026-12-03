@@ -1,11 +1,19 @@
 #!/opt/python/bin/python3
-"""Tells the add-on in the agent's browser whether the program's hand is up, and writes down what the add-on says.
+"""Tells the add-on in the agent's browser whether the program's hand is up, writes down what the add-on says about the
+hand, and posts its pictures of a shared screen to the program.
 
 Chrome starts it while a page of Google Meet is open, and only the add-on can talk to it: over its input and output,
 where each message is JSON behind its length in four bytes. `meet-helper/` has the add-on.
+
+The add-on says `{"button": ..., "works": ...}` about the hand. About a shared screen, it says `{"screen": <base64>,
+"type": "image/webp"}` when the screen has changed, `{"sharing": true}` when it's still the same, and
+`{"sharing": false}` when nobody shares one any more. Those go to `/api/screens`, with the room's password, so the
+program knows they're from the room.
 """
 
 import asyncio
+import base64
+import binascii
 import json
 import os
 import struct
@@ -15,6 +23,7 @@ from contextlib import suppress
 from pathlib import Path
 from typing import Any
 
+import aiohttp
 from pydantic import ValidationError
 from websockets.asyncio.client import connect
 from websockets.exceptions import WebSocketException
@@ -25,6 +34,10 @@ RETRY_SECONDS = 0.5
 AWAY_SECONDS = 5.0
 """After this long without the program, nobody could call on its hand, so it's taken down."""
 STATUS_SECONDS = 1.0
+POST_SECONDS = 5.0
+MOST_WAITING = 3
+"""Pictures that wait for the program beyond these are dropped. A newer one comes soon anyway."""
+SCREEN_TYPES = ("image/jpeg", "image/webp")
 
 
 class Board:
@@ -83,8 +96,64 @@ def send(up: bool) -> None:
     sys.stdout.buffer.flush()
 
 
-async def listen(status_file: Path) -> None:
-    """Write down every second what the add-on said last. It ends when Chrome closes the line."""
+def log(text: str) -> None:
+    """One line for Chrome's log. A picture that fails never disturbs the meeting."""
+    print(f"hand.py: {text}", file=sys.stderr, flush=True)
+
+
+class Screens:
+    """Posts what the add-on says about a shared screen, one at a time and in order."""
+
+    def __init__(self, program: str, key_file: Path) -> None:
+        self._program = program.rstrip("/")
+        self._key_file = key_file
+        self._waiting: asyncio.Queue[tuple[str, bytes, str | None]] = asyncio.Queue(MOST_WAITING)
+
+    def take(self, message: dict[str, Any]) -> bool:
+        """Queue it if it's about the screen. False if it's about something else."""
+        if "screen" in message:
+            kind = message.get("type")
+            try:
+                picture = base64.b64decode(message["screen"], validate=True)
+            except (binascii.Error, TypeError, ValueError):
+                picture = b""
+            if kind not in SCREEN_TYPES or not picture:
+                log("the add-on sent a picture that isn't one")
+                return True
+            self._queue("/api/screens", picture, kind)
+        elif message.get("sharing") is True:
+            self._queue("/api/screens/still", b"", None)
+        elif message.get("sharing") is False:
+            self._queue("/api/screens/stopped", b"", None)
+        else:
+            return False
+        return True
+
+    def _queue(self, path: str, body: bytes, kind: str | None) -> None:
+        try:
+            self._waiting.put_nowait((path, body, kind))
+        except asyncio.QueueFull:
+            log(f"the program is slow, so {path} was dropped")
+
+    async def post(self) -> None:
+        """Post until it's cancelled."""
+        timeout = aiohttp.ClientTimeout(total=POST_SECONDS)
+        async with aiohttp.ClientSession(timeout=timeout, trust_env=False) as session:
+            while True:
+                path, body, kind = await self._waiting.get()
+                try:
+                    key = self._key_file.read_text().strip()
+                    headers = {"X-Room-Key": key} | ({"Content-Type": kind} if kind else {})
+                    async with session.post(self._program + path, data=body or None, headers=headers) as answer:
+                        if answer.status >= 300:
+                            log(f"the program answered {path} with {answer.status}: {(await answer.text())[:200]}")
+                except (OSError, aiohttp.ClientError, TimeoutError) as error:
+                    log(f"{path} didn't reach the program: {error!r}")
+
+
+async def listen(status_file: Path, screens: Screens) -> None:
+    """Write down every second what the add-on said last about the hand, and hand on what's about the screen. It ends
+    when Chrome closes the line."""
     status = HandStatus(button=False, works=True)
 
     async def keep_writing() -> None:
@@ -100,6 +169,10 @@ async def listen(status_file: Path) -> None:
             while True:
                 (length,) = struct.unpack("=I", await reader.readexactly(4))
                 message = await reader.readexactly(length)
+                with suppress(ValueError):
+                    said = json.loads(message)
+                    if isinstance(said, dict) and screens.take(said):
+                        continue
                 with suppress(ValidationError):
                     status = HandStatus.model_validate_json(message)
     finally:
@@ -107,9 +180,12 @@ async def listen(status_file: Path) -> None:
 
 
 async def main() -> None:
-    listening = asyncio.create_task(listen(Path(os.environ["XDG_RUNTIME_DIR"]) / "hand.json"))
-    following = asyncio.create_task(follow(os.environ["ROOM_PROGRAM"], send))
-    done, rest = await asyncio.wait((listening, following), return_when=asyncio.FIRST_COMPLETED)
+    program = os.environ["ROOM_PROGRAM"]
+    screens = Screens(program, Path(os.environ.get("ROOM_PASSWORD_FILE", "/run/password")))
+    listening = asyncio.create_task(listen(Path(os.environ["XDG_RUNTIME_DIR"]) / "hand.json", screens))
+    following = asyncio.create_task(follow(program, send))
+    posting = asyncio.create_task(screens.post())
+    done, rest = await asyncio.wait((listening, following, posting), return_when=asyncio.FIRST_COMPLETED)
     for task in rest:
         task.cancel()
     for task in done:
