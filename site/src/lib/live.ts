@@ -16,9 +16,11 @@ import type {
   Health,
   Line,
   Meeting,
+  MeetingId,
   Ms,
   PageId,
   Refused,
+  Screen,
   Snapshot,
   Speaker,
   Suggestion,
@@ -77,6 +79,14 @@ export interface Live {
   changes: Record<CardId, number>;
   lastChanged: CardId | null;
   refused: Refused | null;
+  /** Pictures of a shared screen that came while this page was open, with the meeting that was on then. A picture
+   * with no cards was deleted. */
+  screens: ScreenCame[];
+}
+
+export interface ScreenCame {
+  screen: Screen;
+  meeting: MeetingId | null;
 }
 
 export const EMPTY: Live = {
@@ -106,6 +116,7 @@ export const EMPTY: Live = {
   changes: {},
   lastChanged: null,
   refused: null,
+  screens: [],
 };
 
 /** The same list with these put in: in place of the one with the same ID, or at the end. */
@@ -139,6 +150,7 @@ function fromSnapshot(live: Live, shown: Snapshot): Live {
     answeredAt: same ? live.answeredAt : null,
     changes: same ? live.changes : {},
     lastChanged: same ? live.lastChanged : null,
+    screens: live.screens,
   };
 }
 
@@ -216,11 +228,18 @@ export function take(live: Live, message: ToPage): Live {
       return next.hand?.id === message.hand ? { ...next, hand: null } : next;
     case "answer":
       return { ...next, answers: put(next.answers, message.answer), answeredAt: now };
-    case "screen":
-      return next;
     case "health":
       return { ...next, health: message };
     case "refused":
       return { ...next, refused: message };
+    case "screen": {
+      const came = { screen: message.screen, meeting: next.meeting?.id ?? null };
+      const before = next.screens.find((one) => one.screen.id === message.screen.id);
+      // A picture belongs to the meeting it first came in, also when it's deleted later.
+      const screens = before
+        ? next.screens.map((one) => (one === before ? { ...came, meeting: before.meeting } : one))
+        : [...next.screens, came];
+      return { ...next, screens };
+    }
   }
 }

@@ -67,14 +67,17 @@ def save_list(meeting: str, screens: list[Screen]) -> None:
     _write(_list_file(meeting), json.dumps(_LIST.dump_python(screens, mode="json"), indent=1).encode())
 
 
-def delete_screens(meeting: str) -> None:
-    """Delete every picture of a meeting, and its list. A file that can't be deleted is logged, and the rest go."""
-    paths = [_folder() / f"{screen.id}{ending}" for screen in screens_of(meeting) for ending in ENDINGS.values()]
+def delete_screens(meeting: str) -> list[Screen]:
+    """Delete every picture of a meeting, and its list, and say what was deleted, so the pages can be told. A file that
+    can't be deleted is logged, and the rest go."""
+    screens = screens_of(meeting)
+    paths = [_folder() / f"{screen.id}{ending}" for screen in screens for ending in ENDINGS.values()]
     for path in [*paths, _list_file(meeting)]:
         try:
             path.unlink(missing_ok=True)
         except OSError as problem:
             log.warning("%s couldn't be deleted: %s", path.name, problem)
+    return screens
 
 
 def _write(path: Path, data: bytes) -> None:

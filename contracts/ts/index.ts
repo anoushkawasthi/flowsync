@@ -1326,14 +1326,13 @@ export interface Screen {
    */
   height: number;
   /**
-   * The cards it belongs to, oldest first.
-   *
-   * @minItems 1
+   * The cards it belongs to, oldest first. Empty once it's deleted, with the meeting's voices.
    */
-  cards: [CardId, ...CardId[]];
+  cards: CardId[];
 }
 /**
- * A card got a picture of the shared screen. The same picture comes again when another card gets it too.
+ * A card got a picture of the shared screen. The same picture comes again when another card gets it too, and
+ * once more with no cards when it's deleted.
  */
 export interface ScreenShown {
   /**

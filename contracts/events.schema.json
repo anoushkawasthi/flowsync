@@ -1911,11 +1911,10 @@
           "type": "integer"
         },
         "cards": {
-          "description": "The cards it belongs to, oldest first.",
+          "description": "The cards it belongs to, oldest first. Empty once it's deleted, with the meeting's voices.",
           "items": {
             "$ref": "#/$defs/CardId"
           },
-          "minItems": 1,
           "type": "array"
         }
       },
@@ -1937,7 +1936,7 @@
     },
     "ScreenShown": {
       "additionalProperties": false,
-      "description": "A card got a picture of the shared screen. The same picture comes again when another card gets it too.",
+      "description": "A card got a picture of the shared screen. The same picture comes again when another card gets it too, and\nonce more with no cards when it's deleted.",
       "properties": {
         "at": {
           "anyOf": [

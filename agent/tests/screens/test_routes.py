@@ -160,7 +160,13 @@ def test_pages_get_a_meetings_pictures_and_deleting_its_voices_deletes_them(clie
     assert client.get("/api/screens/..%2Fpassword").status_code in (404, 422)
 
     end(client)
-    assert client.delete(f"/api/meetings/{meeting}/voices").status_code == 204
+    with client.websocket_connect("/api/live", headers={"host": "127.0.0.1:8790"}) as page:
+        page.receive_json()
+        page.receive_json()
+        assert client.delete(f"/api/meetings/{meeting}/voices").status_code == 204
+        while (event := page.receive_json())["type"] != "screen":
+            pass
+        assert event["screen"] == screen.model_dump(mode="json") | {"cards": []}  # an open page takes it away
     assert screens_of(meeting) == []
     assert client.get(f"/api/meetings/{meeting}/screens").json() == []
     assert client.get(f"/api/screens/{screen.id}").status_code == 404
