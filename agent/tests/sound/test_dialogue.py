@@ -4,6 +4,7 @@ import json
 import re
 from itertools import pairwise
 
+import av
 import pytest
 
 from buildberry.brand import brand
@@ -33,6 +34,16 @@ def test_the_two_versions_differ_in_what_the_hand_should_do() -> None:
     }
     assert hands == {"corrected": ["down"], "not_corrected": ["up"]}
     assert [len(dialogue(version).answers.calls) for version in VERSIONS] == [3, 2]
+
+
+def test_theres_time_for_the_hand_before_the_sound_ends() -> None:
+    quiet = {}
+    for version in VERSIONS:
+        with av.open(str(sound_of(version))) as file:
+            assert file.duration is not None
+            quiet[version] = file.duration / 1_000_000 - lines_of(version)[-1].end / 1000
+    assert quiet["corrected"] < 3
+    assert 30 < quiet["not_corrected"] < 33
 
 
 @pytest.mark.parametrize("version", VERSIONS)
