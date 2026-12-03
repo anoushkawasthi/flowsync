@@ -85,8 +85,16 @@ export function Tour() {
           {brand.agent.name} listens to a meeting, writes down each decision, and brings it back when somebody goes
           against it. Scroll to follow one decision.
         </p>
+        <div className="actions">
+          <Link className="btn y" href="/">
+            Start a meeting
+          </Link>
+          <a className="btn" href="#story">
+            Follow one decision
+          </a>
+        </div>
       </section>
-      <div className="story">
+      <div className="story" id="story">
         <ol ref={story}>
           {SCENES.map((scene) => (
             <li
