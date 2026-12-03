@@ -4,9 +4,70 @@
   margin-bottom: 1.5rem;
 }
 .project .jobs > h2,
+.project .ask-box > h2,
 .rail h2 {
   font-size: 1.3125rem;
   margin-bottom: 0.75rem;
+}
+.ask-box {
+  max-width: 52rem;
+  margin-bottom: 1.75rem;
+  padding: 1.125rem 1.25rem;
+  border-radius: 0.75rem;
+  background: var(--side);
+}
+.project .ask-box > h2 {
+  margin-bottom: 0.375rem;
+}
+.ask-about {
+  color: var(--soft);
+}
+.ask-box form {
+  display: flex;
+  gap: 0.625rem;
+  margin-top: 0.875rem;
+}
+.ask-box input {
+  flex: 1;
+  min-width: 0;
+  height: 2.875rem;
+  border: 1px solid var(--join);
+  border-radius: 0.5rem;
+  background: var(--paper);
+  padding: 0 0.875rem;
+  font-size: 1rem;
+}
+.ask-box .btn {
+  background: var(--paper);
+  border: 1px solid var(--join);
+}
+.ask-box .btn:enabled:hover {
+  background: var(--side-deep);
+}
+.ask-result:not(:empty) {
+  margin-top: 0.875rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+.ask-result p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.ask-thinking {
+  --mark: 1.25rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--soft);
+  font-weight: 600;
+}
+.ask-sources {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  margin-top: 0.5rem;
+  color: var(--strong-text);
+  overflow-wrap: anywhere;
 }
 .person {
   margin-bottom: 1.75rem;
@@ -103,6 +164,9 @@
   .project h1 {
     font-size: 1.8125rem;
     margin-bottom: 1rem;
+  }
+  .ask-box {
+    padding: 1rem;
   }
   .person li > a {
     grid-template-columns: minmax(0, 1fr);

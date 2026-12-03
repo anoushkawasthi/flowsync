@@ -11,6 +11,7 @@ import { isOn } from "@/lib/live";
 import { leave } from "@/lib/motion";
 import { useLive } from "@/lib/use-live";
 import { count, day } from "@/lib/words";
+import { AskBox } from "./ask-box";
 import { type Person, type ProjectJob, useProject } from "./use-project";
 
 const NEWEST = 5;
@@ -41,6 +42,7 @@ export function ProjectPage() {
             {CANT_REACH}
           </p>
         )}
+        <AskBox records={records} />
         <section className="jobs" aria-labelledby="jobs">
           <h2 id="jobs">Jobs</h2>
           {people?.length === 0 && <NoJobs on={isOn(live)} />}
