@@ -3,11 +3,13 @@
 A wrong `conflict` in front of people is worse than a missed one. So it's only said when Claude is sure and both quotes
 are really there: one from the decision, one from what was said or changed. Anything less is `not_sure`.
 
-Every final decision is sent each time, so nothing has to be searched first.
+Every final decision is sent each time, so nothing has to be searched first. A pull request gets a cheap first look,
+and what that finds is judged anew.
 """
 
 import json
 from collections.abc import Iterable, Sequence
+from contextlib import suppress
 from typing import Literal, Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -18,6 +20,7 @@ from ..contracts.decision import SharedDecision
 from ..contracts.pr_check import ChangedLine, Conflict, PullRequestCheck, PullRequestResult
 
 JOB = "judge"
+FIRST_JOB = "judge_first"
 VERSION = 1
 
 type Verdict = Literal["conflict", "fine", "not_sure"]
@@ -112,7 +115,7 @@ async def judge_statement(
 
 
 async def judge_change(claude: Claude, change: PullRequestCheck) -> PullRequestResult:
-    """Judge a pull request."""
+    """Judge a pull request. The judge is asked only if a cheaper first look lists something."""
     final = _final(change.decisions)
     if not final or not change.files:
         return PullRequestResult(verdict="fine")
@@ -154,13 +157,21 @@ async def judge_change(claude: Claude, change: PullRequestCheck) -> PullRequestR
         for file in change.files
     ]
     data = _json({"title": change.title, "body": change.body, "files": files})
-    try:
+
+    async def ask(job: str) -> PullRequestResult:
         answer = await claude.ask(
-            JOB, prompt("judge", VERSION), data, stable=_decisions(final), reply=_ChangeReply, check=check
+            job, prompt("judge", VERSION), data, stable=_decisions(final), reply=_ChangeReply, check=check
         )
+        return answer.value
+
+    with suppress(BadReply):  # it's counted and logged, and the judge is asked
+        first = await ask(FIRST_JOB)
+        if first.verdict == "fine":  # it listed nothing
+            return first
+    try:
+        return await ask(JOB)
     except BadReply:  # it's counted and logged
         return PullRequestResult(verdict="not_sure")
-    return answer.value
 
 
 def _is_new(line: ChangedLine) -> bool:

@@ -87,6 +87,13 @@ effort = "medium"
 most_tokens = 6000
 seconds = 90
 
+# The cheap first look at a pull request. Only when it finds something is `judge` asked.
+[jobs.judge_first]
+model = "claude-haiku-5-5"
+effort = "medium"
+most_tokens = 8000
+seconds = 60
+
 # US dollars for a million tokens, from https://platform.claude.com/docs/en/about-claude/pricing.
 # A model that isn't here can't be used.
 [prices]
