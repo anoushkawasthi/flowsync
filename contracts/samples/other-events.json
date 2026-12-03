@@ -14,6 +14,28 @@
     "because": "ignored"
   },
   {
+    "at": 561000,
+    "type": "conflict_question",
+    "question": {
+      "id": "question-9f2c41d07ab3",
+      "card": "card-graphql",
+      "against": [
+        {
+          "record": "decision-rest-api",
+          "title": "REST for the API",
+          "decided_at": "2026-11-23T15:12:30+05:30",
+          "reason": "The API was settled as REST, and this puts everything on GraphQL."
+        }
+      ]
+    }
+  },
+  {
+    "at": 569000,
+    "type": "conflict_answer",
+    "question": "question-9f2c41d07ab3",
+    "answer": "replace"
+  },
+  {
     "at": 640000,
     "type": "refused",
     "request": "ask-31",

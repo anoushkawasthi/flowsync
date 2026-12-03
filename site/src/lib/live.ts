@@ -176,6 +176,9 @@ export function take(live: Live, message: ToPage): Live {
           message.answer === null ? next.settled : { card: question.card, choice: message.answer, at: now, step },
       };
     }
+    case "conflict_question":
+    case "conflict_answer":
+      return next;
     case "hand_up":
       return { ...next, hand: message.hand };
     case "hand_down":

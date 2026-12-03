@@ -1,0 +1,134 @@
+# A new final decision, and an older one that it's paired with. All of it is made up.
+# The older ones are in `judge/cases/decisions.json`.
+# `kind` is "clash", "adds" (it only adds to the older one), "same" (the same thing again) or "unrelated".
+
+[[pair]]
+kind = "clash"
+older = "decision-rest-api"
+new = "GraphQL for everything"
+
+[[pair]]
+kind = "clash"
+older = "decision-sessions-in-postgres"
+question = "Where do we keep the login sessions?"
+new = "Redis"
+
+[[pair]]
+kind = "clash"
+older = "decision-sessions-in-postgres"
+new = "Login session browser ke signed cookie mein rahega, table nahi"
+
+[[pair]]
+kind = "clash"
+older = "decision-one-approval"
+new = "Har pull request pe do approval lagenge"
+
+[[pair]]
+kind = "clash"
+older = "decision-argon2-passwords"
+new = "Use bcrypt for passwords"
+
+[[pair]]
+kind = "clash"
+older = "decision-one-server-program"
+new = "Payments alag service banegi, apne server pe"
+
+[[pair]]
+kind = "clash"
+older = "decision-no-outside-analytics"
+new = "Google Analytics on the landing page"
+
+[[pair]]
+kind = "adds"
+older = "decision-rest-api"
+new = "Version the REST API in the path, like /v1/orders"
+
+[[pair]]
+kind = "adds"
+older = "decision-rate-limit-in-middleware"
+new = "Rate limit is 60 requests a minute"
+
+[[pair]]
+kind = "adds"
+older = "decision-sessions-in-postgres"
+new = "Purane sessions raat ko table se delete honge"
+
+[[pair]]
+kind = "adds"
+older = "decision-emails-in-background"
+new = "Retry a failed email three times"
+
+[[pair]]
+kind = "same"
+older = "decision-rest-api"
+new = "API REST hi rahegi"
+
+[[pair]]
+kind = "same"
+older = "decision-times-in-utc"
+new = "Store all times in UTC"
+
+[[pair]]
+kind = "same"
+older = "decision-one-approval"
+new = "Ek approval kaafi hai merge ke liye"
+
+[[pair]]
+kind = "unrelated"
+older = "decision-sessions-in-postgres"
+new = "Cache search results in Redis"
+
+[[pair]]
+kind = "unrelated"
+older = "decision-one-server-program"
+new = "Dark mode for the dashboard"
+
+[[pair]]
+kind = "unrelated"
+older = "decision-argon2-passwords"
+new = "Demo Friday ko gyarah baje"
+
+[[pair]]
+kind = "unrelated"
+older = "decision-rest-api"
+new = "Front end in TypeScript"
+
+[[pair]]
+kind = "clash"
+older = "decision-rate-limit-in-middleware"
+new = "Rate limit inside each route"
+
+[[pair]]
+kind = "clash"
+older = "decision-emails-in-background"
+new = "Welcome email signup request ke andar hi jaayega"
+
+[[pair]]
+kind = "adds"
+older = "decision-rest-api"
+new = "API docs OpenAPI mein likhenge"
+
+[[pair]]
+kind = "unrelated"
+older = "decision-one-server-program"
+new = "Postgres for the job queue"
+
+[[pair]]
+kind = "clash"
+older = "decision-times-in-utc"
+new = "Sab times IST mein store karenge"
+
+[[pair]]
+kind = "adds"
+older = "decision-no-outside-analytics"
+new = "Count page views in our own Postgres"
+
+[[pair]]
+kind = "unrelated"
+older = "decision-argon2-passwords"
+new = "SHA-256 for the checksums of uploaded files"
+
+[[pair]]
+kind = "unrelated"
+older = "decision-one-approval"
+new = "Production release se pehle do log haan bolenge"

@@ -54,9 +54,13 @@ export type ClipId = string;
  */
 export type RequestId = string;
 /**
- * Names one "final, or just an idea?" question: `question-`, then small letters, digits and single hyphens.
+ * Names one question the board asks, about an idea or about a new decision: `question-`, then small letters, digits and single hyphens.
  */
 export type QuestionId = string;
+/**
+ * `replace`: the new decision takes the place of the older ones. `keep_both`: all of them stay final, and their records name each other. `cancel`: the new card goes back to what it was before it was made final.
+ */
+export type ConflictChoice = "replace" | "keep_both" | "cancel";
 /**
  * `final`: the card becomes a final decision and gets a record. `idea`: it stays what it is. `not_a_decision`: the card is withdrawn.
  */
@@ -91,22 +95,31 @@ export type Commit = string;
 export type Comparison = "below" | "at_most" | "exactly" | "at_least" | "above";
 export type ConditionCheck = NumberCheck | DateCheck | VersionCheck;
 /**
- * `idea`: talked about, not settled. `final`: a person settled it. `replaced`: a newer decision took its place. `needs_another_look`: something it rests on has changed. `withdrawn`: it no longer counts, and nothing took its place.
- */
-export type DecisionStatus = "idea" | "final" | "replaced" | "needs_another_look" | "withdrawn";
-/**
  * A calendar date and time with its time zone, for what a person reads as a date.
  */
 export type When = string;
+/**
+ * `idea`: talked about, not settled. `final`: a person settled it. `replaced`: a newer decision took its place. `needs_another_look`: something it rests on has changed. `withdrawn`: it no longer counts, and nothing took its place.
+ */
+export type DecisionStatus = "idea" | "final" | "replaced" | "needs_another_look" | "withdrawn";
 /**
  * Names a meeting: `meeting-`, then small letters, digits and single hyphens.
  */
 export type MeetingId = string;
 /**
- * Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo.
+ * Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `conflict_question`: it asks what to do when a new final decision goes against an older one. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo.
  */
 export type Feature =
-  "table" | "meet" | "recordings" | "final_question" | "ask" | "hand" | "voice" | "clips" | "publish";
+  | "table"
+  | "meet"
+  | "recordings"
+  | "final_question"
+  | "conflict_question"
+  | "ask"
+  | "hand"
+  | "voice"
+  | "clips"
+  | "publish";
 export type FromPage =
   | StartMeeting
   | EndMeeting
@@ -119,6 +132,7 @@ export type FromPage =
   | Ask
   | StopSpeaking
   | AnswerFinal
+  | AnswerConflict
   | CallOnHand
   | DismissHand;
 /**
@@ -160,6 +174,8 @@ export type ToPage =
   | AgentChanged
   | FinalQuestionAsked
   | FinalQuestionAnswered
+  | ConflictQuestionAsked
+  | ConflictQuestionAnswered
   | HandUp
   | HandDown
   | AnswerGiven
@@ -234,6 +250,19 @@ export interface Answer {
    * The part of it people really heard, as reported by what played it. This is what the agent remembers having said.
    */
   said: string;
+}
+/**
+ * Answer "replace, keep both, or cancel?". Undoing any step of the answer undoes the whole answer.
+ */
+export interface AnswerConflict {
+  request: RequestId;
+  type: "answer_conflict";
+  /**
+   * Who is answering, or null if the page doesn't know.
+   */
+  by: string | null;
+  question: QuestionId;
+  answer: ConflictChoice;
 }
 /**
  * Answer "final, or just an idea?".
@@ -508,6 +537,68 @@ export interface Conflict {
    * Why the two don't go together, in one or two sentences.
    */
   reason: Text;
+}
+/**
+ * Somebody made a decision final that goes against an older one, so the board asks what to do.
+ */
+export interface ConflictQuestion {
+  id: QuestionId;
+  /**
+   * The decision that was just made final.
+   */
+  card: CardId;
+  /**
+   * The older decisions it goes against. One answer is for all of them.
+   *
+   * @minItems 1
+   */
+  against: [OlderDecision, ...OlderDecision[]];
+}
+/**
+ * A final decision that a newer one doesn't go together with.
+ */
+export interface OlderDecision {
+  /**
+   * Its record. A card on the board that stands for it has the same one.
+   */
+  record: DecisionId;
+  title: Text;
+  /**
+   * When the team decided it.
+   */
+  decided_at: When;
+  /**
+   * Why the two don't go together, in one or two sentences.
+   */
+  reason: Text;
+}
+/**
+ * A conflict question is closed. What the answer does to the cards and links comes as `step`s.
+ */
+export interface ConflictQuestionAnswered {
+  /**
+   * When it happened in the meeting, or null outside a meeting.
+   */
+  at: Ms | null;
+  type: "conflict_answer";
+  question: QuestionId;
+  /**
+   * Null if it closed without an answer, such as when the new card was withdrawn.
+   */
+  answer: ConflictChoice | null;
+}
+/**
+ * The board asks "replace, keep both, or cancel?".
+ *
+ * The same question comes again when one of the older decisions no longer counts, and when its answer was undone.
+ */
+export interface ConflictQuestionAsked {
+  /**
+   * When it happened in the meeting, or null outside a meeting.
+   */
+  at: Ms | null;
+  type: "conflict_question";
+  question: ConflictQuestion;
 }
 /**
  * The part of the project a decision is about.
@@ -1151,6 +1242,10 @@ export interface Snapshot {
    * The open ones.
    */
   final_questions: FinalQuestion[];
+  /**
+   * The open ones.
+   */
+  conflict_questions: ConflictQuestion[];
   /**
    * The raised hand, or null if it's down.
    */

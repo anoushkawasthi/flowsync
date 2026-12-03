@@ -215,6 +215,47 @@
       "title": "Answer",
       "type": "object"
     },
+    "AnswerConflict": {
+      "additionalProperties": false,
+      "description": "Answer \"replace, keep both, or cancel?\". Undoing any step of the answer undoes the whole answer.",
+      "properties": {
+        "request": {
+          "$ref": "#/$defs/RequestId"
+        },
+        "type": {
+          "const": "answer_conflict",
+          "default": "answer_conflict",
+          "type": "string"
+        },
+        "by": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Who is answering, or null if the page doesn't know."
+        },
+        "question": {
+          "$ref": "#/$defs/QuestionId"
+        },
+        "answer": {
+          "$ref": "#/$defs/ConflictChoice"
+        }
+      },
+      "required": [
+        "request",
+        "type",
+        "by",
+        "question",
+        "answer"
+      ],
+      "title": "AnswerConflict",
+      "type": "object"
+    },
     "AnswerFinal": {
       "additionalProperties": false,
       "description": "Answer \"final, or just an idea?\".",
@@ -761,6 +802,119 @@
       "pattern": "^clip-[a-z0-9]+(-[a-z0-9]+)*$",
       "type": "string"
     },
+    "ConflictChoice": {
+      "description": "`replace`: the new decision takes the place of the older ones. `keep_both`: all of them stay final, and their records name each other. `cancel`: the new card goes back to what it was before it was made final.",
+      "enum": [
+        "replace",
+        "keep_both",
+        "cancel"
+      ],
+      "type": "string"
+    },
+    "ConflictQuestion": {
+      "additionalProperties": false,
+      "description": "Somebody made a decision final that goes against an older one, so the board asks what to do.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/QuestionId"
+        },
+        "card": {
+          "$ref": "#/$defs/CardId",
+          "description": "The decision that was just made final."
+        },
+        "against": {
+          "description": "The older decisions it goes against. One answer is for all of them.",
+          "items": {
+            "$ref": "#/$defs/OlderDecision"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "card",
+        "against"
+      ],
+      "title": "ConflictQuestion",
+      "type": "object"
+    },
+    "ConflictQuestionAnswered": {
+      "additionalProperties": false,
+      "description": "A conflict question is closed. What the answer does to the cards and links comes as `step`s.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "conflict_answer",
+          "default": "conflict_answer",
+          "type": "string"
+        },
+        "question": {
+          "$ref": "#/$defs/QuestionId"
+        },
+        "answer": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ConflictChoice"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "Null if it closed without an answer, such as when the new card was withdrawn."
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "question",
+        "answer"
+      ],
+      "title": "ConflictQuestionAnswered",
+      "type": "object"
+    },
+    "ConflictQuestionAsked": {
+      "additionalProperties": false,
+      "description": "The board asks \"replace, keep both, or cancel?\".\n\nThe same question comes again when one of the older decisions no longer counts, and when its answer was undone.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "conflict_question",
+          "default": "conflict_question",
+          "type": "string"
+        },
+        "question": {
+          "$ref": "#/$defs/ConflictQuestion"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "question"
+      ],
+      "title": "ConflictQuestionAsked",
+      "type": "object"
+    },
     "DecisionId": {
       "description": "Names a decision record, the same in every meeting and in the project's repo: `decision-`, then small letters, digits and single hyphens.",
       "maxLength": 80,
@@ -812,12 +966,13 @@
       "type": "object"
     },
     "Feature": {
-      "description": "Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo.",
+      "description": "Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `conflict_question`: it asks what to do when a new final decision goes against an older one. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo.",
       "enum": [
         "table",
         "meet",
         "recordings",
         "final_question",
+        "conflict_question",
         "ask",
         "hand",
         "voice",
@@ -946,6 +1101,7 @@
     "FromPage": {
       "discriminator": {
         "mapping": {
+          "answer_conflict": "#/$defs/AnswerConflict",
           "answer_final": "#/$defs/AnswerFinal",
           "answer_suggestion": "#/$defs/AnswerSuggestion",
           "ask": "#/$defs/Ask",
@@ -995,6 +1151,9 @@
         },
         {
           "$ref": "#/$defs/AnswerFinal"
+        },
+        {
+          "$ref": "#/$defs/AnswerConflict"
         },
         {
           "$ref": "#/$defs/CallOnHand"
@@ -1585,6 +1744,35 @@
       "title": "NameSpeaker",
       "type": "object"
     },
+    "OlderDecision": {
+      "additionalProperties": false,
+      "description": "A final decision that a newer one doesn't go together with.",
+      "properties": {
+        "record": {
+          "$ref": "#/$defs/DecisionId",
+          "description": "Its record. A card on the board that stands for it has the same one."
+        },
+        "title": {
+          "$ref": "#/$defs/Text"
+        },
+        "decided_at": {
+          "$ref": "#/$defs/When",
+          "description": "When the team decided it."
+        },
+        "reason": {
+          "$ref": "#/$defs/Text",
+          "description": "Why the two don't go together, in one or two sentences."
+        }
+      },
+      "required": [
+        "record",
+        "title",
+        "decided_at",
+        "reason"
+      ],
+      "title": "OlderDecision",
+      "type": "object"
+    },
     "PageId": {
       "description": "Names one open page, for as long as it stays open: `page-`, then small letters, digits and single hyphens.",
       "maxLength": 80,
@@ -1635,7 +1823,7 @@
       "type": "object"
     },
     "QuestionId": {
-      "description": "Names one \"final, or just an idea?\" question: `question-`, then small letters, digits and single hyphens.",
+      "description": "Names one question the board asks, about an idea or about a new decision: `question-`, then small letters, digits and single hyphens.",
       "maxLength": 80,
       "pattern": "^question-[a-z0-9]+(-[a-z0-9]+)*$",
       "type": "string"
@@ -1827,6 +2015,14 @@
           },
           "type": "array"
         },
+        "conflict_questions": {
+          "default": [],
+          "description": "The open ones.",
+          "items": {
+            "$ref": "#/$defs/ConflictQuestion"
+          },
+          "type": "array"
+        },
         "hand": {
           "anyOf": [
             {
@@ -1862,6 +2058,7 @@
         "gaps",
         "suggestions",
         "final_questions",
+        "conflict_questions",
         "hand",
         "answers",
         "agent",
@@ -2341,6 +2538,8 @@
         "mapping": {
           "agent": "#/$defs/AgentChanged",
           "answer": "#/$defs/AnswerGiven",
+          "conflict_answer": "#/$defs/ConflictQuestionAnswered",
+          "conflict_question": "#/$defs/ConflictQuestionAsked",
           "final_answer": "#/$defs/FinalQuestionAnswered",
           "final_question": "#/$defs/FinalQuestionAsked",
           "gap": "#/$defs/SoundLost",
@@ -2387,6 +2586,12 @@
         },
         {
           "$ref": "#/$defs/FinalQuestionAnswered"
+        },
+        {
+          "$ref": "#/$defs/ConflictQuestionAsked"
+        },
+        {
+          "$ref": "#/$defs/ConflictQuestionAnswered"
         },
         {
           "$ref": "#/$defs/HandUp"

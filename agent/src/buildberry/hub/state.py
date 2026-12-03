@@ -6,6 +6,8 @@ from ..contracts.base import Pattern
 from ..contracts.events import (
     AgentState,
     Answer,
+    ConflictChoice,
+    ConflictQuestion,
     FinalQuestion,
     Gap,
     Hand,
@@ -29,6 +31,16 @@ class Switches(Pattern):
     """Somebody ended it, and the last words are still being heard."""
 
 
+class AnsweredConflict(Pattern):
+    """How a conflict question was answered, to undo the whole answer at once or bring it back."""
+
+    question: ConflictQuestion
+    answer: ConflictChoice
+    steps: tuple[int, ...]
+    """What it did to the board. After an undo, the steps that undid it."""
+    undone: bool = False
+
+
 @dataclass
 class State:
     """A meeting and what belongs to it, by ID. It's empty before the first meeting."""
@@ -45,6 +57,10 @@ class State:
     suggestions: dict[str, Suggestion] = field(default_factory=dict)
     questions: dict[str, FinalQuestion] = field(default_factory=dict)
     """Only the open ones."""
+    conflict_questions: dict[str, ConflictQuestion] = field(default_factory=dict)
+    """Only the open ones."""
+    answered_conflicts: dict[str, AnsweredConflict] = field(default_factory=dict)
+    """By the question's ID."""
     hands: dict[str, Hand] = field(default_factory=dict)
     """The raised one, if it's up."""
     answers: dict[str, Answer] = field(default_factory=dict)
@@ -101,6 +117,7 @@ class State:
             gaps=tuple(self.gaps.values()),
             suggestions=tuple(one for one in self.suggestions.values() if one.state == "open"),
             final_questions=tuple(self.questions.values()),
+            conflict_questions=tuple(self.conflict_questions.values()),
             hand=next(iter(self.hands.values()), None),
             answers=tuple(self.answers.values()),
             agent=self.agent,

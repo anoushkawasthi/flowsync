@@ -58,7 +58,7 @@ type DecisionId = Annotated[
 ]
 type ClipId = Annotated[str, _id("clip", "a piece of saved voice")]
 type SuggestionId = Annotated[str, _id("suggestion", "a step the agent would like to make")]
-type QuestionId = Annotated[str, _id("question", 'one "final, or just an idea?" question')]
+type QuestionId = Annotated[str, _id("question", "one question the board asks, about an idea or about a new decision")]
 type HandId = Annotated[str, _id("hand", "one raising of the agent's hand")]
 type AnswerId = Annotated[str, _id("answer", "one answer of the agent")]
 type PageId = Annotated[str, _id("page", "one open page, for as long as it stays open")]
