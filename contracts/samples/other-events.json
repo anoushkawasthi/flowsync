@@ -36,6 +36,17 @@
     "answer": "replace"
   },
   {
+    "at": 575000,
+    "type": "screen",
+    "screen": {
+      "id": "screen-4be1f07c92d3a815",
+      "at": 548000,
+      "width": 1600,
+      "height": 900,
+      "cards": ["card-graphql", "card-schema-job"]
+    }
+  },
+  {
     "at": 640000,
     "type": "refused",
     "request": "ask-31",

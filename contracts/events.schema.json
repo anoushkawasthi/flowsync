@@ -966,7 +966,7 @@
       "type": "object"
     },
     "Feature": {
-      "description": "Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `conflict_question`: it asks what to do when a new final decision goes against an older one. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo.",
+      "description": "Something this program can do now. `table`, `meet` and `recordings` are ways to start a meeting. `conflict_question`: it asks what to do when a new final decision goes against an older one. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. `publish`: final decisions are saved to the project's repo. `screens`: a card can have a picture of the screen that was shared in a Google Meet call when it was said.",
       "enum": [
         "table",
         "meet",
@@ -977,7 +977,8 @@
         "hand",
         "voice",
         "clips",
-        "publish"
+        "publish",
+        "screens"
       ],
       "type": "string"
     },
@@ -1888,6 +1889,84 @@
       "minLength": 1,
       "type": "string"
     },
+    "Screen": {
+      "additionalProperties": false,
+      "description": "A picture of the screen somebody shared in a Google Meet call, saved because cards came of what was said then.\n\nA page shows it from `/api/screens/<id>`. Nothing but the shared screen is in it.",
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/ScreenId"
+        },
+        "at": {
+          "$ref": "#/$defs/Ms",
+          "description": "When it was on the screen first."
+        },
+        "width": {
+          "description": "In pixels.",
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "height": {
+          "description": "In pixels.",
+          "exclusiveMinimum": 0,
+          "type": "integer"
+        },
+        "cards": {
+          "description": "The cards it belongs to, oldest first.",
+          "items": {
+            "$ref": "#/$defs/CardId"
+          },
+          "minItems": 1,
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "at",
+        "width",
+        "height",
+        "cards"
+      ],
+      "title": "Screen",
+      "type": "object"
+    },
+    "ScreenId": {
+      "description": "Names one picture of a shared screen: `screen-`, then small letters, digits and single hyphens.",
+      "maxLength": 80,
+      "pattern": "^screen-[a-z0-9]+(-[a-z0-9]+)*$",
+      "type": "string"
+    },
+    "ScreenShown": {
+      "additionalProperties": false,
+      "description": "A card got a picture of the shared screen. The same picture comes again when another card gets it too.",
+      "properties": {
+        "at": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "description": "When it happened in the meeting, or null outside a meeting."
+        },
+        "type": {
+          "const": "screen",
+          "default": "screen",
+          "type": "string"
+        },
+        "screen": {
+          "$ref": "#/$defs/Screen"
+        }
+      },
+      "required": [
+        "at",
+        "type",
+        "screen"
+      ],
+      "title": "ScreenShown",
+      "type": "object"
+    },
     "ServerHealth": {
       "additionalProperties": false,
       "description": "How busy the server is.",
@@ -2549,6 +2628,7 @@
           "heard": "#/$defs/Heard",
           "hello": "#/$defs/Hello",
           "refused": "#/$defs/Refused",
+          "screen": "#/$defs/ScreenShown",
           "snapshot": "#/$defs/Snapshot",
           "speakers": "#/$defs/Speakers",
           "step": "#/$defs/StepMade",
@@ -2604,6 +2684,9 @@
         },
         {
           "$ref": "#/$defs/Health"
+        },
+        {
+          "$ref": "#/$defs/ScreenShown"
         },
         {
           "$ref": "#/$defs/Refused"
