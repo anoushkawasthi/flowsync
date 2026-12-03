@@ -431,25 +431,59 @@
 .tour .parts ul {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
-  gap: 1.5rem;
+  gap: 1rem;
 }
 .tour .parts li {
-  border-top: 1px solid var(--line);
-  padding-top: 1rem;
+  position: relative;
+  padding: 1.375rem 1.25rem 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--side);
+  overflow: hidden;
+  transition:
+    transform 0.2s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.tour .parts li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 3px;
+  background: var(--strong-text);
+}
+.tour .parts li:first-child::before {
+  background: var(--yellow);
+}
+.tour .parts li:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 1rem 2rem -1.25rem color-mix(in srgb, var(--strong) 35%, transparent);
 }
 .tour .parts h3 {
   font-size: 1.15625rem;
   letter-spacing: -0.01em;
 }
 .tour .parts .label {
+  color: var(--strong-text);
+  font-size: 0.84375rem;
+  font-weight: 600;
+  margin: 0.25rem 0 0.625rem;
+}
+.tour .parts p:not(.label) {
   color: var(--soft);
-  font-size: 0.90625rem;
-  margin-bottom: 0.5rem;
+  line-height: 1.45;
 }
 .tour .made-up {
   margin-top: 2rem;
   color: var(--soft);
   font-size: 0.90625rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour .parts li {
+    transition: none;
+  }
+  .tour .parts li:hover {
+    transform: none;
+  }
 }
 
 .tour .story > ol > li {
