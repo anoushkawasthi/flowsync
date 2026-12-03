@@ -15,7 +15,7 @@ vi.stubGlobal("fetch", async () => Response.json(Object.values(RECORDS)));
 beforeEach(() => void vi.useFakeTimers({ shouldAdvanceTime: true }));
 afterEach(() => void vi.useRealTimers());
 
-const start = at(60_000);
+const start: Live = { ...at(60_000), features: ["table"] };
 const heard = (sound: Parameters<typeof health>[1]) => play([health(start, sound)], start);
 const elsewhere = heard({ state: "connected", microphone: "page-other", level: 0.4 });
 const nobody = heard({ state: "off", microphone: null, level: 0 });
@@ -32,7 +32,8 @@ test("what's wrong at the table is said in words", () => {
   expect(note(elsewhere, closed("taken_over", "Another page took over the microphone."))).toBe(
     "Another page took over the microphone.",
   );
-  expect(note({ ...nobody, hadSound: true }, CLOSED)).toBe("No microphone is open.");
+  expect(note(nobody, CLOSED)).toBe("No microphone is open.");
+  expect(note({ ...nobody, features: [] }, CLOSED)).toBeNull();
   expect(note(nobody, closed("refused", "Allow the microphone."))).toBe("Allow the microphone.");
   const missing = { because: "missing", message: "Plug one in." } as const;
   expect(note(elsewhere, { ...OPEN, state: "unplugged", problem: missing })).toBe("Plug one in.");

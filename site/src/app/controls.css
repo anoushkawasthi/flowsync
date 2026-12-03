@@ -521,6 +521,9 @@
   min-width: 0;
   overflow-wrap: anywhere;
 }
+.ready .fix > span:has(> b) {
+  font-weight: 400;
+}
 .ready code,
 .who code {
   font-size: 0.9em;

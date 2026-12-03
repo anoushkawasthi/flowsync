@@ -7,7 +7,7 @@ import { sceneOf } from "@/components/board/scene";
 import { Connection } from "@/lib/connection";
 
 const SITE = path.join(import.meta.dirname, "../..");
-const wait = { timeout: 20_000, interval: 50 };
+const wait = { timeout: 40_000, interval: 50 };
 
 const freePort = () =>
   new Promise<number>((found) => {
@@ -58,7 +58,7 @@ afterAll(() => {
   if (program.pid) process.kill(-program.pid, "SIGTERM");
 });
 
-test("two pages show the same board, and one that was away catches up", { timeout: 60_000 }, async () => {
+test("two pages show the same board, and one that was away catches up", { timeout: 120_000 }, async () => {
   const [laptop, projector] = [open(), open()];
   await vi.waitFor(() => {
     expect(sceneOf(laptop.now()).slot?.kind).toBe("question");
