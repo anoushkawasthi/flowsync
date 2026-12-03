@@ -23,8 +23,7 @@ from ..brand import brand
 log = logging.getLogger(__name__)
 
 ADDRESS, SECRET = "BUILDBERRY_SHEET_URL", "BUILDBERRY_SHEET_SECRET"
-VERSION = 1
-"""The script's. They change together when an older script can't do what's asked of it."""
+VERSION = 2
 
 SECONDS = 20.0
 """How long one request may take. Google mostly answers within a few seconds, also when it has to wake the script up."""
@@ -228,7 +227,7 @@ def _read(response: httpx2.Response) -> SheetAnswer:
         raise _not_the_script(response) from None
     if answer.problem:
         raise _script_problem(answer)
-    if answer.version != VERSION:
+    if answer.version not in (1, VERSION):
         raise SheetProblem(
             "script",
             f"The sheet has another version of the script. Paste the new one over it, save it, then {NEW_VERSION}",

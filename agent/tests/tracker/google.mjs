@@ -3,6 +3,8 @@
 //
 //   node google.mjs <the script>
 
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import vm from 'node:vm';
@@ -124,6 +126,7 @@ class Tab {
 class File {
   constructor() { this.tabs = [new Tab('Sheet1', 0)]; this.named = {}; }
   getId() { return 'made-up-sheet'; }
+  getName() { return 'Orchard jobs'; }
   getSpreadsheetTimeZone() { return 'Asia/Kolkata'; }
   getSheets() { return [...this.tabs]; }
   getSheetByName(name) { return this.tabs.find((tab) => tab.name === name) ?? null; }
@@ -141,10 +144,108 @@ class File {
 
 let file = new File();
 let locked = false;
+let held = false;
 const day = (date) => new Date(date.getTime() + ZONE_MS).toISOString().slice(0, 10);
+const docs = new Map();
+let made = 0;
+
+function driveFile(id) {
+  if (id === file.getId()) return { id, parents: ['team-folder'], trashed: false };
+  if (!docs.has(id)) throw new Error(`API call to drive.files.get failed with error: File not found: ${id}.`);
+  return docs.get(id);
+}
+
+function editDoc(doc, start, end, text) {
+  assert(start >= 1 && end >= start && end <= doc.text.length, 'outside the document');
+  const delta = text.length - (end - start);
+  for (const range of [...Object.values(doc.markers).flatMap((marker) => marker.ranges), ...doc.styles]) {
+    if (start >= range.endIndex) continue;
+    range.startIndex = range.startIndex >= end ? range.startIndex + delta : Math.min(range.startIndex, start);
+    range.endIndex = range.endIndex >= end ? range.endIndex + delta : start + text.length;
+  }
+  doc.text = doc.text.slice(0, start - 1) + text + doc.text.slice(end - 1);
+}
+
+const Drive = {
+  Files: {
+    get(id) {
+      const { parents, trashed } = driveFile(id);
+      return { parents, trashed };
+    },
+    update(body, id, blob, { addParents, removeParents }) {
+      assert(held);
+      const doc = driveFile(id);
+      assert.equal(removeParents, doc.parents.join(','));
+      doc.parents = [addParents];
+      return { id };
+    },
+  },
+};
+
+const Docs = {
+  Documents: {
+    create({ title }) {
+      assert(held);
+      const id = `planning-${++made}`;
+      docs.set(id, { id, title, text: '\n', parents: ['root'], trashed: false, revision: 1, markers: {}, styles: [] });
+      return { documentId: id, title };
+    },
+    get(id) {
+      const doc = driveFile(id);
+      let index = 1;
+      const content = doc.text.match(/[^\n]*\n/g).map((text) => {
+        const startIndex = index;
+        index += text.length;
+        const run = { startIndex, endIndex: index, textRun: { content: text } };
+        return { startIndex, endIndex: index, paragraph: { elements: [run] } };
+      });
+      const namedRanges = Object.fromEntries(Object.entries(doc.markers).map(([name, marker]) => (
+        [name, { namedRanges: [structuredClone(marker)] }]
+      )));
+      return { revisionId: String(doc.revision), body: { content }, namedRanges };
+    },
+    batchUpdate({ writeControl, requests }, id) {
+      assert(held);
+      const doc = structuredClone(driveFile(id));
+      assert.equal(writeControl.requiredRevisionId, String(doc.revision));
+      for (const request of requests) {
+        const [name, fields] = Object.entries(request)[0];
+        switch (name) {
+          case 'insertText':
+            editDoc(doc, fields.location.index, fields.location.index, fields.text);
+            break;
+          case 'updateParagraphStyle':
+          case 'updateTextStyle':
+            assert(fields.range.startIndex < fields.range.endIndex && fields.range.endIndex <= doc.text.length);
+            doc.styles.push({ ...fields.range, style: fields.paragraphStyle?.namedStyleType || fields.textStyle.link?.url });
+            break;
+          case 'createNamedRange':
+            assert(!doc.markers[fields.name]);
+            doc.markers[fields.name] = { namedRangeId: fields.name, ranges: [{ ...fields.range }] };
+            break;
+          case 'deleteNamedRange':
+            delete doc.markers[fields.namedRangeId];
+            break;
+          case 'deleteContentRange':
+            doc.styles = doc.styles.filter((style) => (
+              style.startIndex < fields.range.startIndex || style.endIndex > fields.range.endIndex
+            ));
+            editDoc(doc, fields.range.startIndex, fields.range.endIndex, '');
+            break;
+          default:
+            throw new Error(`Unknown document request: ${name}`);
+        }
+      }
+      doc.revision += 1;
+      docs.set(id, doc);
+    },
+  },
+};
 
 const Context = vm.createContext({
   console: { log() {} },
+  Drive,
+  Docs,
   SpreadsheetApp: {
     BandingTheme: { LIGHT_GREY: 'LIGHT_GREY' },
     getActive: () => file,
@@ -163,9 +264,20 @@ const Context = vm.createContext({
     },
   },
   LockService: {
-    getScriptLock: () => ({ tryLock: () => !locked, releaseLock() {} }),
+    getScriptLock: () => ({
+      tryLock() {
+        if (locked || held) return false;
+        held = true;
+        return true;
+      },
+      releaseLock() { held = false; },
+    }),
   },
   Utilities: {
+    DigestAlgorithm: { SHA_256: 'sha256' },
+    Charset: { UTF_8: 'utf8' },
+    computeDigest: (algorithm, text, charset) => createHash(algorithm).update(text, charset).digest(),
+    base64EncodeWebSafe: (bytes) => bytes.toString('base64url'),
     formatDate: (date, zone, format) => {
       if (format !== 'yyyy-MM-dd' || zone !== 'Asia/Kolkata') throw new Error('not made up');
       return day(date);
@@ -186,6 +298,18 @@ vm.runInContext(readFileSync(process.argv[2], 'utf-8'), Context);
 // What a person does and sees
 const people = {
   setup: () => { Context.setup(); },
+  docs: () => [...docs.values()],
+  edit_doc(id, before, after) {
+    const doc = driveFile(id);
+    const start = before ? doc.text.indexOf(before) + 1 : doc.text.length;
+    assert(start > 0);
+    editDoc(doc, start, start + before.length, after);
+    doc.revision += 1;
+  },
+  remove_doc(id, trash) {
+    if (trash) driveFile(id).trashed = true;
+    else docs.delete(id);
+  },
   see(name) {
     const tab = file.getSheetByName(name);
     const width = tab.getLastColumn();
