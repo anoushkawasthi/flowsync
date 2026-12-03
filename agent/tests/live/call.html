@@ -1,0 +1,86 @@
+<!doctype html>
+<meta charset="utf-8">
+<title>A pretend call</title>
+<h1>A pretend call</h1>
+<p>What the other person says goes through WebRTC and comes out of the speaker. What the microphone hears goes
+through WebRTC too, and the test hears it on the other side.</p>
+<script type="module">
+const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+async function throughWebRTC(stream) {
+  const here = new RTCPeerConnection(), there = new RTCPeerConnection();
+  (window.links ??= []).push(here, there);
+  here.onicecandidate = ({ candidate }) => there.addIceCandidate(candidate);
+  there.onicecandidate = ({ candidate }) => here.addIceCandidate(candidate);
+  const arrived = new Promise((done) => { there.ontrack = ({ streams }) => done(streams[0]); });
+  for (const track of stream.getTracks()) here.addTrack(track, stream);
+  await here.setLocalDescription();
+  await there.setRemoteDescription(here.localDescription);
+  await there.setLocalDescription();
+  await here.setRemoteDescription(there.localDescription);
+  return arrived;
+}
+
+async function play(stream, muted) {
+  const audio = new Audio();
+  audio.srcObject = stream;
+  audio.muted = muted;
+  await audio.play();
+}
+
+const rate = 16000;
+const context = new AudioContext({ sampleRate: rate });
+const pieces = `registerProcessor("pieces", class extends AudioWorkletProcessor {
+  kept = [];
+  process([[sound]]) {
+    for (const one of sound ?? []) this.kept.push(Math.max(-1, Math.min(1, one)) * 32767);
+    if (this.kept.length >= 1600) this.port.postMessage(Int16Array.from(this.kept.splice(0)));
+    return true;
+  }
+})`;
+await context.audioWorklet.addModule(URL.createObjectURL(new Blob([pieces], { type: "text/javascript" })));
+
+// What the other person hears. Opening the microphone holds up all other sound for a moment, so it comes first.
+const heard = await throughWebRTC(await navigator.mediaDevices.getUserMedia({ audio: true }));
+await play(heard, true);
+const listener = new AudioWorkletNode(context, "pieces");
+context.createMediaStreamSource(heard).connect(listener);
+
+// The other person.
+const person = context.createMediaStreamDestination();
+// A person who's quiet is still in the call. Without a source, nothing at all would be sent.
+const quiet = new ConstantSourceNode(context, { offset: 0 });
+quiet.connect(person);
+quiet.start();
+await play(await throughWebRTC(person.stream), false);
+const dialogue = await context.decodeAudioData(await (await fetch("/dialogue.wav")).arrayBuffer());
+let saying;
+function say({ from = 0, loop = false }) {
+  saying?.stop();
+  saying = new AudioBufferSourceNode(context, { buffer: dialogue, loop });
+  saying.connect(person);
+  saying.start(0, from / 1000);
+}
+
+const visits = Number(localStorage.getItem("visits") ?? 0) + 1;
+localStorage.setItem("visits", visits);
+while (true) {
+  const test = new WebSocket(`ws://${location.host}/test`);
+  test.onopen = () => test.send(JSON.stringify({ visits }));
+  test.onmessage = ({ data }) => { const ask = JSON.parse(data); if (ask.say) say(ask.say); else saying?.stop(); };
+  let before = { jitterBufferDelay: 0, jitterBufferEmittedCount: 0 };
+  const telling = setInterval(async () => {
+    for (const [, one] of await links[3].getStats()) {
+      if (one.type !== "inbound-rtp" || test.readyState !== 1) continue;
+      const held = one.jitterBufferDelay - before.jitterBufferDelay;
+      const came = one.jitterBufferEmittedCount - before.jitterBufferEmittedCount;
+      before = one;
+      if (came) test.send(JSON.stringify({ visits, delay: (1000 * held) / came }));
+    }
+  }, 1000);
+  listener.port.onmessage = ({ data }) => { if (test.readyState === 1) test.send(data); };
+  await new Promise((done) => { test.onclose = done; });
+  clearInterval(telling);
+  await wait(300);
+}
+</script>

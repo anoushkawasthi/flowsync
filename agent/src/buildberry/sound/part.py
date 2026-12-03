@@ -1,7 +1,6 @@
-"""The sound of every meeting: from the microphone in the room, or from the recording a meeting was started with.
+"""The sound of every meeting: live from the table or a Google Meet call, or from the recording it was started with.
 
-A meeting at the table goes on until somebody ends it, whatever happens to the microphone. A recorded one ends with its
-recording.
+A live meeting goes on until somebody ends it, whatever happens to its sound. A recorded one ends with its recording.
 """
 
 import asyncio
@@ -20,7 +19,7 @@ from ..hearing.dialogue import sound_of, version_of
 from ..places import data_folder
 from ..settings import SettingsError
 from ..voice.own import WithoutOwnWords, own_words
-from .ready import tell_money
+from .ready import tell_money, tell_room
 from .recording import NotSound, Recording
 from .saver import Saver
 from .socket import LiveSound, line_of
@@ -28,7 +27,7 @@ from .source import listen
 
 log = logging.getLogger(__name__)
 
-FEATURES: tuple[Feature, ...] = ("table", "recordings")
+FEATURES: tuple[Feature, ...] = ("table", "meet", "recordings")
 
 TRY_AGAIN_SECONDS = 1.0
 """After something went wrong while listening. The sound waits for it."""
@@ -58,7 +57,7 @@ async def run(
     line = line_of(bus)
     asked: StartMeeting | None = None
     listening: asyncio.Task[None] | None = None
-    running = [asyncio.create_task(line.run()), asyncio.create_task(tell_money(bus))]
+    running = [asyncio.create_task(work) for work in (line.run(), tell_money(bus), tell_room(bus))]
     with bus.subscribe(StartMeeting, EndMeeting, MeetingStarted, MeetingEnded) as messages:
         try:
             async for message in messages:
@@ -69,7 +68,7 @@ async def run(
                         path = find().get(asked.recording or "") if asked else None
                         listening = asyncio.create_task(_play(bus, meeting, path, speed))
                         asked = None
-                    case MeetingStarted(meeting=meeting) if meeting.mode == "table":
+                    case MeetingStarted(meeting=meeting) if meeting.mode != "recording":
                         saver = Saver(meeting.id)
                         live = line.begin(saver.reached)
                         listening = asyncio.create_task(_listen(bus, meeting, live, saver, live_hearing))
@@ -87,7 +86,7 @@ async def run(
 async def _listen(
     bus: Bus, meeting: Meeting, live: LiveSound, saver: Saver, hearing: Callable[[Meeting], Hearing]
 ) -> None:
-    """Take in the microphone's sound until the meeting is over. A mistake on the way doesn't end it."""
+    """Take in the live sound until the meeting is over. A mistake on the way doesn't end it."""
     with saver:
         while True:
             try:

@@ -1,0 +1,8 @@
+# What the bridge and the private view need. `requirements.txt` has the versions, the same as in `agent/uv.lock`:
+#   uv export --project agent --frozen --no-hashes --no-emit-project -o /tmp/all.txt
+#   uv pip compile deploy/meet/requirements.in -c /tmp/all.txt --generate-hashes --python-version 3.13 \
+#     --python-platform x86_64-manylinux_2_28 -o deploy/meet/requirements.txt
+aiohttp
+pydantic
+typer
+websockets

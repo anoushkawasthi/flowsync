@@ -1,7 +1,7 @@
 """What the hub does with what pages ask for and other parts publish."""
 
 import asyncio
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, Literal
 
 import pytest
 
@@ -295,6 +295,27 @@ async def test_only_what_is_switched_on(start_hub: "StartHub") -> None:
     await hub.ask(page, Mute, on=True)
     assert [refused.because for refused in page.refusals] == ["not_now"] * 5
     assert page.shown["agent"] == "listening"
+
+
+async def test_google_meet_is_there_only_while_the_room_is(start_hub: "StartHub") -> None:
+    hub = start_hub(("table", "meet"))
+    page = hub.open_page()
+
+    async def room(state: Literal["ok", "slow", "down", "off"]) -> list[str]:
+        await hub.publish(ServiceHealth(name="room", label="Meeting room", state=state, note=""))
+        page.catch_up()
+        return [event["features"] for event in page.got if event["type"] == "hello"][-1]
+
+    assert page.got[0]["features"] == ["table"]
+    assert await room("ok") == ["table", "meet"]
+    assert await room("slow") == ["table", "meet"]
+    assert await room("down") == ["table"]
+    assert len([event for event in page.got if event["type"] == "hello"]) == 3
+    await hub.ask(page, StartMeeting, mode="meet", title="T", everyone_agreed=True)
+    assert [refused.because for refused in page.refusals] == ["not_now"]
+    await room("ok")
+    await hub.ask(page, StartMeeting, mode="meet", title="T", everyone_agreed=True)
+    assert page.shown["meeting"]["mode"] == "meet"
 
 
 # The meeting

@@ -1,0 +1,5 @@
+# Lets the pretend call use the microphone and make sound without a click, as the room does for Google Meet.
+services:
+  room:
+    volumes:
+      - ${PRETEND_CALL:?}/call.json:/etc/opt/chrome/policies/managed/room.json:ro

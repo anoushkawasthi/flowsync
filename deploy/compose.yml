@@ -1,0 +1,56 @@
+# The meeting room for Google Meet. `uv run buildberry room start`, in the folder `agent`, runs it with the right values.
+services:
+  room:
+    build:
+      context: ..
+      dockerfile: deploy/meet/Dockerfile
+      args:
+        UID: ${ROOM_UID:-1000}
+        GID: ${ROOM_GID:-1000}
+    # The program listens only on 127.0.0.1, so the bridge has to be on the server's own network. The private view
+    # listens only there too.
+    network_mode: host
+    # Chrome ties its profile to the machine's name, so the name stays fixed.
+    hostname: meet-room
+    init: true
+    restart: unless-stopped
+    stop_grace_period: 20s
+    environment:
+      ROOM_PORT: ${ROOM_PORT:?start it with buildberry room start}
+      ROOM_PROGRAM: ${ROOM_PROGRAM:?start it with buildberry room start}
+      ROOM_OPENS: ${ROOM_OPENS:-https://meet.google.com/}
+    volumes:
+      - ${ROOM_DATA:?start it with buildberry room start}/profile:/data/profile
+      - ${ROOM_DATA}/bridge:/data/bridge
+      - ${ROOM_DATA}/password:/run/password:ro
+    tmpfs:
+      - /tmp
+      - /run/room:uid=${ROOM_UID:-1000},gid=${ROOM_GID:-1000},mode=0700
+    shm_size: 1g
+
+    # At most 3 processor threads and 3 GB, no swap, and the first to go if the server runs out of memory. The threads are
+    # named, because a limit in time stops everything at once when Chrome is busy, and then the sound has holes.
+    cpuset: ${ROOM_THREADS:-1-3}
+    cpu_shares: 4096
+    mem_limit: 3g
+    memswap_limit: 3g
+    pids_limit: 1500
+    oom_score_adj: 500
+    ulimits:
+      rtprio: 99
+      nice: 31
+
+    # `seccomp.json` is Docker's own list, plus the three calls that Chrome's sandbox needs.
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges
+      - seccomp=./meet/seccomp.json
+
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS -o /dev/null http://127.0.0.1:$$ROOM_PORT/health"]
+      interval: 15s
+      timeout: 5s
+      start_period: 40s
+      start_interval: 1s
+    logging:
+      options: { max-size: 5m, max-file: "2" }

@@ -134,6 +134,9 @@ NEEDS: dict[type[FromPageEvent], Feature] = {
 }
 """What has to be switched on before a page may ask for it."""
 
+ONLY_WITH: dict[Feature, str] = {"meet": "room"}
+"""What's switched on only while this service works, by the service's name."""
+
 IN_PLAIN_WORDS: dict[RefusedBecause, str] = {
     "not_found": "That isn't on the board.",
     "already_there": "That's already on the board.",
@@ -241,10 +244,18 @@ class Engine:
     def join(self) -> Page:
         """A new page. It gets everything there is now, and from then on every change."""
         page = Page(self)
-        page.tell(Hello(at=self._state.now, page=page.id, features=self._features))
+        self._greet(page)
         page.send(self.snapshot().model_dump_json())
         self._pages.add(page)
         return page
+
+    def _greet(self, page: Page) -> None:
+        page.tell(Hello(at=self._state.now, page=page.id, features=self.features()))
+
+    def features(self) -> tuple[Feature, ...]:
+        """What's switched on now."""
+        working = {name for name, service in self._services.items() if service.state in ("ok", "slow")}
+        return tuple(one for one in self._features if one not in ONLY_WITH or ONLY_WITH[one] in working)
 
     def leave(self, page: Page) -> None:
         self._pages.discard(page)
@@ -372,8 +383,11 @@ class Engine:
                     if worse_or_better:
                         self._tell_health()
                 case ServiceHealth():
-                    before = self._services.get(message.name)
+                    before, features = self._services.get(message.name), self.features()
                     self._services[message.name] = message
+                    if features != self.features():
+                        for page in self._pages:
+                            self._greet(page)
                     if before is None or before.state != message.state:
                         self._tell_health()
                 case Money():
@@ -557,7 +571,7 @@ class Engine:
         needs: Feature | None = NEEDS.get(type(request))
         if isinstance(request, StartMeeting):
             needs = "recordings" if request.mode == "recording" else request.mode
-        if needs is not None and needs not in self._features:
+        if needs is not None and needs not in self.features():
             raise NotDone("not_now", "That isn't switched on.")
 
     def _carry_out(self, change: _Change, request: FromPageEvent) -> None:
