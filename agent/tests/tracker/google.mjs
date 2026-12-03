@@ -19,7 +19,7 @@ function typed(value) {
   if (value.startsWith('=') && value.length > 1) return { value: '#FORMULA', formula: value };
   if (/^[+-]?\d+([.,]\d+)?%?$/.test(value)) return { value: parseFloat(value) };
   if (/^(true|false)$/i.test(value)) return { value: value.toLowerCase() === 'true' };
-  if (/^\d{4}-\d\d?-\d\d?$|^\d\d?[/.-]\d\d?([/.-]\d+)?$/.test(value)) return { value: new Context.Date(value) };
+  if (/^\d{4}-\d\d?-\d\d?$|^\d\d?[/.-]\d\d?([/.-]\d+)?$/.test(value)) return { value: new Date(value) };
   return { value };
 }
 
@@ -148,6 +148,7 @@ let held = false;
 const day = (date) => new Date(date.getTime() + ZONE_MS).toISOString().slice(0, 10);
 const docs = new Map();
 let made = 0;
+let docTrouble = null;
 
 function driveFile(id) {
   if (id === file.getId()) return { id, parents: ['team-folder'], trashed: false };
@@ -182,6 +183,10 @@ const Drive = {
   },
 };
 
+function droppedSave() {
+  throw new Error('No confirmation for made-up-secret at /macros/s/made-up/exec');
+}
+
 const Docs = {
   Documents: {
     create({ title }) {
@@ -190,12 +195,13 @@ const Docs = {
       docs.set(id, { id, title, text: '\n', parents: ['root'], trashed: false, revision: 1, markers: {}, styles: [] });
       return { documentId: id, title };
     },
-    get(id) {
+    get(id, { fields }) {
       const doc = driveFile(id);
       let index = 1;
       const content = doc.text.match(/[^\n]*\n/g).map((text) => {
         const startIndex = index;
         index += text.length;
+        if (fields.includes('content(endIndex)')) return { endIndex: index };
         const run = { startIndex, endIndex: index, textRun: { content: text } };
         return { startIndex, endIndex: index, paragraph: { elements: [run] } };
       });
@@ -206,6 +212,7 @@ const Docs = {
     },
     batchUpdate({ writeControl, requests }, id) {
       assert(held);
+      if (docTrouble === 'before save') droppedSave();
       const doc = structuredClone(driveFile(id));
       assert.equal(writeControl.requiredRevisionId, String(doc.revision));
       for (const request of requests) {
@@ -217,7 +224,7 @@ const Docs = {
           case 'updateParagraphStyle':
           case 'updateTextStyle':
             assert(fields.range.startIndex < fields.range.endIndex && fields.range.endIndex <= doc.text.length);
-            doc.styles.push({ ...fields.range, style: fields.paragraphStyle?.namedStyleType || fields.textStyle.link?.url });
+            doc.styles.push({ ...fields.range, heading: fields.paragraphStyle?.namedStyleType, url: fields.textStyle?.link?.url });
             break;
           case 'createNamedRange':
             assert(!doc.markers[fields.name]);
@@ -238,11 +245,13 @@ const Docs = {
       }
       doc.revision += 1;
       docs.set(id, doc);
+      if (docTrouble === 'after save') droppedSave();
     },
   },
 };
 
-const Context = vm.createContext({
+const services = {
+  Date,
   console: { log() {} },
   Drive,
   Docs,
@@ -284,21 +293,37 @@ const Context = vm.createContext({
     },
     parseDate: (text, zone, format) => {
       if (format !== 'yyyy-MM-dd' || zone !== 'Asia/Kolkata') throw new Error('not made up');
-      return new Context.Date(Date.parse(text) - ZONE_MS);
+      return new Date(Date.parse(text) - ZONE_MS);
     },
   },
   ContentService: {
     MimeType: { JSON: 'JSON' },
     createTextOutput: (text) => ({ text, setMimeType() { return this; } }),
   },
-});
-vm.runInContext('globalThis.Date = Date', Context);
-vm.runInContext(readFileSync(process.argv[2], 'utf-8'), Context);
+};
+
+function loadScript(source) {
+  const context = vm.createContext({ ...services });
+  vm.runInContext(source, context);
+  return context;
+}
+
+let draft = loadScript(readFileSync(process.argv[2], 'utf-8'));
+let live = draft;
 
 // What a person does and sees
 const people = {
-  setup: () => { Context.setup(); },
-  docs: () => [...docs.values()],
+  paste(source) { draft = loadScript(source); },
+  setup() { draft.setup(); },
+  deploy() { live = draft; },
+  doc_trouble(kind) { docTrouble = kind; },
+  docs: () => [...docs.values()].map(({ id, title, parents, text, trashed, revision, styles }) => ({
+    id, title, parents, text, trashed, revision,
+    headings: styles.filter((style) => style.heading === 'HEADING_3')
+      .map(({ startIndex, endIndex }) => text.slice(startIndex - 1, endIndex - 1)),
+    links: styles.filter((style) => style.url)
+      .map(({ startIndex, endIndex, url }) => ({ text: text.slice(startIndex - 1, endIndex - 1), url })),
+  })),
   edit_doc(id, before, after) {
     const doc = driveFile(id);
     const start = before ? doc.text.indexOf(before) + 1 : doc.text.length;
@@ -346,7 +371,7 @@ const people = {
     const column = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0].indexOf(head) + 1;
     const range = tab.getRange(row + 2, column);
     range.setValue(value);
-    Context.onEdit({ range });
+    draft.onEdit({ range });
   },
   // Sheets sorts whole cells, with how they look
   sort(name, head) {
@@ -378,28 +403,31 @@ const people = {
 
 // Google's side of the network
 let trouble = null;
+let legacy = false;
 let posts = 0;
-const outputs = [];
+const outputs = new Map();
 
 const server = createServer((request, response) => {
   let body = '';
   request.on('data', (piece) => { body += piece; });
   request.on('end', () => {
-    const { pathname } = new URL(request.url, 'http://google');
+    const { pathname, searchParams } = new URL(request.url, 'http://google');
     const send = (status, text, type = 'text/html') => {
       response.writeHead(status, { 'content-type': type }).end(text);
     };
     if (pathname === '/test') {
       const { name, given } = JSON.parse(body);
       try {
-        const controls = { trouble: (kind) => { trouble = kind; }, posts: () => posts };
+        const controls = { trouble: (kind) => { trouble = kind; }, legacy: (on) => { legacy = on; }, posts: () => posts };
         send(200, JSON.stringify((controls[name] ?? people[name])(...given) ?? null), 'application/json');
       } catch (error) {
         send(500, error.stack, 'text/plain');
       }
     } else if (pathname === '/macros/echo') {
       if (request.method !== 'GET' || body) return send(405, 'Method not allowed');
-      const output = outputs.shift();
+      const key = searchParams.get('user_content_key');
+      const output = outputs.get(key);
+      outputs.delete(key);
       send(output === undefined ? 404 : 200, output ?? 'Gone', 'application/json');
     } else if (pathname !== '/macros/s/made-up/exec') {
       send(404, '<title>Page not found</title>Sorry, unable to open the file at this time.');
@@ -409,14 +437,22 @@ const server = createServer((request, response) => {
       send(500, '<title>Error</title>We are sorry, a server error occurred.');
     } else {
       posts += 1;
-      outputs.push(Context.doPost({ postData: { contents: body } }).text);
+      if (legacy) {
+        const rowRequest = JSON.parse(body);
+        delete rowRequest.idea;
+        delete rowRequest.forget_idea;
+        body = JSON.stringify(rowRequest);
+      }
+      const answer = JSON.parse(live.doPost({ postData: { contents: body } }).text);
+      if (legacy) answer.version = 1;
       if (trouble === 'hangs' || trouble === 'hangs once') { // the same, and the connection stays open
-        outputs.pop();
         if (trouble === 'hangs once') trouble = null;
         return undefined;
       }
-      if (trouble === 'lost') { outputs.pop(); return request.socket.destroy(); } // it was done, but nobody hears
-      response.writeHead(302, { location: '/macros/echo?user_content_key=one-time' }).end();
+      if (trouble === 'lost') return request.socket.destroy();
+      const key = `one-time-${posts}`;
+      outputs.set(key, JSON.stringify(answer));
+      response.writeHead(302, { location: `/macros/echo?user_content_key=${key}` }).end();
     }
     return undefined;
   });
