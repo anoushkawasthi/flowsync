@@ -187,9 +187,16 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .ready svg { color: var(--strong-text); }
 .ready .fix { align-items: start; font-weight: 600; }
 .ready .fix .i { margin-top: .1em; }
-.agree { margin: 0 -1.5rem; padding: 2.125rem 1.75rem; flex-direction: row; align-items: center; gap: 2rem; }
-.agree p { text-wrap: balance; font-size: 1.53125rem; font-weight: 600; line-height: 1.25; letter-spacing: -.01em; flex: 1 1 20rem; }
-.agree small { display: block; font-size: 0.96875rem; font-weight: 400; letter-spacing: 0; margin-bottom: 6px; }
+.agree { margin: 0; padding: 1.75rem 1.75rem 1.75rem 2rem; flex-direction: row; align-items: center; gap: 2.5rem; border-radius: 1.25rem; }
+.agree:not(.quiet) .bg { background: linear-gradient(135deg, #a02566, #6f1144); }
+.agree p { text-wrap: balance; font-size: 1.4375rem; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; flex: 1 1 20rem; max-width: 34rem; }
+.agree small { display: block; font-size: 0.78125rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; opacity: .8; margin-bottom: 0.625rem; }
+.agree .btn.y { margin-left: auto; height: 3.75rem; padding: 0 1.5rem 0 1.75rem; border-radius: 999px; font-size: 1.125rem; font-weight: 700; box-shadow: inset 0 1px 0 #ffffff66, 0 8px 24px -8px #00000080; transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
+.agree .btn.y::after { content: "→"; font-size: 1.25em; line-height: 1; transition: transform .15s ease; }
+.agree .btn.y:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 #ffffff66, 0 12px 28px -8px #000000a0; }
+.agree .btn.y:hover::after { transform: translateX(3px); }
+.agree .btn.y:active { transform: none; }
+@media (prefers-reduced-motion: reduce) { .agree .btn.y, .agree .btn.y::after { transition: none; } .agree .btn.y:hover, .agree .btn.y:hover::after { transform: none; } }
 .rail h2 { font-size: 1.3125rem; margin-bottom: 0.75rem; }
 .trip { display: block; border-top: 1px solid var(--line); padding: 0.9375rem 0 1rem; text-decoration: none; }
 .trip b { display: block; font-size: 1.15625rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
