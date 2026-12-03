@@ -9,6 +9,8 @@ import os
 import secrets
 import sys
 import time
+from contextlib import suppress
+from datetime import date
 from typing import Annotated
 
 import typer
@@ -17,6 +19,7 @@ from pydantic import SecretStr
 from buildberry.brand import brand
 from buildberry.tracker.sheet import (
     ADDRESS,
+    PLANNING_UPGRADE,
     SECRET,
     WRONG_ADDRESS,
     Link,
@@ -28,29 +31,47 @@ from buildberry.tracker.sheet import (
     env_file,
     from_env,
     is_address,
+    manifest,
     script,
 )
 
 STEPS = """\
 The team's sheet, in about 5 minutes. You need a Google account and a browser on a computer.
 
+Already have the sheet? Upgrade it in place:
+  1. Open Extensions > Apps Script from that sheet. Paste the new script over the old one and save it.
+     Use the same tracker configuration so the secret stays the same.
+  2. Paste the manifest as in step 3 below. Run `setup` again and allow the two new Drive permissions in step 4.
+  3. Open Deploy > Manage deployments, select your existing web app, click the pencil, and choose New version.
+     Keep Execute as: Me and Who has access: Anyone, then click Deploy. The web app's address stays the same.
+  4. Run `uv run buildberry tracker --check` again. It checks both the sheet and the planning doc.
+
 1. Make the sheet. Open https://sheets.new and give it a name, such as "Our jobs".
 
 2. Open its script editor. In the sheet's menu, click Extensions > Apps Script. A new page opens with a few lines of
    code. Click the name "Untitled project" at the top and call it {product}.
 
-3. Paste the script. Click into the code, select all of it (Ctrl+A, on a Mac Cmd+A) and delete it. Copy everything
-   between the two lines of === above this text, and paste it there. Save it (Ctrl+S, on a Mac Cmd+S).
+3. Paste the script and manifest. Click into the code, select all of it (Ctrl+A, on a Mac Cmd+A) and delete it.
+   Copy everything between the two lines of === above this text and paste it there. Save it (Ctrl+S or Cmd+S).
    If that's too long to select here, this prints only the script, so you can send it to a file or the clipboard:
        uv run buildberry tracker --script
+   In Project Settings, tick Show "appsscript.json" manifest file in editor. Back in Editor, open appsscript.json.
+   Paste the manifest printed by the command below and save. If you have other project settings, keep them and
+   copy just the enabledAdvancedServices and oauthScopes from the new manifest into yours.
+       uv run buildberry tracker --manifest
 
 4. Run `setup`. In the bar above the code, next to Debug, choose "setup" in the list of names, then click Run.
-   Google asks for your permission, once:
+   Google may ask for your permission:
      - "Authorization required": click Review permissions, and choose your account.
-     - "Google hasn't verified this app": Google shows this for every script that it hasn't looked at itself. This one
-       is your own copy, and it can only open this one sheet. Click Advanced, then "Go to {product} (unsafe)".
-     - Google lists what the script may do. If there are boxes, tick them all. Click Continue or Allow.
-   When "The sheet is ready" shows under the code, look at the sheet: it has the tabs Jobs, Decisions and Lists.
+     - If you see "Google hasn't verified this app", make sure this is your own copy. Click Advanced, then
+       "Go to {product} (unsafe)".
+     - The sheet permission still applies to this sheet only. Google's two new Drive permissions are:
+       "See, edit, create, and delete only the specific Google Drive files you use with this app"
+       "View and manage metadata of files in your Google Drive"
+       The script uses these to create and write its own Doc and put it beside this sheet. If Google shows boxes,
+       tick them and click Allow (or Continue). Run `setup` again if it didn't finish after consent.
+   When "The sheet and planning doc are ready" shows under the code, the sheet has Jobs, Decisions and Lists tabs,
+   and the folder that holds the sheet also has a Google Doc with the sheet's name followed by " Planning".
 
 5. Put it online, so {product} can reach it. At the top right, click Deploy > New deployment. Click the gear next to
    "Select type" and choose Web app. Then set:
@@ -87,9 +108,13 @@ TEST = Row(
 
 
 def run(
-    check: Annotated[bool, typer.Option("--check", help="Write a test row into the sheet, and remove it.")] = False,
+    check: Annotated[bool, typer.Option("--check", help="Write and remove a test row and a test idea.")] = False,
     only_script: Annotated[bool, typer.Option("--script", help="Print only the script to paste.")] = False,
+    only_manifest: Annotated[bool, typer.Option("--manifest", help="Print the Apps Script manifest to paste.")] = False,
 ) -> None:
+    if only_manifest:
+        print(manifest(), end="")
+        return
     secret = from_env(SECRET) or _keep(SECRET, secrets.token_urlsafe(32))
     if check:
         _check(secret)
@@ -109,11 +134,10 @@ def _check(secret: str) -> None:
         address = input("Paste the web app's address: ").strip()
     if not is_address(address):
         raise SystemExit(WRONG_ADDRESS)
-    print("Writing a test row, reading it back and removing it. That can take half a minute.")
+    print("Writing and removing a test row and a test idea. That can take a minute.")
     problem: SheetProblem | None = None
-    lists = Lists()
     try:
-        lists = asyncio.run(_try(Place(address=SecretStr(address), secret=SecretStr(secret))))
+        lists, has_doc = asyncio.run(_try(Place(address=SecretStr(address), secret=SecretStr(secret))))
     except SheetProblem as error:
         problem = error
     if is_new and not (problem and problem.kind == "address"):
@@ -122,11 +146,12 @@ def _check(secret: str) -> None:
     if problem:
         raise SystemExit(f"It doesn't work yet. {problem}")
     print("The sheet works.")
+    print("The planning doc works. The test idea was removed." if has_doc else PLANNING_UPGRADE)
     if empty := [name for name, values in (("Product", lists.product), ("Team", lists.team)) if not values]:
         print(f"The tab Lists has nothing under {' and '.join(empty)} yet, so those cells stay blank.")
 
 
-async def _try(place: Place) -> Lists:
+async def _try(place: Place) -> tuple[Lists, bool]:
     def now() -> int:
         return time.time_ns() // 1_000_000
 
@@ -136,18 +161,38 @@ async def _try(place: Place) -> Lists:
             answer = await sheet.send(now(), (TEST,), read=TEST.id)
         finally:
             after = await sheet.send(now(), forget_tests=True, read=TEST.id)
-    if answer.row is None or after.row is not None:
-        what = "didn't keep" if answer.row is None else "didn't remove"
-        raise SheetProblem("script", f"The sheet {what} the test row. Is the tab Jobs protected?")
-    for name, cell in TEST.cells.items():
-        wanted, found = cell.text if isinstance(cell, Link) else cell, answer.row.cells.get(name)
-        if found is None:
-            raise SheetProblem("setup", f"The tab Jobs has no column {name}. Give the column its old name back.")
-        if found != wanted:
-            raise SheetProblem("setup", f'In the column {name}, "{wanted}" became "{found}".')
-    if answer.row.done is not True:
-        raise SheetProblem("setup", "The column Done has no checkbox that can be ticked.")
-    return answer.lists
+        if answer.row is None or after.row is not None:
+            what = "didn't keep" if answer.row is None else "didn't remove"
+            raise SheetProblem("script", f"The sheet {what} the test row. Is the tab Jobs protected?")
+        for name, cell in TEST.cells.items():
+            wanted, found = cell.text if isinstance(cell, Link) else cell, answer.row.cells.get(name)
+            if found is None:
+                raise SheetProblem("setup", f"The tab Jobs has no column {name}. Give the column its old name back.")
+            if found != wanted:
+                raise SheetProblem("setup", f'In the column {name}, "{wanted}" became "{found}".')
+        if answer.row.done is not True:
+            raise SheetProblem("setup", "The column Done has no checkbox that can be ticked.")
+        return answer.lists, await _try_doc(sheet)
+
+
+async def _try_doc(sheet: Sheet) -> bool:
+    idea: dict[str, str | None] = {
+        "id": "test/" + secrets.token_hex(8),
+        "text": "A test idea. It is removed again.",
+        "day": date.today().isoformat(),
+    }
+    try:
+        await sheet.add_idea(idea)
+    except SheetProblem as problem:
+        if problem.kind == "old_script":
+            return False
+        if problem.kind == "network":
+            with suppress(SheetProblem):
+                await sheet.remove_test_idea(idea)
+        raise
+    if not await sheet.remove_test_idea(idea):
+        raise SheetProblem("script", "The test idea was edited, so it was left in the planning doc.")
+    return True
 
 
 def _keep(name: str, value: str) -> str:
