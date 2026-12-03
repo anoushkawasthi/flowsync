@@ -6,12 +6,12 @@
 #   scripts/check site [folder ...]    a part with a package.json, or only these folders of its tests
 #   scripts/check all                  every part that exists
 #
-# The parts with a package.json are site, vscode and meet-helper. Each has the scripts `lint`, `typecheck` and `test`,
+# The parts with a package.json are site, vscode, chrome and meet-helper. Each has the scripts `lint`, `typecheck` and `test`,
 # and `test` takes folder names. If there's a `build` script, it runs too.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-node_parts=(site vscode meet-helper)
+node_parts=(site vscode chrome meet-helper)
 
 say() { printf '\n== %s\n' "$*"; }
 fail() { echo "scripts/check: $*" >&2; exit 2; }
@@ -72,7 +72,7 @@ case $part in
     check_python_code
     run_agent_tests "$@"
     ;;
-  site | vscode | meet-helper)
+  site | vscode | chrome | meet-helper)
     check_node "$part" "$@"
     ;;
   all)
@@ -85,7 +85,7 @@ case $part in
     done
     ;;
   *)
-    fail "name a part: contracts, agent, site, vscode, meet-helper or all"
+    fail "name a part: contracts, agent, site, vscode, chrome, meet-helper or all"
     ;;
 esac
 say "ok"
