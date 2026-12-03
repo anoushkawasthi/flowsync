@@ -70,6 +70,7 @@ A_QUESTION_AGO = 15.0
 class VoiceSettings(Settings):
     speaker: str
     pace: float = Field(ge=0.5, le=2)
+    temperature: float = Field(ge=0.01, le=1)
     chime_loudness: float = Field(ge=0, le=1)
 
 

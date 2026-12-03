@@ -219,8 +219,15 @@ class Room:
         self.health = self.bus.subscribe(ServiceHealth)
         self.states = self.bus.subscribe(AgentChanged)
         self.everything = self.bus.subscribe(Pattern)
-        settings = VoiceSettings(speaker="somebody", pace=1, chime_loudness=LOUDNESS)
-        speech = Sarvam(SecretStr("made-up-key"), settings.speaker, settings.pace, self.bus.publish, sarvam.address)
+        settings = VoiceSettings(speaker="somebody", pace=1, temperature=0.3, chime_loudness=LOUDNESS)
+        speech = Sarvam(
+            SecretStr("made-up-key"),
+            settings.speaker,
+            settings.pace,
+            settings.temperature,
+            self.bus.publish,
+            sarvam.address,
+        )
         self.speech = speech
         self.own = own_words(self.bus)
         self.engine = Engine(self.bus, self.store, HUB)

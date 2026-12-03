@@ -22,7 +22,7 @@ FEATURES: tuple[Feature, ...] = ("voice",)
 
 
 def sarvam(bus: Bus, settings: VoiceSettings) -> Sarvam:
-    return Sarvam(key("sarvam"), settings.speaker, settings.pace, bus.publish)
+    return Sarvam(key("sarvam"), settings.speaker, settings.pace, settings.temperature, bus.publish)
 
 
 async def run(bus: Bus, make_speech: Callable[[Bus, VoiceSettings], Sarvam] = sarvam) -> None:

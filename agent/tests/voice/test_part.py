@@ -26,7 +26,9 @@ async def test_it_speaks_once_a_meeting_has_started(sarvam: PretendSarvam) -> No
     speaker = Speaker(line)
 
     def speech(bus: Bus, settings: VoiceSettings) -> Sarvam:
-        return Sarvam(SecretStr("made-up-key"), settings.speaker, settings.pace, bus.publish, sarvam.address)
+        return Sarvam(
+            SecretStr("made-up-key"), settings.speaker, settings.pace, settings.temperature, bus.publish, sarvam.address
+        )
 
     running = [asyncio.create_task(one) for one in (part.run(bus, speech), speaker.listen(), speaker.speak())]
     try:
