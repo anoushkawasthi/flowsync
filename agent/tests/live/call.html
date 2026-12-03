@@ -68,12 +68,16 @@ while (true) {
   const test = new WebSocket(`ws://${location.host}/test`);
   test.onopen = () => test.send(JSON.stringify({ visits }));
   test.onmessage = ({ data }) => { const ask = JSON.parse(data); if (ask.say) say(ask.say); else saying?.stop(); };
+  let before = { jitterBufferDelay: 0, jitterBufferEmittedCount: 0 };
   const telling = setInterval(async () => {
     for (const [, one] of await links[3].getStats()) {
       if (one.type !== "inbound-rtp" || test.readyState !== 1) continue;
-      test.send(JSON.stringify({ visits, delay: (1000 * one.jitterBufferDelay) / one.jitterBufferEmittedCount }));
+      const held = one.jitterBufferDelay - before.jitterBufferDelay;
+      const came = one.jitterBufferEmittedCount - before.jitterBufferEmittedCount;
+      before = one;
+      if (came) test.send(JSON.stringify({ visits, delay: (1000 * held) / came }));
     }
-  }, 5000);
+  }, 1000);
   listener.port.onmessage = ({ data }) => { if (test.readyState === 1) test.send(data); };
   await new Promise((done) => { test.onclose = done; });
   clearInterval(telling);

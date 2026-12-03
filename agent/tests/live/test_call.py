@@ -182,8 +182,8 @@ class Call:
     def __init__(self) -> None:
         self.port = free_port()
         self.visits = 0
-        self.delay = 0.0
-        """How many milliseconds WebRTC itself holds the sound back, to even out how it arrives."""
+        self.delays: list[float] = []
+        """How many milliseconds WebRTC itself held the sound back in each second, to even out how it arrives."""
         self.here = asyncio.Event()
         self.heard = bytearray()
         """What the person hears."""
@@ -211,7 +211,8 @@ class Call:
                 self.heard += message
             else:
                 told = json.loads(message)
-                self.visits, self.delay = told["visits"], told.get("delay", 0.0)
+                self.visits = told["visits"]
+                self.delays += [told["delay"]] if "delay" in told else []
                 self.here.set()
         self.here.clear()
 
@@ -287,9 +288,10 @@ async def reach(program: "Program", at: int) -> None:
 
 
 def reached(program: "Program") -> int:
-    now = program._app.state.engine.health().at
-    assert isinstance(now, int)
-    return now
+    """How far the sound has come, to the piece. `SoundReached` says it only once a second."""
+    live = program.sound._live
+    assert live
+    return live._clock.reached
 
 
 def lateness(meeting: Meeting, began: int, lines: Iterable[Line]) -> list[float]:
@@ -327,7 +329,7 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
                     break
         late = lateness(meeting, began, SPOKEN)
         print(f"\n{len(SPOKEN)} lines arrived {min(late):.0f} to {max(late):.0f} ms after they were said, ", end="")
-        print(f"and {np.median(late):.0f} ms as a rule. The call itself took {call.delay:.0f} ms of that.")
+        print(f"and {np.median(late):.0f} ms as a rule. The call itself took {np.median(call.delays):.0f} ms of that.")
         assert 0 < min(late) <= max(late) < MOST_LATE
         assert [line.text for _, line in heard] == [line.text for line in SPOKEN]
         for (at, line), spoken in zip(heard, SPOKEN, strict=True):
@@ -361,6 +363,7 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
         assert through == 0
 
         # Both speak at once, and the agent still hears only the other person.
+        await asyncio.sleep(1)  # comparing the sounds held up the program, which is in the same process
         start = reached(program)
         play = program.sound.play()
         play.send(voice)
@@ -402,7 +405,9 @@ async def test_a_meeting_in_a_call(start_program: StartProgram, data: Path) -> N
         began = reached(program)
         await call.say()
         await reach(program, began + 20_000)
-        assert max(lateness(meeting, began, [one for one in SPOKEN if one.end < 15_000])) < MOST_LATE
+        late = lateness(meeting, began, [one for one in SPOKEN if one.end < 15_000])
+        print(f"After that, lines arrived {max(late):.0f} ms after they were said.")
+        assert max(late) < MOST_LATE
         await program.ask("end_meeting")
 
         # It's stopped and started, and Chrome still knows what it knew.
