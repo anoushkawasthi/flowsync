@@ -170,6 +170,17 @@ test("it reads again when the page comes back into view", async () => {
   expect(await screen.findByText("Call the printer")).toBeTruthy();
 });
 
+test("while the page is open, it reads again now and then to catch changes made away from this board", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  render(<ProjectPage />);
+  await screen.findByText("Pay the rent");
+  people = [{ name: "Asha", jobs: [job("card-z", "Call the printer")] }];
+  records = [made("synced", { title: "Rewritten on the sheet" })];
+  await act(() => vi.advanceTimersByTimeAsync(20_000));
+  expect(await screen.findByText("Call the printer")).toBeTruthy();
+  expect(await screen.findByText("Rewritten on the sheet")).toBeTruthy();
+});
+
 test("when the program can't be reached, it says so and tries again", async () => {
   vi.useFakeTimers({ shouldAdvanceTime: true });
   reachable = false;
