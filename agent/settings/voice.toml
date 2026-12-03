@@ -5,7 +5,10 @@
 speaker = "shubh_enhi_companion"
 
 # How fast it speaks, from 0.5 to 2. 1 is the voice's own speed.
-pace = 1.0
+pace = 1.12
+
+# How much its tone changes, from 0.01 to 1. Lower is steadier.
+temperature = 0.25
 
 # How loud the two chimes are, from 0 to 1: one when it's called and listens, one when the conversation is over. Its voice
 # goes up to about 0.7. 0 is silent.

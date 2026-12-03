@@ -41,7 +41,7 @@ def test_the_silence_before_the_sound_is_cut_off() -> None:
 class Talker:
     def __init__(self, pretend: PretendSarvam) -> None:
         self.told: list[ServiceHealth] = []
-        self.sarvam = Sarvam(SecretStr("made-up-key"), "somebody", 1.1, self.told.append, pretend.address)
+        self.sarvam = Sarvam(SecretStr("made-up-key"), "somebody", 1.1, 0.3, self.told.append, pretend.address)
 
     async def say(self, text: str) -> int:
         return len(b"".join([some async for some in self.sarvam.say(text)]))
@@ -55,7 +55,7 @@ async def test_two_texts_share_a_connection(sarvam: PretendSarvam) -> None:
     assert sarvam.opened == 1
     assert sarvam.headers == ["made-up-key"]
     voice = sarvam.voices[0]
-    assert (voice["speaker"], voice["pace"]) == ("somebody", 1.1)
+    assert (voice["speaker"], voice["pace"], voice["temperature"]) == ("somebody", 1.1, 0.3)
     assert (voice["output_audio_codec"], voice["speech_sample_rate"]) == ("linear16", 24_000)
 
 

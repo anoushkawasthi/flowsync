@@ -50,12 +50,15 @@ class NoVoice(Exception):
 class Sarvam:
     """Makes the sound of one text after another. Two at once have a connection each."""
 
-    def __init__(self, key: SecretStr, speaker: str, pace: float, tell: Tell, address: str = ADDRESS) -> None:
+    def __init__(
+        self, key: SecretStr, speaker: str, pace: float, temperature: float, tell: Tell, address: str = ADDRESS
+    ) -> None:
         self._key = key
         self._voice = {
             "language_code": "hi-IN",
             "speaker": speaker,
             "pace": pace,
+            "temperature": temperature,
             "speech_sample_rate": VOICE_RATE,
             "output_audio_codec": "linear16",
         }
