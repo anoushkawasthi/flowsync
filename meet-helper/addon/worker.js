@@ -101,8 +101,8 @@ chrome.runtime.onConnect.addListener((page) => {
   });
 });
 
-// A picture of the shared screen, or word that it's the same or gone, from `shots.js`. It goes to the program only while a
-// page is connected for the hand, which is always the case in a call.
+// A picture of the shared screen, or word that it's the same or gone, from `shots.js`. It goes to the program, which runs
+// from Chrome's start on, also with no page of Meet open. While the program is being started again, it's dropped.
 chrome.runtime.onMessage.addListener((message, sender) => {
   const fromMeet = sender.id === chrome.runtime.id && sender.url?.startsWith("https://meet.google.com/");
   const aboutScreen = typeof message?.screen === "string" || typeof message?.sharing === "boolean";

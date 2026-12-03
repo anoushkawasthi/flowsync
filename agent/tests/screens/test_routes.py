@@ -165,3 +165,14 @@ def test_pages_get_a_meetings_pictures_and_deleting_its_voices_deletes_them(clie
     assert client.get(f"/api/meetings/{meeting}/screens").json() == []
     assert client.get(f"/api/screens/{screen.id}").status_code == 404
     assert not any((data_folder("screens")).iterdir())
+
+
+def test_a_broken_list_never_stops_the_deleting(client: TestClient, caplog: pytest.LogCaptureFixture) -> None:
+    meeting = start(client)
+    (data_folder("screens") / f"{meeting}.json").write_text("{ not a list")
+    assert client.get(f"/api/meetings/{meeting}/screens").json() == []
+
+    end(client)
+    assert client.delete(f"/api/meetings/{meeting}/voices").status_code == 204  # so the pages were told too
+    assert not (data_folder("screens") / f"{meeting}.json").exists()
+    assert "can't be read, so it counts as empty" in caplog.text

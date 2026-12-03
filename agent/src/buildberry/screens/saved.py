@@ -39,10 +39,13 @@ def _list_file(meeting: str) -> Path:
 
 
 def screens_of(meeting: str) -> list[Screen]:
-    """A meeting's saved pictures, the oldest first."""
+    """A meeting's saved pictures, the oldest first. A list that can't be read counts as empty, and is logged."""
     try:
         return _LIST.validate_json(_list_file(meeting).read_bytes())
     except FileNotFoundError:
+        return []
+    except (OSError, ValueError) as problem:  # pydantic's ValidationError is a ValueError
+        log.warning("the list of pictures of %s can't be read, so it counts as empty: %s", meeting, problem)
         return []
 
 
@@ -65,11 +68,13 @@ def save_list(meeting: str, screens: list[Screen]) -> None:
 
 
 def delete_screens(meeting: str) -> None:
-    """Delete every picture of a meeting, and its list."""
-    for screen in screens_of(meeting):
-        for ending in ENDINGS.values():
-            (_folder() / f"{screen.id}{ending}").unlink(missing_ok=True)
-    _list_file(meeting).unlink(missing_ok=True)
+    """Delete every picture of a meeting, and its list. A file that can't be deleted is logged, and the rest go."""
+    paths = [_folder() / f"{screen.id}{ending}" for screen in screens_of(meeting) for ending in ENDINGS.values()]
+    for path in [*paths, _list_file(meeting)]:
+        try:
+            path.unlink(missing_ok=True)
+        except OSError as problem:
+            log.warning("%s couldn't be deleted: %s", path.name, problem)
 
 
 def _write(path: Path, data: bytes) -> None:
