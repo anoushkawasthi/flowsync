@@ -10,6 +10,8 @@ import {
 } from "./core/decisions";
 import { decisionLink } from "./core/link";
 import { pathInProject } from "./core/match";
+import { SERVER_NAME } from "./core/mcp";
+import { addServer, preview, type ServerEntry } from "./core/mcpConfig";
 import { groupForFile, sortDecisions } from "./core/sort";
 import { decisionText, oneLine } from "./core/text";
 
@@ -217,6 +219,78 @@ async function open(node: Node | undefined): Promise<void> {
   await vscode.env.openExternal(vscode.Uri.parse(link, true));
 }
 
+/**
+ * Keeps a copy of the decision server where its path stays the same when the extension is updated,
+ * so a project's `.mcp.json` keeps working.
+ */
+async function placeServer(context: vscode.ExtensionContext): Promise<vscode.Uri> {
+  const target = vscode.Uri.joinPath(context.globalStorageUri, "mcp.js");
+  await vscode.workspace.fs.createDirectory(context.globalStorageUri);
+  await vscode.workspace.fs.copy(vscode.Uri.joinPath(context.extensionUri, "dist", "mcp.js"), target, {
+    overwrite: true,
+  });
+  return target;
+}
+
+async function readText(uri: vscode.Uri): Promise<string | null> {
+  try {
+    return new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+  } catch {
+    return null;
+  }
+}
+
+async function addMcpServer(context: vscode.ExtensionContext): Promise<void> {
+  const folders = vscode.workspace.workspaceFolders ?? [];
+  const folder =
+    folders.length > 1
+      ? await vscode.window.showWorkspaceFolderPick({ placeHolder: "Which project should coding agents read?" })
+      : folders[0];
+  if (!folder) {
+    if (folders.length === 0) void vscode.window.showInformationMessage("Open a project folder first.");
+    return;
+  }
+  const file = vscode.Uri.joinPath(folder.uri, ".mcp.json");
+  const server = vscode.Uri.joinPath(context.globalStorageUri, "mcp.js");
+  const entry: ServerEntry = { command: "node", args: [server.fsPath] };
+  const first = addServer(await readText(file), SERVER_NAME, entry);
+  if (first.kind === "already") {
+    await placeServer(context);
+    void vscode.window.showInformationMessage(`.mcp.json already has the decision server "${SERVER_NAME}".`);
+    return;
+  }
+  if (first.kind === "taken") {
+    void vscode.window.showWarningMessage(
+      `.mcp.json already has a server named "${SERVER_NAME}" that is set up differently. Nothing was changed.`,
+    );
+    return;
+  }
+  if (first.kind === "broken") {
+    void vscode.window.showErrorMessage(`.mcp.json wasn't changed, because ${first.reason}.`);
+    return;
+  }
+  const choice = await vscode.window.showInformationMessage(
+    "Add the decision server to .mcp.json?",
+    {
+      modal: true,
+      detail:
+        `Coding agents that read ${vscode.workspace.asRelativePath(file, true)} will be able to search and read ` +
+        `this project's decisions. This goes into "mcpServers":\n\n${preview(SERVER_NAME, entry)}`,
+    },
+    "Add",
+  );
+  if (choice !== "Add") return;
+  await placeServer(context);
+  // Read again, in case the file changed while the question was open.
+  const result = addServer(await readText(file), SERVER_NAME, entry);
+  if (result.kind !== "added") {
+    void vscode.window.showWarningMessage(".mcp.json changed in the meantime. Nothing was changed; try again.");
+    return;
+  }
+  await vscode.workspace.fs.writeFile(file, new TextEncoder().encode(result.text));
+  void vscode.window.showInformationMessage(`Added "${SERVER_NAME}" to .mcp.json.`);
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   const decisions = new Decisions();
   const texts = new DecisionTexts(decisions);
@@ -244,9 +318,15 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.commands.registerCommand("buildberry.refresh", () => decisions.reload().then(() => texts.refreshOpen())),
     vscode.commands.registerCommand("buildberry.open", open),
     vscode.commands.registerCommand("buildberry.showText", showText),
+    vscode.commands.registerCommand("buildberry.addMcpServer", () => addMcpServer(context)),
     { dispose: () => clearTimeout(timer) },
   );
   void decisions.reload();
+  // Refresh the copy of the server after an update, but only where it was set up before.
+  void vscode.workspace.fs.stat(vscode.Uri.joinPath(context.globalStorageUri, "mcp.js")).then(
+    () => placeServer(context),
+    () => undefined,
+  );
 }
 
 export function deactivate(): void {}
