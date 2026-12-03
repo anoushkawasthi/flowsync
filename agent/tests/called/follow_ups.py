@@ -62,7 +62,9 @@ async def judge(claude: Claude, one: FollowUp) -> str:
         return state, records
 
     plan = (await read_order(claude, look, asked, before)).plan
-    return plan.meant_for if plan and plan.actions else "an order that does nothing"
+    if plan is None or not plan.actions:
+        return "an order that does nothing"
+    return "replace" if plan.replaces else plan.meant_for
 
 
 def _meeting(one: FollowUp) -> tuple[State, Line]:
@@ -77,7 +79,7 @@ def _meeting(one: FollowUp) -> tuple[State, Line]:
         length=None,
     )
     state = State(meeting=meeting, clock=30_000)
-    ideas = (("card-rest", "Use REST for the API"), ("card-graphql", "Use GraphQL for the API"))
+    ideas = (("card-next", "Keep Next.js for the frontend"), ("card-vite", "Move the frontend to Vite"))
     for number, (card, text) in enumerate(ideas, start=1):
         action = AddCard(card=card, kind="idea", text=text)
         state.steps.append(Step(number=number, at=number * 1000, author=Author(kind="agent"), lines=(), action=action))

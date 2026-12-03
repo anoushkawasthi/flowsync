@@ -12,6 +12,7 @@ export default (phase: string): NextConfig => ({
   turbopack: { root: path.join(import.meta.dirname, "..") },
   devIndicators: false,
   agentRules: false,
+  experimental: { agentUpgrade: false },
   reactStrictMode: true,
   // `scripts/check` runs the typecheck by itself.
   typescript: { ignoreBuildErrors: true },

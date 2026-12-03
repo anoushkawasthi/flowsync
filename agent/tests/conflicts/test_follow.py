@@ -5,8 +5,15 @@ from typing import TYPE_CHECKING
 import pytest
 
 from buildberry.claude.pretend import Reply
+from buildberry.contracts.events import (
+    AnswerConflict,
+    ConflictQuestion,
+    ConflictQuestionAsked,
+    FinalQuestion,
+    FinalQuestionAsked,
+    OlderDecision,
+)
 from buildberry.contracts.events import AnswerFinal as Answer
-from buildberry.contracts.events import FinalQuestion, FinalQuestionAsked
 from buildberry.contracts.inside import StepsProposed
 from buildberry.contracts.steps import AddCard, Author, CardChanges, ChangeCard, Withdraw
 from buildberry.notes import follow as writing
@@ -105,6 +112,29 @@ async def test_an_order_by_voice_is_a_tap_on_final_too(room: "Room") -> None:
     final = ChangeCard(card="card-graphql", changes=CardChanges(kind="decision"))
     await room.publish(StepsProposed(author=Author(kind="person", name="Asha"), lines=(), actions=(final,)))
     await room.until(lambda: room.questions)
+
+
+async def test_an_order_that_replaces_an_earlier_decision_leaves_nothing_to_ask(room: "Room") -> None:
+    await room.write(decided(REST))
+    await room.add("graphql", GRAPHQL)
+    final = ChangeCard(card="card-graphql", changes=CardChanges(kind="decision"))
+    shared = decided(REST).shared
+    older = OlderDecision(record=EARLIER, title=REST, decided_at=shared.decided_at, reason="GraphQL takes its place.")
+    question = ConflictQuestion(id="question-ordered", card="card-graphql", against=(older,))
+    await room.publish(
+        StepsProposed(author=Author(kind="person", name="Asha"), lines=(), actions=(final,)),
+        ConflictQuestionAsked(at=None, question=question),
+        AnswerConflict(request="ordered", by="Asha", question=question.id, answer="replace"),
+    )
+    await room.saved_everywhere(
+        lambda records: (
+            {"rest-for-the-api", "graphql-for-everything"} <= records.keys()
+            and records["rest-for-the-api"].status == "replaced"
+            and records["graphql-for-everything"].replaces == (EARLIER,)
+            and records["graphql-for-everything"].status == "final"
+        )
+    )
+    assert room.questions == () and room.judge.judged == []
 
 
 async def test_bringing_an_earlier_decision_onto_the_board_settles_nothing(room: "Room") -> None:

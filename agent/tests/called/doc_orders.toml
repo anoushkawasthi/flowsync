@@ -1,0 +1,54 @@
+# Orders about the planning doc, made up. `talk` is what was said before, and `words` are said to the agent by Asha.
+# `doc` are words of the idea that goes into the planning doc, and `board` those of the card that goes on the board.
+# Without them nothing does. `says` is what the last answer has to match. With `asks` it asks something back, and `then` is what Asha replies to that.
+
+[[order]]
+talk = [
+    "Menu phone pe kholne mein bahut time lagta hai jab canteen mein network nahi hota.",
+    "Haan, toh menu ko phone mein save kar sakte hain, phir bina internet ke bhi khul jayega.",
+]
+words = "{agent}, yeh idea planning doc mein daal do."
+doc = ["menu", "offline|internet|network|connection"]
+
+[[order]]
+talk = [
+    "People keep asking what the most popular dish is.",
+    "We could send everybody a short summary on Friday with the top five dishes of the week.",
+]
+words = "{agent}, can you put this in the planning doc?"
+doc = ["dishes", "friday|week"]
+says = "\\b(?:it's|it is|added|done)\\b"
+
+[[order]]
+talk = [
+    "Counter pe line bahut lambi ho jaati hai lunch mein.",
+    "Ek QR code laga dete hain table pe, log wahin se order kar lenge. Kabir pehle uska design bana sakta hai.",
+]
+words = "{agent}, Kabir ke liye QR code design karne ka job bana do, aur idea planning doc mein bhi daal do."
+doc = ["qr", "table"]
+board = ["qr"]
+
+[[order]]
+talk = [
+    "Teen cheezein ho sakti hain, loyalty points, festival wala menu, ya feedback form.",
+    "Teeno theek hain, par abhi ek hi ke baare mein sochte hain.",
+]
+words = "{agent}, unmein se ek idea planning doc mein daal do."
+asks = true
+then = "Festival wala menu."
+doc = ["festival", "menu"]
+
+[[order]]
+talk = [
+    "Login page ka colour badalna chahiye kya?",
+    "Pehle purane notes dekh lete hain.",
+]
+words = "{agent}, planning doc toh ab kaafi lamba ho gaya hai."
+
+[[order]]
+talk = [
+    "Kitchen ko pata hi nahi chalta ki kaunsi dish khatam ho gayi.",
+    "Ek button de dete hain unko, jisse dish sold out mark ho jaye.",
+]
+words = "{agent}, yeh idea board pe daal do, planning doc mein nahi."
+board = ["sold out|button"]

@@ -34,8 +34,10 @@ function ports() {
 
 /** Chrome with the add-on, and the program at the other end of it. */
 class Browser {
-  /** What the program was told last, or null while it doesn't run. @type {any} */
+  /** What the program was told last about the hand, or null while it doesn't run. @type {any} */
   told = null;
+  /** What the program was told about a shared screen. @type {any[]} */
+  screens = [];
   starts = 0;
   up = false;
   /** The call that the program wants, as `hand.py` passes it on. @type {{ request: string, call: string } | null} */
@@ -56,11 +58,15 @@ class Browser {
   /** @type {Function[]} */
   #onInstalled = [];
   /** @type {Function[]} */
+  #onMessage = [];
+  /** @type {Function[]} */
   #onUpdated = [];
 
   constructor() {
     const runtime = {
+      id: "made-up-add-on",
       getManifest: () => manifest,
+      onMessage: { addListener: (/** @type {Function} */ take) => this.#onMessage.push(take) },
       onInstalled: { addListener: (/** @type {Function} */ take) => this.#onInstalled.push(take) },
       onStartup: { addListener: () => undefined },
       onConnect: { addListener: (/** @type {Function} */ take) => this.#onConnect.push(take) },
@@ -69,7 +75,10 @@ class Browser {
         const [worker, program] = ports();
         this.starts += 1;
         this.#program = program;
-        program.onMessage.addListener((/** @type {any} */ now) => { this.told = now; });
+        program.onMessage.addListener((/** @type {any} */ now) => {
+          if ("screen" in now || "sharing" in now) this.screens.push(now);
+          else this.told = now;
+        });
         program.onDisconnect.addListener(() => { this.#program = this.told = null; });
         setTimeout(() => { if (this.#program === program) this.#say(); }, 50);
         return worker;
@@ -139,6 +148,11 @@ class Browser {
     this.#say();
   }
 
+  /** A one-off message to the worker, as `chrome.runtime.sendMessage` sends it. @param {unknown} message @param {object} sender */
+  send(message, sender) {
+    for (const take of this.#onMessage) take(JSON.parse(JSON.stringify(message)), sender);
+  }
+
   stopProgram() {
     const program = this.#program;
     this.#program = this.told = null;
@@ -187,6 +201,9 @@ class Browser {
             window.ports.push(page);
             for (const take of this.#onConnect) take(Object.assign(worker, { sender: { tab: { id } } }));
             return page;
+          },
+          sendMessage: async (/** @type {unknown} */ message) => {
+            this.send(message, { id: "made-up-add-on", url: window.location.href });
           },
         },
       },
@@ -354,6 +371,22 @@ test("a page that was open before the add-on gets it, and the others don't get i
   early.personPresses();
   pass(10);
   assert.deepEqual([early.up, early.presses], [false, 1]);
+});
+
+test("pictures of a shared screen go to the program from Meet's pages, and nothing else does", () => {
+  inACall();
+  const fromMeet = { id: "made-up-add-on", url: "https://meet.google.com/abc-defg-hij" };
+  const picture = { screen: "UklGRg==", type: "image/webp" };
+  browser.send(picture, fromMeet);
+  browser.send({ sharing: true }, fromMeet);
+  browser.send({ sharing: false }, fromMeet);
+  browser.send(picture, { id: "another-add-on", url: fromMeet.url });
+  browser.send(picture, { id: "made-up-add-on", url: "https://evil.example/" });
+  browser.send({ up: true }, fromMeet);
+  browser.send("text", fromMeet);
+  pass(1);
+  assert.deepEqual(browser.screens, [picture, { sharing: true }, { sharing: false }]);
+  assert.deepEqual(hand(), RIGHT); // the hand is as it was
 });
 
 test("it opens the call that the program wants, and joins it with one press", async () => {

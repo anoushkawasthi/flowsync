@@ -9,5 +9,5 @@
 - `dialogue.py`: plays the test dialogue through all of it and compares what came out with the right answers
 
 Claude only ever proposes. The hub makes the steps, and what it may not do is refused there. Only a person's answer
-makes something final.
+makes something final. What's final already gets no second card and isn't asked about again.
 """

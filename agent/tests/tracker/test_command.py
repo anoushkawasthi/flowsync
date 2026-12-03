@@ -1,5 +1,6 @@
 """`buildberry tracker`, with a made-up `.env`."""
 
+import json
 from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -50,14 +51,42 @@ def test_the_steps_and_the_script(env: Path, run: Run) -> None:
     assert env.stat().st_mode & 0o777 == 0o600
 
 
+def test_the_manifest_does_not_need_a_secret(env: Path, run: Run) -> None:
+    before = env.read_bytes()
+    result = run("--manifest")
+    assert result.exit_code == 0
+    assert json.loads(result.output)["oauthScopes"] == [
+        "https://www.googleapis.com/auth/spreadsheets.currentonly",
+        "https://www.googleapis.com/auth/drive.file",
+        "https://www.googleapis.com/auth/drive.metadata",
+    ]
+    assert env.read_bytes() == before
+
+
 def test_a_sheet_that_works(google: "Google", run: Run) -> None:
     google.add_to_list("Product", "Rides")
+    (doc,) = google.do("docs")
+    google.do("edit_doc", doc["id"], "", "Keep this planning note.")
+    (before,) = google.do("docs")
     result = run("--check")
     assert result.exit_code == 0, result.output
     assert "The sheet works." in result.output
+    assert "The planning doc works. The test idea was removed." in result.output
     assert "nothing under Team yet" in result.output
     assert google.jobs == []
+    (after,) = google.do("docs")
+    assert (after["text"], after["revision"]) == (before["text"], before["revision"] + 2)
     assert run("--check").exit_code == 0
+
+
+def test_checking_an_old_script_still_checks_the_sheet(google: "Google", run: Run) -> None:
+    google.do("legacy", True)
+    result = run("--check")
+    assert result.exit_code == 0, result.output
+    assert "The sheet works." in result.output
+    assert result.output.count("follow the upgrade steps") == 1
+    assert "The planning doc works." not in result.output
+    assert google.jobs == [] and google.do("docs")[0]["text"] == "\n"
 
 
 def test_the_address_is_asked_for_and_kept(google: "Google", env: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -84,6 +113,14 @@ def test_google_does_not_answer(google: "Google", run: Run, trouble: str, said: 
     assert result.exit_code == 1
     assert "It doesn't work yet." in result.output and said in result.output
     assert google.address not in result.output and "made-up-secret" not in result.output
+
+
+def test_google_never_answers(google: "Google", run: Run, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(sheet, "SECONDS", 0.2)
+    google.do("trouble", "hangs")
+    result = run("--check")
+    assert result.exit_code == 1 and "Google took too long to answer" in result.output
+    assert google.do("posts") == sheet.TRIES
 
 
 def test_the_sheet_is_not_set_up(new_google: "Google", run: Run) -> None:

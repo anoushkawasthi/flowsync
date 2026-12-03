@@ -14,12 +14,13 @@ import time
 import tomllib
 from collections import defaultdict
 from dataclasses import dataclass, field
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 from typing import Any, Literal
 
-from buildberry.answer import Answered, Asked, LookedUp, write_answer
+from buildberry.answer import Answered, Asked, LookedUp, Lookups, write_answer
 from buildberry.answer.look_up import NOT_FOUND, ONE_SECOND
+from buildberry.answer.project import NOTHING_CHECKED
 from buildberry.brand import brand
 from buildberry.called.calls import called_settings
 from buildberry.called.dialogue import decisions, record_of
@@ -28,7 +29,11 @@ from buildberry.claude.options import ClaudeSettings
 from buildberry.contracts.events import Line, Meeting, Speaker
 from buildberry.contracts.steps import AddCard, Author, CardChanges, ChangeCard, Step
 from buildberry.hub.state import State
+from buildberry.lookups import jobs
+from buildberry.lookups.jobs import JobsAsked
+from buildberry.lookups.progress import ProgressAsked
 from buildberry.settings import load
+from buildberry.tracker.rows import Saved, read_meeting
 
 MOST_USD = 0.7
 HERE = Path(__file__).parent
@@ -45,7 +50,12 @@ class Question:
     must: list[str] = field(default_factory=list)
     must_not: list[str] = field(default_factory=list)
     looked_up: bool = False
+    looks_at: str | None = None
+    """What it has to look up in the project: `progress`, `jobs` for everybody's, or `jobs Kabir`."""
+    voice_named: bool = True
     most_sentences: int = 2
+    talk: list[list[str]] | None = None
+    """Another talk before it, in a meeting with nothing on its board."""
 
 
 @dataclass(frozen=True)
@@ -59,7 +69,7 @@ class Tried:
     wrong: list[str]
 
 
-def what_is_wrong(one: Question, answered: Answered, traces: list[Trace]) -> list[str]:
+def what_is_wrong(one: Question, answered: Answered, traces: list[Trace], looked_at: str | None) -> list[str]:
     if answered.kind != one.kind:
         return [f"it's taken as {answered.kind}"]
     if one.kind != "answer":
@@ -72,6 +82,10 @@ def what_is_wrong(one: Question, answered: Answered, traces: list[Trace]) -> lis
     searches = sum(len(trace.tools) for trace in traces)
     if one.looked_up != (searches > 0):
         wrong.append(f"it searched {searches} times")
+    if one.looks_at != looked_at:
+        wrong.append(f"it looked at {looked_at}")
+    if any(nothing in text for nothing in NOTHING_CHECKED.values()):
+        wrong.append("it couldn't say what it found")
     if one.looked_up and any(text.endswith(nothing) for nothing in NOT_FOUND.values()):
         wrong.append("it found nothing")
     said = text
@@ -92,15 +106,17 @@ def the_meeting(made_up: dict[str, Any], one: Question) -> tuple[State, Line]:
     )
     state = State(meeting=meeting)
     voices = {name: f"speaker-{number}" for number, name in enumerate(people, start=1)}
-    state.speakers = {voice: Speaker(id=voice, name=name) for name, voice in voices.items()}
-    lines = [*made_up["talk"], [one.who, one.words.replace("{agent}", brand().agent.name)]]
-    for number, (who, text) in enumerate(lines, start=1):
-        at = number * 5000
+    state.speakers = {
+        voice: Speaker(id=voice, name=name) for name, voice in voices.items() if one.voice_named or name != one.who
+    }
+    talk = made_up["talk"] if one.talk is None else one.talk
+    for number, (who, words) in enumerate([*talk, [one.who, one.words]], start=1):
+        at, text = number * 5000, words.replace("{agent}", brand().agent.name)
         line = Line(id=f"line-{number}", speaker=voices[who], text=text, start=at, end=at + 4000, settled=True)
         state.lines[line.id] = line
-    state.clock = len(lines) * 5000 + 4000
+    state.clock = line.end
     actions: list[AddCard | ChangeCard] = []
-    for card in made_up["cards"]:
+    for card in made_up["cards"] if one.talk is None else ():
         status = card.get("status")
         kind = "idea" if card["kind"] == "decision" else card["kind"]
         new = {name: value for name, value in card.items() if name not in ("id", "status", "kind")}
@@ -116,10 +132,38 @@ def the_meeting(made_up: dict[str, Any], one: Question) -> tuple[State, Line]:
     return state, line
 
 
+def the_lookups(made_up: dict[str, Any], state: State, looked_at: list[str]) -> Lookups:
+    """The real words of the lookups, about what's made up."""
+    assert state.meeting is not None
+    before = state.meeting.model_copy(
+        update={"id": "meeting-before", "title": "Start", "began_at": state.meeting.began_at - timedelta(days=7)}
+    )
+    earlier = State(meeting=before)
+    for number, job in enumerate(made_up["jobs_before"], start=1):
+        due = date.today() + timedelta(days=job["due_in"]) if "due_in" in job else None
+        action = AddCard(card=f"card-before-{number}", kind="job", text=job["text"], owner=job["owner"], due=due)
+        earlier.replay.apply(Step(number=number, at=number, author=Author(kind="agent"), lines=(), action=action))
+    meetings = {one.meeting.id: read_meeting(one) for one in (state, earlier) if one.meeting}
+    saved = Saved(latest=state.meeting.id, meetings=meetings, records={})
+
+    async def progress(_: ProgressAsked) -> str:
+        looked_at.append("progress")
+        return str(made_up["github"]).strip()
+
+    async def jobs_of(asked: JobsAsked) -> str:
+        if "progress" not in looked_at:
+            looked_at.append(f"jobs {asked.who}" if asked.who else "jobs")
+        return jobs.say(saved, asked)
+
+    return Lookups(progress, jobs_of)
+
+
 async def ask(claude: Claude, traces: list[Trace], made_up: dict[str, Any], one: Question) -> Tried:
     settings = called_settings()
     records = {record.shared.id: record for record in (record_of(card, "corrected") for card in decisions("corrected"))}
     state, line = the_meeting(made_up, one)
+    looked_at: list[str] = []
+    lookups = the_lookups(made_up, state, looked_at)
     began, first = time.monotonic(), None
 
     def say(piece: str) -> None:
@@ -135,10 +179,11 @@ async def ask(claude: Claude, traces: list[Trace], made_up: dict[str, Any], one:
         settings.lines_before,
         say,
         lines_of_meeting=settings.lines_of_meeting,
-        jobs_before=made_up["jobs_before"],
         looked_up=LookedUp(settings.looked_up_minutes),
+        lookups=lookups,
     )
-    return Tried(answered, first, time.monotonic() - began, [*traces], what_is_wrong(one, answered, traces))
+    wrong = what_is_wrong(one, answered, traces, looked_at[0] if looked_at else None)
+    return Tried(answered, first, time.monotonic() - began, [*traces], wrong)
 
 
 async def main(times: int, about: str | None) -> None:
@@ -146,18 +191,18 @@ async def main(times: int, about: str | None) -> None:
     questions = [one for one in (Question(**ask) for ask in made_up["ask"]) if about in (None, one.about)]
     traces: list[Trace] = []
     every: list[Trace] = []
-    tried: dict[str, list[Tried]] = defaultdict(list)
+    tried: dict[int, list[Tried]] = defaultdict(list)
     settings = load("claude", ClaudeSettings).model_copy(update={"offline": False})
     async with Claude(settings, on_trace=traces.append) as claude:
         for _ in range(times):
-            for one in questions:
+            for number, one in enumerate(questions):
                 done = await ask(claude, traces, made_up, one)
                 every += done.traces
-                tried[one.words].append(done)
+                tried[number].append(done)
                 if sum(trace.usd for trace in every) > MOST_USD:
                     sys.exit(f"It has cost more than ${MOST_USD}.")
-    for one in questions:
-        answers = tried[one.words]
+    for number, one in enumerate(questions):
+        answers = tried[number]
         good = sum(not done.wrong for done in answers)
         print(f"{good} of {times}  {one.about}: {one.words}")
         for done in answers:
@@ -165,7 +210,7 @@ async def main(times: int, about: str | None) -> None:
             print(f"    {seconds}  {done.answered.kind}: {done.answered.text}  {'; '.join(done.wrong)}")
             for tool in (tool for trace in done.traces for tool in trace.tools):
                 print(f"        {tool.tool}: {tool.input} {tool.problem}")
-    always = sum(all(not done.wrong for done in tried[one.words]) for one in questions)
+    always = sum(all(not done.wrong for done in answers) for answers in tried.values())
     good = sum(not done.wrong for answers in tried.values() for done in answers)
     print(f"\n{always} of {len(questions)} questions passed all {times} times")
     print(f"{good} of {len(questions) * times} answers were good")

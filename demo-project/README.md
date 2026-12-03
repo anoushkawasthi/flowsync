@@ -46,7 +46,7 @@ The tests make a database of their own and delete it afterwards, so your orders 
 
 ## The API
 
-Everything is JSON. All of it except signing up and logging in needs the cookie that a login sets.
+Everything is JSON. All of it except signing up and logging in needs the cookie that a login sets. Logging out is the exception to both: it works without the cookie, and answers 204 with no body.
 
 | Address | What it does |
 |---|---|

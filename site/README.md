@@ -10,24 +10,27 @@ The pages people see during and after a meeting. It's a static Next.js build tha
 | `/board?meeting=<id>` | The board of a past meeting. With `&card=<id>`, it opens at that card and marks it for a moment |
 | `/decisions` | Every decision on a map: a column for each meeting, a row for each area, and lines for what replaced, depends on or conflicts with what. It's also a list, which is what a phone opens. The search goes through both |
 | `/decision?id=<id>` | One decision: the choice, the reason, what was turned down, its conditions, owner and history, the exact words and the voice |
+| `/tour` | What the product does, for somebody new: the story of one made-up decision, told by scrolling, from the talk to the pull request. It needs no meeting |
 
 ## Run it
+
+You need macOS or Linux, [Node.js](https://nodejs.org) 22 and [uv](https://docs.astral.sh/uv/). On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
 
 ```sh
 npm ci && npm run build
 cd ../agent && uv run buildberry play-sample
 ```
 
-Then open the address it prints. It plays a short made-up meeting into the board and needs no keys.
+Then open the address it prints, and go to `/board`. It plays a short made-up meeting into the board and needs no keys.
 
-To work on the pages, keep a program running and start the site beside it. The program has to know the site's address, because it refuses pages from any other:
+To work on the pages, keep a program running in one terminal and start the site in a second one. The program has to know the site's address, because it refuses pages from any other:
 
 ```sh
 BUILDBERRY_HUB_PAGES=http://localhost:3000 uv run --project ../agent python tests/program.py --from-page
 npm run dev
 ```
 
-`tests/program.py` is the real program with the sample meeting and a scripted agent that answers *Ask*, *Call on* and *Stop*. With `--from-page` the meeting begins when a page starts one, and that page's microphone opens, but the words are the sample's. `--until question` (or `hand`, `speaking`, `end`) goes there at once, and `--speed 0` stays there. `--call in_call` adds a made-up meeting room, so a page can bring the agent into a call. `--call refused` (or `signed_out`, `not_let_in`, `wrong_link`, `no_room`) goes wrong that way first, and `--call asking` waits to be let in. The next try gets in. `--clash` makes up a new decision that goes against the sample's polling, so the board asks *Replace, keep both, or cancel?*. `BUILDBERRY_PROGRAM` names the program's address if it isn't `http://127.0.0.1:8790`.
+`tests/program.py` is the real program with the sample meeting and a scripted agent that answers *Ask*, *Call on* and *Stop*. With `--from-page` the meeting begins when a page starts one, and that page's microphone opens, but the words are the sample's. `--until question` (or `clash`, `hand`, `speaking`, `end`) goes there at once, and `--speed 0` stays there. `--call in_call` adds a made-up meeting room, so a page can bring the agent into a call. `--call refused` (or `signed_out`, `not_let_in`, `wrong_link`, `no_room`) goes wrong that way first, and `--call asking` waits to be let in. After `refused`, `signed_out`, `not_let_in` or `wrong_link`, the next try gets in. `--clash` makes up a new decision that goes against the sample's polling, so the board asks *Replace, keep both, or cancel?*. `BUILDBERRY_PROGRAM` names the program's address if it isn't `http://127.0.0.1:8790`.
 
 ## Sound at the table
 
@@ -75,7 +78,8 @@ One turns into the other in a single move. With *reduce motion* on, each state i
 | `src/components/call/call.ts` | What a page shows about a call: the form, the way in, what went wrong, or the board. No drawing |
 | `src/components/decisions/decisions.ts` | What the decision pages show: the ties, the areas, the search, the talk around the words, and why there's no voice. No drawing |
 | `src/components/decisions/plan.ts` | Where everything on the map goes, and the way each line takes |
-| `src/components/board/moves.tsx`, `src/components/decisions/moves.tsx`, `src/lib/motion.ts` | What moves when one scene becomes the next |
+| `src/components/tour/story.ts` | What the tour tells: its scenes, the steps in each, and the made-up decision. No drawing |
+| `src/components/board/moves.tsx`, `src/components/decisions/moves.tsx`, `src/components/tour/moves.tsx`, `src/lib/motion.ts` | What moves when one scene becomes the next |
 | `src/app/style.css` | The look from `design/look/`. `controls.css` has what the pages need beyond it |
 
 The messages and the names people see come from `contracts/`.

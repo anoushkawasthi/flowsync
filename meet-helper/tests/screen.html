@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A call like Google Meet's, with a shared screen</title>
+<style>
+  body { margin: 0; display: grid; grid-template-columns: 1fr 260px; gap: 12px; background: #202124; color: #fff; font: 14px sans-serif; }
+  #tiles { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 8px; }
+  [data-participant-id] { position: relative; background: #3c4043; border-radius: 8px; }
+  video { width: 100%; display: block; }
+</style>
+<!-- Laid out as in a real call: each video is a few wrappers deep in its tile. A person's tile has their name twice,
+     and one of them has a second video that shows nothing. The shared screen's tile has no name, only its buttons. -->
+<div id="tiles">
+  <div data-participant-id="spaces/abc/devices/1" data-requested-participant-id="spaces/abc/devices/1">
+    <div><div data-layout="roi-crop"><div><div data-ssrc="1"><video data-shade="10" data-width="1280" data-height="720"></video></div></div>
+      <div data-ssrc="1"><video data-shade="10" data-width="0" data-height="0"></video></div></div></div>
+    <div>Asha</div><div>Asha</div>
+  </div>
+  <div data-participant-id="spaces/abc/devices/2" data-requested-participant-id="spaces/abc/devices/2">
+    <div><div data-layout="roi-crop"><div><div data-ssrc="2"><video data-shade="20" data-width="480" data-height="270"></video></div></div></div></div>
+    <div>Kabir</div><div>Kabir</div>
+  </div>
+  <div data-participant-id="spaces/abc/devices/3" data-requested-participant-id="spaces/abc/devices/3">
+    <div><div data-layout="roi-crop"><div><div data-ssrc="3"><video data-shade="30" data-width="640" data-height="360"></video></div></div></div></div>
+    <div>Meera</div><div>Meera</div>
+  </div>
+  <div data-participant-id="spaces/abc/devices/4" data-requested-participant-id="spaces/abc/devices/4" id="presentation">
+    <div><div data-layout="roi-crop"><div><div data-ssrc="4"><video data-shade="200" data-width="2057" data-height="987"></video></div></div></div></div>
+    <div>
+      <button aria-label="Zoom in"><i>zoom_in</i>Zoom in</button>
+      <button aria-label="Open in new window"><i>open_in_new</i>Open in new window</button>
+      <button aria-label="Enter Full Screen"><i>open_in_full</i>Enter Full Screen</button>
+    </div>
+  </div>
+</div>
+<aside>
+  <div role="list" aria-label="Participants">
+    <div role="listitem">Asha</div>
+    <div role="listitem">Kabir (Presentation)</div>
+    <div role="listitem">Meera</div>
+  </div>
+  <div aria-label="Chat">
+    <p>Meera: zoom in on the button, or open in new window?</p>
+  </div>
+</aside>
+<script>
+// A video in jsdom has no size and draws nothing. These have the size in their data, and the made-up canvas draws their
+// shade. `call` is for the test.
+(() => {
+  const size = (video) => {
+    Object.defineProperty(video, "videoWidth", { configurable: true, get: () => Number(video.dataset.width ?? 0) });
+    Object.defineProperty(video, "videoHeight", { configurable: true, get: () => Number(video.dataset.height ?? 0) });
+  };
+  document.querySelectorAll("video").forEach(size);
+  const presentation = document.getElementById("presentation");
+  window.call = {
+    size,
+    presentation,
+    screen: presentation.querySelector("video"),
+    stopSharing: () => presentation.remove(),
+    startSharing: () => document.getElementById("tiles").append(presentation),
+  };
+})();
+</script>

@@ -17,8 +17,9 @@ from typing import Literal
 from ..brand import brand
 from ..hearing.letters import HINDI, EnglishLetters
 
-type Kind = Literal["question", "order", "unfinished", "bare", "hello", "bye", "stop"]
-"""`unfinished`: something was said to it, and it's neither a question nor an order yet. `bare`: only its name.
+type Kind = Literal["question", "order", "unfinished", "bare", "hello", "bye", "stop", "end"]
+"""`unfinished`: something was said to it, and it's neither a question nor an order yet. `bare`: only its name. `end`:
+it's told to end the meeting.
 
 After a `hello` often comes more, like after its name alone.
 """
@@ -64,11 +65,15 @@ _QUESTION = re.compile(
 )
 _DO = r"(?:kar|karo|karna|kardo|kar do|kar lo|kar lena|kar dena|karlo|kijiye|lo|lena|do|dena)"
 _NOTE = rf"(?:note|record)(?: (?:{_DO}|this|that|it|down))+|note that|likh {_DO}|likho|yaad rakh(?:o|na|lo)|remember"
+_DOC = r"(?:planning|plan) (?:docs?|document|file)"
+_PUT = rf"(?:daal|dal|likh|rakh|jod|(?:add|save|note|put) kar) ?{_DO}|daalo|dalo|rakho|jodo"
+_PLAN = rf"{_DOC} (?:mein|me|main|mai|pe|par)\b.{{0,40}}\b(?:{_PUT})|(?:put|add|save|write|drop)\b.{{1,60}}\b{_DOC}"
+"""It's told to put something into the planning doc."""
 _ORDER = re.compile(
-    rf"\b(?:{_NOTE}|undo|revert|wapas|hata {_DO}|hatao|(?:add|change|update|assign|mark|set) (?:{_DO}|\w+ as)"
+    rf"\b(?:{_NOTE}|undo|revert|wapas|hata {_DO}|hatao|(?:add|change|replace|update|assign|mark|set) (?:{_DO}|\w+ as)"
     r"|final (?:hai|karo|kar|kardo|rakho|maano)|(?:is|that's|thats|it's|mark it) final|make (?:\w+ ){1,6}final"
     r"|finali[sz]e"
-    r"|(?:sirf|only|just|bas) (?:ek |an? )?idea|idea (?:hi )?(?:hai|rakho)|owner)\b",
+    rf"|(?:sirf|only|just|bas) (?:ek |an? )?idea|idea (?:hi )?(?:hai|rakho)|owner|{_PLAN})\b",
     re.I,
 )
 _ONLY_NOTE = re.compile(rf"^\W*(?:please |zara |ek cheez )*(?:{_NOTE})(?: ki| please| na)*\W*$", re.I)
@@ -89,6 +94,23 @@ _THANKS = re.compile(
     r"sahi(?: hai)?|theek hai|okay|ok|got it|wah|sorry)\W*)+$",
     re.I,
 )
+_END = r"(?:end|stop|finish|close|wrap up|conclude|khatam|khatm|band|over)"
+_MEETING = r"(?:(?:the|this|our|yeh|ye|is|apni|hamari|aaj ki) )?(?:meeting|call)(?: ko)?"
+_KAR_DO = (
+    r"(?:kar ?do|karo|kar ?dijiye|kijiye|kar ?dena|karna|kar ?dete hain|karte hain"
+    r"|kar (?:sakte|sakti) (?:ho|hai)(?: kya)?)"
+)
+_NOW = r"(?:now|here|for (?:today|now)|then|please|pls|ab|abhi|yahin|yahi|na|bas|toh|to|zara|thanks|thank you|bye)"
+_ENDS_THE_MEETING = re.compile(
+    rf"^\W*(?:(?:{_OPENERS}|{_NOW}|just|now|all ?right|(?:can|could|will|would) you|you can|let's|lets|let us)\W+)*"
+    rf"(?:(?:end|stop|finish|close|wrap up|conclude) {_MEETING}"
+    rf"|{_MEETING}(?: {_NOW})* {_END} {_KAR_DO}"
+    rf"|{_END} {_KAR_DO} {_MEETING})"
+    rf"(?:\W+{_NOW})*\W*$",
+    re.I,
+)
+"""The whole sentence, so that "meeting khatam karne se pehle" and "end the meeting page" aren't it."""
+
 _ABOUT_IT_NEXT = re.compile(
     r"^(?:'s|’s|ne|ko|k[aeio]|se|pe|par|me|mein|tak|wal[aei]|bhi|hi|jais[aei]|aur|and|or|ya|is|was|has|had|does|should|"
     r"naam|name|app|demo|model|tool|feature|live|"
@@ -149,6 +171,11 @@ def tells_to_stop(text: str) -> bool:
     return stop is not None and not shape(text[stop.end() :])
 
 
+def ends_the_meeting(sentence: str) -> bool:
+    """Whether this sentence, said to the agent, tells it to end the meeting."""
+    return _ENDS_THE_MEETING.match(sentence) is not None
+
+
 def _meant(earlier: list[str], before: str, after: str, later: list[str]) -> Said | None:
     """What's said to the agent, with its name between `before` and `after` in one of these sentences."""
     comma_before = before.rstrip().endswith(",")
@@ -160,6 +187,8 @@ def _meant(earlier: list[str], before: str, after: str, later: list[str]) -> Sai
             return Said("bye", said_before, _join(*earlier, *later))
         if _ONLY_OPENERS.match(before):
             return _after_the_name(earlier, before, [after, *later])
+        if ends_the_meeting(said_before):
+            return Said("end", said_before, _join(*earlier, *later))
         stop = _STOP.match(said_before)
         if not (stop or shape(before + ("?" if "?" in after else ""))):
             return None
@@ -190,6 +219,9 @@ def _after_the_name(earlier: list[str], before: str, sentences: list[str]) -> Sa
             return Said("hello", before.strip(" ,"), _join(*earlier))
         return Said("bare", "", _join(*rest))
     sentences[0] = sentences[0].lstrip(" ,:;!?.…–—-")
+    kind, words, others = split(sentences)
+    if kind == "end":
+        return Said(kind, words, _join(*rest, *others))
     if len(sentences) == 1 and _HELLO.match(sentences[0]):
         return Said("hello", sentences[0].strip(" ,.!"), _join(*rest))
     if _BYE.match(sentences[0]) or re.match(r"^by\W*$", sentences[0], re.I):  # "by" is what's often heard for "bye"
@@ -208,6 +240,8 @@ def _after_the_name(earlier: list[str], before: str, sentences: list[str]) -> Sa
 def split(sentences: list[str]) -> tuple[Kind, str, list[str]]:
     """What in these sentences is for the agent, when its name came just before: up to the first question or order."""
     for place, sentence in enumerate(sentences):
+        if ends_the_meeting(sentence):
+            return "end", sentence, [*sentences[:place], *sentences[place + 1 :]]
         if kind := shape(sentence):
             end = place + 1
             if _ONLY_NOTE.match(sentence):

@@ -9,6 +9,7 @@ A store belongs to the thread that opened it.
 
 import fcntl
 import sqlite3
+import threading
 from collections.abc import Iterator
 from contextlib import contextmanager
 from datetime import UTC, datetime, timedelta
@@ -70,6 +71,10 @@ KEEP_REQUESTS = timedelta(days=1)
 """A page that was away for longer than this starts over, and sends nothing again."""
 
 
+_OPENING = threading.Lock()
+"""One thread at a time opens a store. SQLite doesn't wait for another one while a new file is switched to WAL."""
+
+
 class StoreInUse(Exception):
     """Another copy of the program is writing to this data folder."""
 
@@ -78,11 +83,12 @@ class Store:
     def __init__(self, folder: Path | None = None) -> None:
         self._folder = folder or data_folder("hub")
         self._lock: IO[str] | None = None
-        self._file = sqlite3.connect(self._folder / "hub.sqlite3", isolation_level=None)
-        self._file.execute("PRAGMA journal_mode = WAL")
-        self._file.execute("PRAGMA synchronous = NORMAL")
-        self._file.execute("PRAGMA secure_delete = ON")  # what's deleted is overwritten, and not only left out
-        self._file.executescript(TABLES)
+        with _OPENING:
+            self._file = sqlite3.connect(self._folder / "hub.sqlite3", isolation_level=None)
+            self._file.execute("PRAGMA journal_mode = WAL")
+            self._file.execute("PRAGMA synchronous = NORMAL")
+            self._file.execute("PRAGMA secure_delete = ON")  # what's deleted is overwritten, and not only left out
+            self._file.executescript(TABLES)
 
     def claim(self) -> None:
         """Be the only one who writes, until it's closed or the program stops."""

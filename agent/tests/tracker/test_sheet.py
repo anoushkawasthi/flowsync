@@ -10,6 +10,7 @@ import pytest
 
 from buildberry.contracts.events import EndMeeting, StartMeeting
 from buildberry.contracts.steps import Withdraw
+from buildberry.tracker import keeper, sheet
 from buildberry.tracker.sheet import find_place
 
 if TYPE_CHECKING:
@@ -314,6 +315,24 @@ async def test_no_double_rows_when_the_answers_are_lost(google: "Google", room: 
     await room.job("b", "B")
     await room.until(lambda: len(google.jobs) == 2)
     assert [(row["Task"], row["Assigned to"]) for row in google.jobs] == [("A by hand", "Kunal"), ("B", "")]
+
+
+async def test_a_request_that_hangs_is_sent_again_at_once(
+    google: "Google", room: "Room", monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """Nobody is told of a problem, and nothing is written twice."""
+    monkeypatch.setattr(sheet, "SECONDS", 0.3)
+    monkeypatch.setattr(keeper, "FIRST_PAUSE", 60)
+    await room.job("a", "A")
+    await room.until(lambda: google.jobs)
+    await room.health()
+    google.do("trouble", "hangs once")
+    await room.job("b", "B")
+    await room.job("c", "C")
+    await room.until(lambda: len(google.jobs) == 3)
+    await room.looked(google)
+    assert [row["Task"] for row in google.jobs] == ["A", "B", "C"]
+    assert await room.health() == []
 
 
 async def test_a_restart_goes_on_where_it_was(google: "Google", open_room: "OpenRoom") -> None:

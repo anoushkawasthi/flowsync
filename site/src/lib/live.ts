@@ -216,6 +216,8 @@ export function take(live: Live, message: ToPage): Live {
       return next.hand?.id === message.hand ? { ...next, hand: null } : next;
     case "answer":
       return { ...next, answers: put(next.answers, message.answer), answeredAt: now };
+    case "screen":
+      return next;
     case "health":
       return { ...next, health: message };
     case "refused":

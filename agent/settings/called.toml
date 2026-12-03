@@ -24,8 +24,9 @@ lines_before = 12
 # Lines of talk that go along when somebody asks about the whole meeting, such as for a summary.
 lines_of_meeting = 250
 
-# Earlier meetings whose unfinished jobs it knows.
-meetings_before = 20
-
 # Minutes in which something that was looked up on the web isn't looked up again.
 looked_up_minutes = 20.0
+
+# Seconds in which Google has to confirm that an idea is in the planning doc. After that it's tried once more, and then
+# the agent says that it didn't work.
+plan_seconds = 10.0
