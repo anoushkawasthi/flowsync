@@ -5,6 +5,7 @@ import { LiveProvider } from "@/lib/use-live";
 import { SoundProvider } from "@/lib/use-sound";
 import "./style.css";
 import "./controls.css";
+import "./clash.css";
 
 export const metadata: Metadata = { title: brand.site.name };
 

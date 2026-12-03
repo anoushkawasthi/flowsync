@@ -261,6 +261,19 @@ export function hand(root: Root) {
   rise([one(root, ".slot .rule"), ...all(root, ".slot .set > *")], 320);
 }
 
+/** The older decision lights up in the record, and its words come across to stand beside the new one. */
+export function clash(root: Root, delay: number) {
+  const row = one(root, ".rows .lit");
+  const older = one(root, ".slot .was b");
+  run(one(root, ".slot > .bg"), from(28), 360, ARRIVE, delay);
+  if (row && older) {
+    run(one(row, ".bg"), FADE, 220);
+    carryWords(older, wordsIn(one(row, ".t")), delay + 140, 560);
+  }
+  const rest = all(root, ".slot > :not(.bg):not(.pair), .slot .pair small, .slot .now, .slot .set > *");
+  rise(row && older ? rest : [...rest, older], delay + 60, 25);
+}
+
 /** What the agent does has changed: its mark, its word and what's under it. Some marks turn into each other themselves. */
 export function agent(root: Root, was: Before, changed: { face: boolean; under: boolean }) {
   if (changed.face) {
