@@ -18,7 +18,11 @@ export function BoardPage() {
     current || !live.ready ? null : `/api/meetings/${encodeURIComponent(wanted)}`,
     live.connected,
   );
-  const past = useMemo(() => (value ? { ...saved(value), connected: live.connected } : EMPTY), [value, live.connected]);
+  const { connected, features } = live;
+  const past = useMemo(
+    () => (value ? { ...saved(value), connected, features: features.filter((one) => one === "clips") } : EMPTY),
+    [value, connected, features],
+  );
 
   const toMeetings = () => {
     leave("board");
