@@ -181,10 +181,37 @@
   background: var(--paper);
 }
 .tour .board-view,
-.tour .pull-request-view {
+.tour .pull-request-view,
+.tour .talk-view,
+.tour .start-view {
   border: 1px solid var(--line);
   border-radius: 1.125rem;
   overflow: hidden;
+  box-shadow:
+    0 1px 2px color-mix(in srgb, var(--ink) 6%, transparent),
+    0 1.5rem 3rem -1.5rem color-mix(in srgb, var(--strong) 28%, transparent);
+}
+/* the talk is a quiet card with a big quotation mark, so the first picture isn't words floating in white */
+.tour .talk-view {
+  position: relative;
+  background: radial-gradient(30rem 20rem at 100% 100%, var(--wash-yellow), transparent 70%), var(--side);
+}
+.tour .talk-view::before {
+  content: "\201C";
+  position: absolute;
+  top: 1.5rem;
+  left: 2.25rem;
+  font-size: 9rem;
+  line-height: 1;
+  font-weight: 700;
+  color: color-mix(in srgb, var(--strong-text) 22%, transparent);
+}
+/* the last picture: wine red, with the yellow button on it */
+.tour .start-view {
+  background:
+    radial-gradient(28rem 18rem at 85% 15%, color-mix(in srgb, var(--yellow) 30%, transparent), transparent 70%),
+    linear-gradient(135deg, var(--strong), var(--strong-deep));
+  border-color: transparent;
 }
 .tour .moves {
   position: relative;
@@ -620,6 +647,11 @@
   .tour .actions .btn {
     flex: 1 1 auto;
   }
+  .tour .talk-view::before {
+    top: 0.5rem;
+    left: 1rem;
+    font-size: 5rem;
+  }
   .tour .words h2 {
     font-size: 1.8125rem;
   }
@@ -631,7 +663,7 @@
     gap: 1rem;
   }
   .tour .talk-view {
-    padding: 1.5rem 0;
+    padding: 3.5rem 1.25rem 1.5rem;
   }
   .tour .talk-view .talk {
     font-size: 1.4375rem;
