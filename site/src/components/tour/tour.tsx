@@ -74,18 +74,22 @@ export function Tour() {
         </Link>
       </header>
       <section className="lead">
-        <p className="eyebrow">
-          <span className="dot" aria-hidden="true" />
-          {brand.agent.name}, the {brand.agent.label}
-        </p>
-        <h1>
-          {brand.product.name} keeps <em>what your team decides.</em>
-        </h1>
-        <p className="sub">
-          {brand.agent.name} listens to a meeting, writes down each decision, and brings it back when somebody goes
-          against it. Scroll to follow one decision.
-        </p>
+        <div className="intro">
+          <p className="eyebrow">
+            <span className="dot" aria-hidden="true" />
+            {brand.agent.name}, the {brand.agent.label}
+          </p>
+          <h1>
+            {brand.product.name} keeps <em>what your team decides.</em>
+          </h1>
+          <p className="sub">
+            {brand.agent.name} listens to a meeting, writes down each decision, and brings it back when somebody goes
+            against it. Scroll to follow one decision.
+          </p>
+        </div>
         <div className="actions">
+          <p className="try">Try it in your next meeting</p>
+          <p className="where">At the table, in Google Meet, or from a recording.</p>
           <Link className="btn y" href="/">
             Start a meeting
           </Link>
