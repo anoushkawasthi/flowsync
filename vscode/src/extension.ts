@@ -8,9 +8,12 @@ import {
   type SharedDecision,
   statusWords,
 } from "./core/decisions";
+import { decisionLink } from "./core/link";
 import { pathInProject } from "./core/match";
 import { groupForFile, sortDecisions } from "./core/sort";
-import { oneLine } from "./core/text";
+import { decisionText, oneLine } from "./core/text";
+
+const TEXT_SCHEME = "buildberry-decision";
 
 interface Project {
   folder: vscode.WorkspaceFolder;
@@ -46,10 +49,8 @@ class Decisions implements vscode.TreeDataProvider<Node> {
     this.changed.fire();
   }
 
-  find(folder: vscode.WorkspaceFolder, id: string): SharedDecision | undefined {
-    return this.projects
-      .find((p) => p.folder.uri.toString() === folder.uri.toString())
-      ?.decisions.find((d) => d.id === id);
+  project(folder: string): Project | undefined {
+    return this.projects.find((p) => p.folder.uri.toString() === folder);
   }
 
   getChildren(node?: Node): Node[] {
@@ -128,6 +129,7 @@ class Decisions implements vscode.TreeDataProvider<Node> {
       replacedBy ? `Replaced by: ${oneLine(replacedBy.title)}` : `Status: ${status}`,
     ].join("\n");
     item.accessibilityInformation = { label: `${title}, ${status}` };
+    item.command = { command: "buildberry.open", title: "Open Decision", arguments: [node] };
     return item;
   }
 }
@@ -169,15 +171,62 @@ async function readProject(folder: vscode.WorkspaceFolder): Promise<Project> {
   return { folder, decisions: result.decisions, problems: [...problems, ...result.problems] };
 }
 
+/** Where the text of a decision opens: a read-only plain-text document. */
+function textUri(project: Project, decision: SharedDecision): vscode.Uri {
+  return vscode.Uri.from({ scheme: TEXT_SCHEME, path: `/${decision.id}`, query: project.folder.uri.toString() });
+}
+
+class DecisionTexts implements vscode.TextDocumentContentProvider {
+  private readonly changed = new vscode.EventEmitter<vscode.Uri>();
+  readonly onDidChange = this.changed.event;
+
+  constructor(private readonly decisions: Decisions) {}
+
+  provideTextDocumentContent(uri: vscode.Uri): string {
+    const project = this.decisions.project(uri.query);
+    const decision = project?.decisions.find((d) => `/${d.id}` === uri.path);
+    if (!project || !decision) return "This decision is no longer in the project.\n";
+    return decisionText(decision, project.decisions);
+  }
+
+  refreshOpen(): void {
+    for (const doc of vscode.workspace.textDocuments) {
+      if (doc.uri.scheme === TEXT_SCHEME) this.changed.fire(doc.uri);
+    }
+  }
+}
+
+async function showText(node: Node | undefined): Promise<void> {
+  if (node?.kind !== "decision") return;
+  const doc = await vscode.workspace.openTextDocument(textUri(node.project, node.decision));
+  await vscode.languages.setTextDocumentLanguage(doc, "plaintext");
+  await vscode.window.showTextDocument(doc, { preview: true });
+}
+
+async function open(node: Node | undefined): Promise<void> {
+  if (node?.kind !== "decision") return;
+  const address = vscode.workspace.getConfiguration("buildberry").get<string>("siteAddress", "").trim();
+  if (address === "") return showText(node);
+  const link = decisionLink(address, node.decision.id);
+  if (link === null) {
+    void vscode.window.showWarningMessage(
+      "The site address in settings isn't a web address, so the decision opens here.",
+    );
+    return showText(node);
+  }
+  await vscode.env.openExternal(vscode.Uri.parse(link, true));
+}
+
 export function activate(context: vscode.ExtensionContext): void {
   const decisions = new Decisions();
+  const texts = new DecisionTexts(decisions);
   const view = vscode.window.createTreeView("buildberry.decisions", { treeDataProvider: decisions });
   view.title = "Decisions";
 
   let timer: ReturnType<typeof setTimeout> | undefined;
   const reloadSoon = () => {
     clearTimeout(timer);
-    timer = setTimeout(() => void decisions.reload(), 100);
+    timer = setTimeout(() => void decisions.reload().then(() => texts.refreshOpen()), 100);
   };
   const watcher = vscode.workspace.createFileSystemWatcher(`**/${DECISIONS_FOLDER}/**`);
 
@@ -191,7 +240,10 @@ export function activate(context: vscode.ExtensionContext): void {
     vscode.window.onDidChangeActiveTextEditor(() => decisions.redraw()),
     vscode.window.tabGroups.onDidChangeTabs(() => decisions.redraw()),
     vscode.window.tabGroups.onDidChangeTabGroups(() => decisions.redraw()),
-    vscode.commands.registerCommand("buildberry.refresh", () => decisions.reload()),
+    vscode.workspace.registerTextDocumentContentProvider(TEXT_SCHEME, texts),
+    vscode.commands.registerCommand("buildberry.refresh", () => decisions.reload().then(() => texts.refreshOpen())),
+    vscode.commands.registerCommand("buildberry.open", open),
+    vscode.commands.registerCommand("buildberry.showText", showText),
     { dispose: () => clearTimeout(timer) },
   );
   void decisions.reload();
