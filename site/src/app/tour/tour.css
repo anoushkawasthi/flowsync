@@ -143,6 +143,17 @@
 .tour .story {
   scroll-margin-top: 1rem;
 }
+.tour .words .count {
+  margin-bottom: 0.875rem;
+  color: var(--strong-text);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  font-variant-numeric: tabular-nums;
+}
+.tour .words .count span {
+  color: var(--faint);
+}
 .tour .words h2 {
   font-size: 2.34375rem;
   letter-spacing: -0.03em;
@@ -434,7 +445,16 @@
   .tour .words {
     position: sticky;
     top: calc(max(2rem, 50vh - 22rem) + 2.5rem);
-    padding-bottom: 4rem;
+    padding: 0 0 4rem 1.25rem;
+    border-left: 2px solid var(--line);
+  }
+  .tour[data-mode="moving"] .words {
+    transition:
+      opacity 0.2s linear,
+      border-color 0.2s linear;
+  }
+  .tour[data-mode="moving"] [data-on] > .words {
+    border-left-color: var(--strong-text);
   }
   .tour[data-mode="still"] .tour-picture {
     position: sticky;
@@ -443,7 +463,6 @@
   }
   .tour[data-mode="moving"] .words {
     opacity: 0.3;
-    transition: opacity 0.2s linear;
   }
   .tour[data-mode="moving"] [data-on] > .words {
     opacity: 1;

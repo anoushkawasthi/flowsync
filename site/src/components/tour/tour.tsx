@@ -100,7 +100,7 @@ export function Tour() {
       </section>
       <div className="story" id="story">
         <ol ref={story}>
-          {SCENES.map((scene) => (
+          {SCENES.map((scene, index) => (
             <li
               key={scene.id}
               data-scene={scene.id}
@@ -109,6 +109,10 @@ export function Tour() {
               style={{ "--track": `${scene.track}vh` } as CSSProperties}
             >
               <div className="words">
+                <p className="count" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                  <span> / {String(SCENES.length).padStart(2, "0")}</span>
+                </p>
                 <h2>{scene.title}</h2>
                 <p>{scene.words}</p>
                 <ul className="said">
