@@ -2,6 +2,13 @@
 
 BuildBerry sits in a team's meeting and keeps what the team decides. Nova, its meeting agent, listens to the talk and puts each decision, idea, job and open question on a live board. A decision is final only when a person says so. Each final decision is saved as a small file in the project's own repo, and a check on pull requests comments when a code change goes against one.
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/board-dark.png">
+  <img src="docs/board-light.png" alt="The live board in the sample meeting. Nova's hand is up, because GraphQL for the order history goes against the earlier decision to use REST for the API.">
+</picture>
+
+The board in the made-up sample meeting. The team is about to use GraphQL, which goes against a decision from an earlier meeting, so Nova has raised its hand.
+
 ## What it does
 
 1. **It listens.** A meeting starts on the board's first page: at the table through the page's microphone, in a Google Meet call that Nova joins from its own browser, or from a recording. A speech service turns the sound into text.
@@ -9,6 +16,35 @@ BuildBerry sits in a team's meeting and keeps what the team decides. Nova, its m
 3. **It keeps the decision.** A final decision gets a record: what was chosen, why, what was turned down, and the moment it was said, to hear again. The half without names and voices is saved as `.buildberry/decisions/<id>.json` in the project's repo. The jobs and decisions also go into the team's Google Sheet.
 4. **It speaks up.** When the talk goes against a final decision and nobody notices, Nova raises its hand and waits to be called on. When a new decision clashes with an older one, the board asks *Replace, keep both, or cancel?* Anybody can ask Nova a question by its name. It answers from the team's records, and it looks up how the project is going on GitHub and who has which job.
 5. **It checks the code.** BuildBerry Review reads a pull request and leaves one comment when the change goes against a decision. It never blocks a merge. BuildBerry for VS Code lists the decisions beside the files they cover, and lets coding agents read them.
+
+## How the parts fit together
+
+```mermaid
+flowchart TD
+    table["<b>At the table</b><br/>the board's microphone"]
+    meet["<b>In a Google Meet call</b><br/>the meeting room"]
+    recording["<b>From a recording</b>"]
+
+    nova["<b>Nova</b>, the meeting agent<br/>hears, takes notes,<br/>raises its hand, answers"]
+    board["<b>BuildBerry Board</b><br/>the live board<br/>and the decision pages"]
+    chrome["<b>BuildBerry for Chrome</b><br/>the board beside the call"]
+    files["<b>The saved decisions</b><br/>.buildberry/decisions/<br/>in the project's repo"]
+    sheet["<b>The team's Google Sheet</b><br/>a row for each job<br/>and each decision"]
+    review["<b>BuildBerry Review</b><br/>comments on a pull request<br/>that goes against one"]
+    vscode["<b>BuildBerry for VS Code</b><br/>shows them beside the code,<br/>to people and coding agents"]
+
+    table --> nova
+    meet -- "the meeting's sound" --> nova
+    recording --> nova
+    nova <-- "cards and questions,<br/>people's answers" --> board
+    board --> chrome
+    nova -- "a file for each<br/>final decision" --> files
+    nova <-- "rows,<br/>and what people tick" --> sheet
+    files --> review
+    files --> vscode
+```
+
+Nova is one program, and it serves the board from its own address. The pull request check and the VS Code extension read the saved files, so they work without Nova running.
 
 ## Run the sample meeting
 
@@ -30,6 +66,10 @@ It prints `BuildBerry is at http://127.0.0.1:8790`. Open http://127.0.0.1:8790/b
 When it's over, http://127.0.0.1:8790/decisions has the decisions on a map, and http://127.0.0.1:8790/tour tells the story of one decision as you scroll.
 
 Press Ctrl+C to stop. What the sample made is deleted.
+
+This is the whole sample meeting, at twice its speed:
+
+![The board during the sample meeting: cards appear as the three people talk, a decision becomes final, Nova answers a question and raises its hand.](docs/sample-meeting.gif)
 
 **If the port is taken,** choose another:
 
