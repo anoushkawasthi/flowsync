@@ -4,9 +4,11 @@ They travel on the bus, next to the ones in `events.py`. No page ever sees them,
 TypeScript files.
 """
 
+from typing import Literal
+
 from pydantic import Field
 
-from .base import LineId, Ms, Pattern
+from .base import ClipId, DecisionId, LineId, Ms, Pattern, When
 from .decision import DecisionRecord
 from .events import Meeting
 from .steps import Author, StepAction
@@ -55,3 +57,22 @@ class RecordSaved(Pattern):
     """The hub saved a decision record. Parts that act on records wait for this."""
 
     record: DecisionRecord
+
+
+class ClipCut(Pattern):
+    """What became of a decision's voice clip. The hub notes it in the record and then sends `RecordSaved`."""
+
+    decision: DecisionId
+    clip: ClipId | None
+    no_clip: Literal["no_sound", "failed", "deleted"] | None = Field(
+        description="Why there's none. Set exactly when `clip` is null."
+    )
+
+
+class ForgetTalk(Pattern):
+    """The hub deletes the lines of every meeting that ended before this, and what the agent was asked and answered.
+
+    Everything else stays: the board and its steps, the decisions with their quotes, and the clips.
+    """
+
+    before: When

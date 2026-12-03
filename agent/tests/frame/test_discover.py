@@ -66,14 +66,14 @@ def test_one_broken_command_does_not_break_the_others(
 
 
 def test_a_new_web_address(new_files: Path) -> None:
-    (new_files / "routes" / "clips.py").write_text(
+    (new_files / "routes" / "echoes.py").write_text(
         "from fastapi import APIRouter\n\nrouter = APIRouter()\n\n"
-        '@router.get("/clips/{clip}")\ndef clip(clip: str) -> str:\n    return clip\n'
+        '@router.get("/echoes/{word}")\ndef echo(word: str) -> str:\n    return word\n'
     )
     app = FastAPI()
     for router in discover.routers():
         app.include_router(router)
-    assert TestClient(app).get("/clips/clip-1").json() == "clip-1"
+    assert TestClient(app).get("/echoes/haan").json() == "haan"
 
 
 async def test_a_new_part(new_files: Path) -> None:
