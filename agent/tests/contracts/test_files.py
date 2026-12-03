@@ -96,11 +96,29 @@ def test_renaming_the_agent_is_one_line() -> None:
     assert not spelled_out, "Take the agent's name from contracts/brand.json, in prompts and word lists too."
 
 
-def test_the_old_name_is_nowhere_in_the_new_parts() -> None:
+def says_the_old_name(text: str) -> bool:
+    """The repo is still called that, so its address may say it."""
     old = "flow" + "sync"
+    return old in re.sub(rf"github\.com/[\w-]+/{old}", "", text, flags=re.I).lower()
+
+
+def test_only_the_address_of_the_repo_may_say_the_old_name() -> None:
+    old = "flow" + "sync"
+    assert not says_the_old_name(f"https://github.com/anoushkawasthi/{old}/pulls")
+    assert not says_the_old_name(f"uses: anoushkawasthi/{old}/pr-check@<commit>")
+    assert not says_the_old_name(f"gh api repos/anoushkawasthi/{old}/commits/main")
+    assert says_the_old_name(old)
+    assert says_the_old_name(f"cd {old}/agent")
+    assert says_the_old_name(f"uses: someone-else/{old}/pr-check@<commit>")
+    assert says_the_old_name(f"uses: not-anoushkawasthi/{old}/pr-check@<commit>")
+    assert says_the_old_name(f"anoushkawasthi/the-{old}")
+    assert says_the_old_name(f"anoushkawasthi/{old}/{old}.json")
+
+
+def test_the_old_name_is_nowhere_in_the_new_parts() -> None:
     found = [
         str(path.relative_to(REPO))
         for path in files_of_the_new_parts()
-        if old in re.sub(rf"github\.com/[\w-]+/{old}", "", f"{path.name}\n{text_of(path)}", flags=re.I).lower()
+        if says_the_old_name(f"{path.name}\n{text_of(path)}")
     ]
     assert not found
