@@ -304,7 +304,7 @@ class Engine:
             for record in list(change.records.values()):
                 moment = record.private.moment
                 if record.shared.meeting_id == meeting and moment and moment.no_clip not in ("no_sound", "deleted"):
-                    self._note_clip(change, record.shared.id, None, "deleted")
+                    self._note_clip(change, ClipCut(decision=record.shared.id, clip=None, no_clip="deleted"))
 
     def health(self) -> Health:
         return Health(
@@ -407,7 +407,7 @@ class Engine:
                         self._write_record(change, message.record)
                 case ClipCut():
                     with self._change() as change:
-                        self._note_clip(change, message.decision, message.clip, message.no_clip)
+                        self._note_clip(change, message)
                 case ForgetTalk():
                     self._forget_talk(message.before)
                 case _:
@@ -549,15 +549,15 @@ class Engine:
         before = change.records.get(record.shared.id)
         was, now = before and before.private.moment, record.private.moment
         if was and now and (was.start, was.end) == (now.start, now.end):
-            record = _with_clip(record, was.clip, was.no_clip)
+            record = _with_clip(record, was.clip, was.clip_start, was.no_clip)
         self._save_record(change, record)
 
-    def _note_clip(self, change: _Change, decision: str, clip: str | None, no_clip: NoClip | None) -> None:
-        _refuse_unknown([decision], change.records)
-        record = change.records[decision]
+    def _note_clip(self, change: _Change, cut: ClipCut) -> None:
+        _refuse_unknown([cut.decision], change.records)
+        record = change.records[cut.decision]
         if record.private.moment is None:
-            raise StepRefused("not_valid", f"{decision} was never said aloud")
-        self._save_record(change, _with_clip(record, clip, no_clip))
+            raise StepRefused("not_valid", f"{cut.decision} was never said aloud")
+        self._save_record(change, _with_clip(record, cut.clip, cut.clip_start, cut.no_clip))
 
     def _forget_talk(self, before: datetime) -> None:
         with self._change() as change:
@@ -906,10 +906,12 @@ def server_health(settings: HubSettings) -> ServerHealth:
     return ServerHealth(load=round(load, 2), free_memory_mb=free, too_busy=too_busy)
 
 
-def _with_clip(record: DecisionRecord, clip: str | None, no_clip: NoClip | None) -> DecisionRecord:
+def _with_clip(record: DecisionRecord, clip: str | None, start: int | None, no_clip: NoClip | None) -> DecisionRecord:
     moment = record.private.moment
     assert moment is not None
-    changed = DecisionMoment.model_validate(moment.model_dump() | {"clip": clip, "no_clip": no_clip})
+    changed = DecisionMoment.model_validate(
+        moment.model_dump() | {"clip": clip, "clip_start": start, "no_clip": no_clip}
+    )
     return record.model_copy(update={"private": record.private.model_copy(update={"moment": changed})})
 
 

@@ -5,5 +5,6 @@
 - `part.py`: cuts a clip for every new record, and looks for what's too old when the program starts and once a day
 
 A clip is `clips/<clip>.wav` in the data folder, and a page plays it from `/api/clips/<clip>`. Its name comes from its
-decision. The private half of the record has the name, or says why there's no clip.
+decision. The private half of the record has the name and where in the meeting the clip begins, or says why there's no
+clip.
 """

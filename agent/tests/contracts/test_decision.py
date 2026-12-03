@@ -21,7 +21,7 @@ def test_a_small_record_is_enough() -> None:
 
 
 def test_the_shared_half_has_no_room_for_private_things() -> None:
-    private = {"owner", "confirmed_by", "moment", "speaker", "words", "clip"}
+    private = {"owner", "confirmed_by", "moment", "speaker", "words", "clip", "clip_start"}
     assert not private & set(SharedDecision.model_fields)
     for name in private:
         with pytest.raises(ValidationError):
@@ -53,3 +53,10 @@ def test_a_moment_has_a_clip_or_says_why_not() -> None:
     for clip, why in ((None, None), ("clip-1", "deleted")):
         with pytest.raises(ValidationError):
             DecisionMoment.model_validate({**moment, "clip": clip, "no_clip": why})
+    with pytest.raises(ValidationError):
+        DecisionMoment.model_validate({**moment, "clip": None, "clip_start": 0, "no_clip": "deleted"})
+
+
+def test_a_moment_saved_without_the_start_of_its_clip_loads() -> None:
+    saved = {"words": "Haan, final.", "speaker": None, "start": 100, "end": 900, "clip": "clip-1", "no_clip": None}
+    assert DecisionMoment.model_validate(saved).clip_start is None

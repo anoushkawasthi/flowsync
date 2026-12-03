@@ -165,6 +165,18 @@
           ],
           "description": "The voice clip, which starts a little earlier and ends later."
         },
+        "clip_start": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/Ms"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Where in the meeting's sound the clip begins. Set together with `clip`, and null whenever `clip` is null. It's also null for a clip that was saved without it."
+        },
         "no_clip": {
           "anyOf": [
             {
@@ -189,6 +201,7 @@
         "start",
         "end",
         "clip",
+        "clip_start",
         "no_clip"
       ],
       "title": "DecisionMoment",

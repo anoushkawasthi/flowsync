@@ -127,6 +127,11 @@ class DecisionMoment(Pattern):
     start: Ms = Field(description="When the words start in the meeting's sound.")
     end: Ms = Field(description="When the words end.")
     clip: ClipId | None = Field(description="The voice clip, which starts a little earlier and ends later.")
+    clip_start: Ms | None = Field(
+        default=None,
+        description="Where in the meeting's sound the clip begins. Set together with `clip`, and null whenever "
+        "`clip` is null. It's also null for a clip that was saved without it.",
+    )
     no_clip: Literal["being_cut", "no_sound", "failed", "deleted"] | None = Field(
         description="Why there's no clip, so the page can say so. Set exactly when `clip` is null."
     )
@@ -137,6 +142,8 @@ class DecisionMoment(Pattern):
             raise ValueError("a moment ends after it starts")
         if (self.clip is None) != (self.no_clip is not None):
             raise ValueError("`no_clip` is set exactly when `clip` is null")
+        if self.clip is None and self.clip_start is not None:
+            raise ValueError("`clip_start` is null when `clip` is null")
         return self
 
 

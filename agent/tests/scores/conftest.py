@@ -7,11 +7,8 @@ from pathlib import Path
 
 import pytest
 
-from buildberry.called import agent as called
 from buildberry.claude import Claude
 from buildberry.claude.options import ClaudeSettings
-from buildberry.contracts.events import SoundHealth
-from buildberry.hand import watch
 from buildberry.settings import load
 
 from ..whole.play import play, replies
@@ -33,11 +30,6 @@ def held_once(tmp_path_factory: pytest.TempPathFactory) -> Path:
             if name.startswith("BUILDBERRY_"):
                 patch.delenv(name)
         patch.setenv("BUILDBERRY_DATA", str(folder / "data"))
-        # The microphone runs in real time there. On a busy machine it seems to be lost for a moment. The agent would
-        # wait until it's back, and the meeting, which brings that news, would wait for the agent. No hand would go up
-        # in the meantime either.
-        for part in (called, watch):
-            patch.setattr(part, "TAKEN", tuple(kind for kind in part.TAKEN if kind is not SoundHealth))
         asyncio.run(hold())
     shutil.copytree(folder / "hands", folder / "data" / "hands", dirs_exist_ok=True)
     return folder / "data"

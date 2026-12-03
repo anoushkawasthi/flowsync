@@ -158,10 +158,12 @@ class Clips:
             log.exception("the clip of %s can't be cut", record.shared.id)
             self._tell(record, None, "failed")
         else:
-            self._tell(record, clip, None)
+            self._tell(record, clip, None, start)
 
-    def _tell(self, record: DecisionRecord, clip: str | None, no_clip: NoClip | None) -> None:
-        self._bus.publish(ClipCut(decision=record.shared.id, clip=clip, no_clip=no_clip))
+    def _tell(
+        self, record: DecisionRecord, clip: str | None, no_clip: NoClip | None, clip_start: int | None = None
+    ) -> None:
+        self._bus.publish(ClipCut(decision=record.shared.id, clip=clip, clip_start=clip_start, no_clip=no_clip))
 
 
 def _bytes(ms: int) -> int:

@@ -638,6 +638,10 @@ export interface DecisionMoment {
    */
   clip: ClipId | null;
   /**
+   * Where in the meeting's sound the clip begins. Set together with `clip`, and null whenever `clip` is null. It's also null for a clip that was saved without it.
+   */
+  clip_start: Ms | null;
+  /**
    * Why there's no clip, so the page can say so. Set exactly when `clip` is null.
    */
   no_clip: ("being_cut" | "no_sound" | "failed" | "deleted") | null;

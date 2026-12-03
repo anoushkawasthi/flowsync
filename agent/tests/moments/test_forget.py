@@ -156,7 +156,11 @@ async def test_a_page_plays_a_clip_and_deletes_the_voices(start_program: "StartP
         assert not [path for path in files_in(data) if path.suffix == ".wav"]
         assert client.get(address).status_code == 404
         after: Any = client.get("/api/decisions/decision-a").json()
-        assert after["private"]["moment"] == before["private"]["moment"] | {"clip": None, "no_clip": "deleted"}
+        assert after["private"]["moment"] == before["private"]["moment"] | {
+            "clip": None,
+            "clip_start": None,
+            "no_clip": "deleted",
+        }
         assert after["shared"] == before["shared"]
         assert client.get(f"/api/meetings/{meeting}").json()["lines"], "only the voices go"
 
