@@ -14,7 +14,7 @@ async def record_of(room: "Room", said: str, **values: Any) -> None:
     """Somebody says this, and it becomes final with these values in Claude's reply."""
     decided = [{"card": "o", "settles": "It's settled.", "lines": ["line-1"]}]
     card = room.new("Reports by cron", name="o")
-    await room.hear(1, said, {"decided": decided, "new": [card], "changes": [], "withdraw": []})
+    await room.hear(1, said, {"heard": [], "decided": decided, "new": [card], "changes": [], "withdraw": []})
     await room.answer("final", room.a_record(**values))
 
 
@@ -38,6 +38,17 @@ async def test_what_nobody_said_is_left_out_and_counted(room: "Room") -> None:
         "pachaas se kam",
         "never said",
     }
+
+
+async def test_a_decision_whose_talk_was_deleted_still_gets_its_record(room: "Room") -> None:
+    decided = [{"card": "o", "settles": "It's settled.", "lines": ["line-1"]}]
+    card = room.new("Reports by cron", name="o")
+    reply = {"heard": [], "decided": decided, "new": [card], "changes": [], "withdraw": []}
+    await room.hear(1, "Cron se bhejenge.", reply)
+    room.notes._state.lines.clear()
+    await room.answer("final")
+    assert room.record.shared.title == "Reports by cron", "from the board alone"
+    assert room.record.private.moment is None
 
 
 async def test_an_option_is_turned_down_once(room: "Room") -> None:

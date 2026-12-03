@@ -66,6 +66,9 @@ class Job(Settings):
 
     model: str
     effort: Effort
+    thinking: bool = Field(
+        default=True, description="Think before the reply. Only Haiku can do without, at most at the effort `high`."
+    )
     most_tokens: int = Field(gt=0, description="Thinking and reply together. A reply that needs more is cut short.")
     seconds: float = Field(gt=0, description="How long one try may take.")
 
