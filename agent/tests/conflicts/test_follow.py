@@ -128,7 +128,8 @@ async def test_an_order_that_replaces_an_earlier_decision_leaves_nothing_to_ask(
     )
     await room.saved_everywhere(
         lambda records: (
-            records["rest-for-the-api"].status == "replaced"
+            {"rest-for-the-api", "graphql-for-everything"} <= records.keys()
+            and records["rest-for-the-api"].status == "replaced"
             and records["graphql-for-everything"].replaces == (EARLIER,)
             and records["graphql-for-everything"].status == "final"
         )
