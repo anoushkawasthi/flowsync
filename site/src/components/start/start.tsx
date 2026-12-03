@@ -7,17 +7,20 @@ import { Bar } from "@/components/shared/bar";
 import { Icon, type IconName } from "@/components/shared/icon";
 import { isOn } from "@/lib/live";
 import { arrive, type Before, before, leave, place as movePlace } from "@/lib/motion";
+import type { SoundProblem } from "@/lib/sound/table";
 import { useLive, useSaved } from "@/lib/use-live";
+import { useSound } from "@/lib/use-sound";
 import { clock, weekday } from "@/lib/words";
 import { useMicrophone } from "./microphone";
 import { Past } from "./past";
 import { Ready } from "./ready";
+import { TheCall } from "./the-call";
 
 const AGENT = brand.agent.name;
 
-type Place = Extract<MeetingMode, "table" | "recording">;
-const PLACES: { id: Place; needs: Feature; icon: IconName; name: string; what: string }[] = [
+const PLACES: { id: MeetingMode; needs: Feature; icon: IconName; name: string; what: string }[] = [
   { id: "table", needs: "table", icon: "users-three", name: "At the table", what: "This laptop listens and speaks" },
+  { id: "meet", needs: "meet", icon: "video-camera", name: "Google Meet", what: `${AGENT} joins your call` },
   {
     id: "recording",
     needs: "recordings",
@@ -62,7 +65,7 @@ export function Start() {
     `${live.connected} ${live.meeting?.id} ${on}`,
   );
   const places = PLACES.filter((one) => live.features.includes(one.needs));
-  const [chosen, setChosen] = useState<Place | null>(null);
+  const [chosen, setChosen] = useState<MeetingMode | null>(null);
   const place = places.find((one) => one.id === chosen)?.id ?? places[0]?.id ?? null;
   const { value: recordings } = useSaved<string[]>(
     live.features.includes("recordings") ? "/api/recordings" : null,
@@ -71,6 +74,8 @@ export function Start() {
   const [recording, setRecording] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>({});
   const [asked, setAsked] = useState<RequestId | null>(null);
+  const { sound, table } = useSound();
+  const [problem, setProblem] = useState<SoundProblem | null>(null);
 
   const last = meetings?.[0];
   const title = draft.title ?? "";
@@ -79,9 +84,10 @@ export function Start() {
   const file = recording ?? recordings?.[0] ?? null;
   const past = meetings?.filter((one) => one.length !== null);
 
-  const { state: microphone, open } = useMicrophone(place === "table" && !on, meter);
   const refused = live.refused?.request === asked ? live.refused : null;
-  const starting = asked !== null && !refused;
+  const starting = sound.state === "opening" || (asked !== null && !refused);
+  // The check lets go of the microphone once the meeting has it.
+  const { state: microphone, open } = useMicrophone(place === "table" && !on && sound.state === "closed", meter);
 
   const toBoard = useCallback(() => {
     leave("start");
@@ -96,6 +102,10 @@ export function Start() {
   useEffect(() => {
     if (starting && on) toBoard();
   }, [starting, on, toBoard]);
+  // Nobody is listened to when the meeting doesn't start.
+  useEffect(() => {
+    if (refused) table.close();
+  }, [refused, table]);
   // The line slides to the chosen place, from where it was when the place was pressed.
   // biome-ignore lint/correctness/useExhaustiveDependencies: another place is what moves it.
   useLayoutEffect(() => {
@@ -103,10 +113,14 @@ export function Start() {
     was.current = null;
   }, [place]);
 
-  const start = async (event?: FormEvent, name?: string) => {
+  const start = async (event?: FormEvent, name?: string, takeOver = false) => {
     event?.preventDefault();
-    const mode: Place = name ? "recording" : (place ?? "table");
-    if (mode === "table" && !(await ready())) return;
+    const mode = name ? "recording" : (place ?? "table");
+    setProblem(null);
+    if (mode === "table" && !(await table.open({ takeOver }))) {
+      setProblem(table.now().problem);
+      return;
+    }
     const request = ask({
       type: "start_meeting",
       mode,
@@ -114,14 +128,14 @@ export function Start() {
       people,
       words: splitWords(words),
       recording: mode === "recording" ? (name ?? file) : null,
-      everyone_agreed: mode === "table",
+      everyone_agreed: mode !== "recording",
     });
     setAsked(request);
   };
-  const ready = async () => microphone === "quiet" || microphone === "heard" || (await open());
 
   const stuck = ["refused", "missing", "unsafe"].includes(microphone);
-  const off = !live.connected || starting || (place === "table" ? stuck : file === null);
+  const off = !live.connected || starting || (place === "table" && stuck) || (place === "recording" && file === null);
+  const elsewhere = problem?.because === "in_use" || problem?.because === "taken_over";
 
   return (
     <div className="site" ref={root}>
@@ -161,6 +175,7 @@ export function Start() {
             </div>
             <div className="form">
               <div>
+                {place === "meet" && <TheCall />}
                 {place === "recording" && (
                   <div className="field">
                     <span>Recording</span>
@@ -207,7 +222,7 @@ export function Start() {
               </div>
               <Ready
                 live={live}
-                atTable={place === "table"}
+                place={place}
                 microphone={microphone}
                 meter={meter}
                 onOpenMicrophone={() => void open()}
@@ -215,7 +230,7 @@ export function Start() {
             </div>
             <section className={`slot agree${off && !starting ? " quiet" : ""}`}>
               <i className="bg" />
-              {place === "table" ? (
+              {place !== "recording" ? (
                 <p>
                   <small>Read this aloud first</small>“{AGENT} is an AI agent. It records this meeting and writes down
                   our decisions. Is everyone okay with that?”
@@ -227,12 +242,17 @@ export function Start() {
                 </p>
               )}
               <button className={off ? "btn" : "btn y"} type="submit" disabled={off}>
-                {starting ? "Starting…" : place === "table" ? "Everyone agreed, start" : "Play it"}
+                {starting ? "Starting…" : place === "recording" ? "Play it" : "Everyone agreed, start"}
               </button>
-              {refused && (
+              {(refused || problem) && (
                 <span className="wrong" role="alert">
-                  {refused.message}
+                  {refused?.message ?? problem?.message}
                 </span>
+              )}
+              {elsewhere && !starting && (
+                <button className="btn" type="button" onClick={() => start(undefined, undefined, true)}>
+                  Use this one, and start
+                </button>
               )}
             </section>
           </form>
@@ -241,9 +261,9 @@ export function Start() {
       <aside className="rail side">
         <i className="bg" />
         <Past meetings={past} failed={failed} />
-        {past?.length === 0 && !on && recordings?.[0] && place === "table" && (
+        {past?.length === 0 && !on && recordings?.[0] && place !== "recording" && (
           <button
-            className="btn"
+            className="first-play"
             type="button"
             disabled={starting || !live.connected}
             onClick={() => start(undefined, recordings[0])}

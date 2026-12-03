@@ -1,9 +1,11 @@
 import type { Feature } from "@buildberry/contracts";
-import { useEffect, useState } from "react";
 import { Icon } from "@/components/shared/icon";
+import { Note } from "@/components/shared/note";
 import { isOn, type Live } from "@/lib/live";
 import type { AskProgram } from "@/lib/use-live";
+import { Level } from "./microphone";
 import { AGENT, type AgentLook, type Here } from "./scene";
+import { useLasting } from "./use-lasting";
 
 /** The agent's mark: three bars that show what it's doing, or a raised hand. */
 function Disc({ face, flag }: Pick<AgentLook, "face" | "flag">) {
@@ -29,18 +31,6 @@ function Disc({ face, flag }: Pick<AgentLook, "face" | "flag">) {
   );
 }
 
-/** How long something has to be wrong before it's said. A microphone that's just opening isn't. */
-const WRONG_MS = 3_000;
-
-function useLasting(note: string | null): string | null {
-  const [lasting, setLasting] = useState<string | null>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => setLasting(note), note === null ? 0 : WRONG_MS);
-    return () => clearTimeout(timer);
-  }, [note]);
-  return note === null ? null : lasting;
-}
-
 interface Props {
   live: Live;
   look: AgentLook;
@@ -61,8 +51,9 @@ export function AgentBar({ live, look, readOnly, asking, ask, onAsking }: Props)
       <Disc face={look.face} flag={look.flag} />
       <div className="doing" aria-live="polite">
         <p className="state">{look.word}</p>
-        <p className="who">{note ?? look.under}</p>
+        <p className="who">{note ? <Note text={note} /> : look.under}</p>
       </div>
+      {on && <Level live={live} />}
       {on && live.agent === "not_listening" && (
         <div className="acts">
           <button

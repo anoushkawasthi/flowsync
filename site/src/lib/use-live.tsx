@@ -56,8 +56,8 @@ export function useSaved<T>(path: string | null, again: unknown = null): { value
   return read.path === path ? { value: read.value, failed: read.failed } : { value: undefined, failed: false };
 }
 
-/** Decision records by their ID. They're read again when the board names one that isn't here yet. */
-export function useRecords(live: Live): Record<DecisionId, DecisionRecord> {
+/** Decision records by their ID. They're read again when the board names another one, or when `again` changes. */
+export function useRecords(live: Live, again = 0): Record<DecisionId, DecisionRecord> {
   const named = useMemo(() => {
     const ids = [
       live.hand?.record,
@@ -66,6 +66,6 @@ export function useRecords(live: Live): Record<DecisionId, DecisionRecord> {
     ];
     return [...new Set(ids.filter(Boolean))].sort().join(" ");
   }, [live.hand, live.answers, live.cards]);
-  const { value } = useSaved<DecisionRecord[]>(named && live.connected ? "/api/decisions" : null, named);
+  const { value } = useSaved<DecisionRecord[]>(named && live.connected ? "/api/decisions" : null, `${named} ${again}`);
   return useMemo(() => Object.fromEntries((value ?? []).map((one) => [one.shared.id, one])), [value]);
 }

@@ -219,9 +219,7 @@ function agentOf(live: Live): AgentLook {
 function noteOf(live: Live): string | null {
   if (!live.health || !isOn(live)) return null;
   const broken = live.health.services.find((one) => one.state === "down");
-  if (broken) return broken.note || `${broken.label} doesn’t work right now.`;
-  const deaf = live.health.sound.state === "off" && live.meeting?.mode === "table" && live.agent !== "not_listening";
-  return deaf && (live.hadSound || live.lines.length === 0) ? "No microphone is open." : null;
+  return broken ? broken.note || `${broken.label} doesn’t work right now.` : null;
 }
 
 // ---- the record
