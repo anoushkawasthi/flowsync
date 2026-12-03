@@ -576,6 +576,11 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+.to-tour {
+  display: inline-block;
+  margin-top: 1.5rem;
+  line-height: 2.75rem;
+}
 .recordings {
   display: flex;
   flex-wrap: wrap;

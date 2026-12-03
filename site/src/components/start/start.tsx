@@ -1,6 +1,7 @@
 "use client";
 
 import { brand, type Feature, type Meeting, type MeetingMode, type RequestId } from "@buildberry/contracts";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isCall, isGoing, stepName, wayOf } from "@/components/call/call";
@@ -306,6 +307,9 @@ export function Start() {
             Play “{recordings[0]}”
           </button>
         )}
+        <Link className="link to-tour" href="/tour">
+          What {brand.product.name} does
+        </Link>
       </aside>
     </div>
   );

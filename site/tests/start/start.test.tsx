@@ -83,6 +83,7 @@ beforeEach(() => {
 test("the setup is filled in from last time, and starts a meeting at the table with one press", async () => {
   render(page());
   await screen.findByText("Kabir");
+  expect(screen.getByRole("link", { name: `What ${brand.product.name} does` }).getAttribute("href")).toBe("/tour");
   await userEvent.click(screen.getByRole("button", { name: "Remove Meera" }));
   await userEvent.type(screen.getByLabelText("Who’s here"), "Tara{Enter}");
   await userEvent.type(screen.getByLabelText("It’s about"), "Login");
