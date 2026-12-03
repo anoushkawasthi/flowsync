@@ -161,13 +161,16 @@ class Writer:
                 withdrawn=shared.status not in COUNTS,
             )
 
+    def meeting_url(self, meeting: str, card: str | None = None) -> str:
+        query = {"meeting": meeting} | ({"card": card} if card else {})
+        return f"{self.address}/board?{urlencode(query)}"
+
     def _link(self, meeting: Meeting, card: str | None, at: datetime) -> Link:
         """To the moment on the board. It says only when that was and in which meeting, and nothing of the talk."""
-        query = {"meeting": meeting.id} | ({"card": card} if card else {})
         at = at.astimezone(self.zone)
         return Link(
             text=f"{at.day} {at:%b %Y, %H:%M} · {tidy(meeting.title)}",
-            url=f"{self.address}/board?{urlencode(query)}",
+            url=self.meeting_url(meeting.id, card),
         )
 
 
