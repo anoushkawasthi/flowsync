@@ -1,0 +1,212 @@
+"""Finds out from the words of one line whether somebody speaks to the agent, and which of them are for it.
+
+It listens to its name at the start or the end of a sentence. Its name also comes up when people talk about it, so what
+stands around it counts too: "<name> ne sahi bola" isn't said to it, and "<name>, yeh final hai" is. When the words
+don't tell, it isn't meant.
+
+This is the only place that decides it. What's said to the agent is carried out by `called`, and the notes read the rest
+of the line.
+"""
+
+import re
+from collections.abc import Iterable
+from dataclasses import dataclass
+from functools import cache
+from typing import Literal
+
+from ..brand import brand
+from ..hearing.letters import HINDI, EnglishLetters
+
+type Kind = Literal["question", "order", "unfinished", "bare", "stop"]
+"""`unfinished`: something was said to it, and it's neither a question nor an order yet. `bare`: only its name."""
+
+
+@dataclass(frozen=True)
+class Said:
+    """What somebody says to the agent in one line."""
+
+    kind: Kind
+    words: str
+    """What's said to it, without its name."""
+    rest: str
+    """The rest of the line, which isn't for it."""
+
+
+_OPENERS = (
+    "hey|he|hi|hello|oye|ok|okay|arre|are|acha|accha|achha|haan|han|yes|yaar|so|toh|to|aur|and|but|also|suno|sun|hmm|"
+    "theek hai|thik hai|please|waise|chalo|chal|nahi|bas|ek minute|ek second|ek baat|one second|quick question|"
+    "ek (?:sawaal|question)(?: hai)?"
+)
+"""Said before its name, when its name still begins the sentence."""
+
+_YES = re.compile(r"\b(?:haan|han|yes|theek hai|thik hai|ok|okay|chalo)\b", re.I)
+"""The openers that may agree to what was said before."""
+_ONLY_OPENERS = re.compile(rf"^(?:(?:{_OPENERS})\b[\s,]*)*$", re.I)
+_CALLS_OUT = re.compile(r"\b(?:hey|he|hi|hello|oye|suno)[\s,]*$", re.I)
+
+_QUESTION = re.compile(
+    r"\?|\b(?:kya|kyun|kyu|kyon|kyoon|kab|kahan|kidhar|kaun|kon|kisne|kisko|kisk[aie]|kitn[aei]|kais[aei]|kauns[aei]|"
+    r"what|why|when|where|who|whose|which|how|did we|do we|have we|batao|bata|batana|bataiye|bolo|tell|samjhao|"
+    r"samjha do|explain|remind|yaad dila(?:o|na|do)?|summari[sz]e|summary|recap|sunao)\b",
+    re.I,
+)
+_DO = r"(?:kar|karo|karna|kardo|kar do|kar lo|kar lena|kar dena|karlo|kijiye|lo|lena|do|dena)"
+_NOTE = rf"note(?: (?:{_DO}|this|that|it|down))+|note that|likh {_DO}|likho|yaad rakh(?:o|na|lo)|remember"
+_ORDER = re.compile(
+    rf"\b(?:{_NOTE}|undo|revert|wapas|hata {_DO}|hatao|(?:add|change|update|assign|mark|set) (?:{_DO}|\w+ as)"
+    r"|final (?:hai|karo|kar|kardo|rakho|maano)|(?:is|that's|thats|it's|make it|mark it) final|finali[sz]e"
+    r"|(?:sirf|only|just|bas) (?:ek |an? )?idea|idea (?:hi )?(?:hai|rakho)|owner)\b",
+    re.I,
+)
+_ONLY_NOTE = re.compile(rf"^\W*(?:please |zara |ek cheez )*(?:{_NOTE})(?: ki| please| na)*\W*$", re.I)
+"""It's told to note something, and not what. "Yeh note kar lo" isn't that: it means what was said before."""
+
+_STOP_WORDS = (
+    r"stop(?: it| karo| now| talking| please)?|ruko|ruk ja(?:o|iye)?|ruk|bas(?: karo?)?|chup(?: raho| karo| ho jao)?|"
+    r"enough|quiet|shut up|ek (?:minute|min|second|sec)|wait|hold on|rehne do|chh?odo|cancel"
+)
+_STOP = re.compile(rf"^\W*(?:(?:arre|are|please|haan|ok|okay)\W+)?(?:{_STOP_WORDS})(?=\W*$|\s*[,.!;])", re.I)
+_RUKO_ALONE = re.compile(
+    r"^\W*(?:(?:arre|are|haan|nahi|bas|ok|okay)\W+)*(?:ruko|ruk jao?|ruk)(?:\W+(?:ruko|ruk jao?|ruk))*\W*$", re.I
+)
+"""This alone is meant for whoever speaks. "Ruko, humne toh ..." is talk."""
+
+_THANKS = re.compile(
+    r"^\W*(?:(?:thanks?(?: you)?|thank you|shukriya|dhanyavaad|good(?: one| job)?|great|nice|perfect|awesome|"
+    r"sahi(?: hai)?|theek hai|okay|ok|got it|wah|sorry|bye)\W*)+$",
+    re.I,
+)
+_ABOUT_IT_NEXT = re.compile(
+    r"^(?:'s|’s|ne|ko|k[aeio]|se|pe|par|me|mein|tak|wal[aei]|bhi|hi|jais[aei]|aur|and|or|ya|is|was|has|had|does|should|"
+    r"naam|name|app|demo|model|tool|feature|live|"
+    r"will(?! you)|would(?! you)|can(?! you)|could(?! you)|isn't|doesn't|"
+    r"\w+ (?:rah[aei]|thi|tha)|(?:\w+ )?\w+e(?:ga|gi|nge))\b",
+    re.I,
+)
+_IT_IS_DOING = re.compile(r"^(?!.*\b(?:kaun|kon|kis\w*|who)\b).*\brah[ai] (?:hai|tha|thi)\b", re.I)
+"""Without a comma, "<name> theek se sun rahi hai?" is about what it does."""
+_ABOUT_IT_BEFORE = re.compile(
+    r"\b(?:the|an?|ask|called|named|naam|with|to|for|by|from|of|about|in|on|as|like|aur|and|or|ya|jaise|matlab|bossa|aws)$",
+    re.I,
+)
+_SENTENCES = re.compile(r"(?<=[.?!।])\s+")
+
+
+class Name:
+    """The name the agent listens to, and how it's misheard."""
+
+    def __init__(self, name: str, misheard: Iterable[str] = (), others: Iterable[str] = ()) -> None:
+        """`others` are names it doesn't listen to, even if its own is a part of them."""
+        self._in_english_letters = EnglishLetters([name])
+        forms = sorted({name, *misheard}, key=len, reverse=True)
+        self._name = re.compile(rf"(?<!\w)(?:{'|'.join(map(re.escape, forms))})(?!\w)", re.I)
+        self._others = [re.compile(rf"(?<!\w){re.escape(one)}(?!\w)", re.I) for one in others]
+
+    def said(self, text: str) -> Said | None:
+        """What this line says to the agent, or None if it isn't spoken to."""
+        if re.search(f"[{HINDI}]", text):  # English letters stay as they are: "nava" means new
+            text = self._in_english_letters(text)
+        text = text.strip()
+        sentences = _SENTENCES.split(text)
+        for place, sentence in enumerate(sentences):
+            hidden = sentence
+            for other in self._others:
+                hidden = other.sub(lambda found: "_" * len(found[0]), hidden)
+            for found in self._name.finditer(hidden):
+                before, after = sentence[: found.start()], sentence[found.end() :]
+                if said := _meant(sentences[:place], before, after, sentences[place + 1 :]):
+                    return said
+        return None
+
+    def stops(self, text: str) -> Literal["now", "if_nothing_follows"] | None:
+        """Whether this ends an answer that's being spoken. The line may still go on."""
+        said = self.said(text)
+        if said and said.kind != "bare":
+            return "now"
+        return "if_nothing_follows" if said or _RUKO_ALONE.match(text) else None
+
+
+def _meant(earlier: list[str], before: str, after: str, later: list[str]) -> Said | None:
+    """What's said to the agent, with its name between `before` and `after` in one of these sentences."""
+    comma_before = before.rstrip().endswith(",")
+    comma_after = re.match(r"\s*[,:;!?.…–—-]", after) is not None
+    said_after = after.strip(" ,:;!?.…–—-")
+    if not said_after:
+        said_before = before.strip(" ,")
+        if _ONLY_OPENERS.match(before):
+            return _after_the_name(earlier, before, [after, *later])
+        stop = _STOP.match(said_before)
+        if not (stop or shape(before + ("?" if "?" in after else ""))):
+            return None
+        if not comma_before and _ABOUT_IT_BEFORE.search(said_before):
+            return None
+        kind: Kind = "stop" if stop else shape(said_before + after) or "question"
+        return Said(kind, said_before + (after.strip() or ""), _join(*earlier, *later))
+
+    begins = _ONLY_OPENERS.match(before) is not None
+    if not begins and not (comma_before and comma_after):
+        return None
+    if not comma_after and (_ABOUT_IT_NEXT.match(after.lstrip()) or _IT_IS_DOING.match(after)):
+        return None
+    said = _after_the_name(earlier, before, [after, *later])
+    if said is None or (said.kind == "unfinished" and not (begins and (comma_after or _CALLS_OUT.search(before)))):
+        return None
+    return said
+
+
+def _after_the_name(earlier: list[str], before: str, sentences: list[str]) -> Said | None:
+    rest = [*earlier, before.strip(" ,") if _YES.search(before) or not _ONLY_OPENERS.match(before) else ""]
+    sentences = [sentence for sentence in sentences if sentence.strip(" ,:;!?.…–—-")]
+    if not sentences:
+        # "Postgres kyun? <name>?"
+        if earlier and shape(earlier[-1]):
+            return Said(shape(earlier[-1]) or "question", earlier[-1], _join(*earlier[:-1]))
+        return Said("bare", "", _join(*rest))
+    sentences[0] = sentences[0].lstrip(" ,:;!?.…–—-")
+    if stop := _STOP.match(sentences[0]):
+        following = sentences[0][stop.end() :].lstrip(" ,.!;")
+        if not shape(following):
+            return Said("stop", sentences[0], _join(*rest, *sentences[1:]))
+        sentences[0] = following
+    if _THANKS.match(sentences[0]) and not any(map(shape, sentences[1:2])):
+        return None
+    kind, words, others = split(sentences)
+    return Said(kind, words, _join(*rest, *others))
+
+
+def split(sentences: list[str]) -> tuple[Kind, str, list[str]]:
+    """What in these sentences is for the agent, when its name came just before: up to the first question or order."""
+    for place, sentence in enumerate(sentences):
+        if kind := shape(sentence):
+            end = place + 1
+            if _ONLY_NOTE.match(sentence):
+                if end == len(sentences):
+                    return "unfinished", _join(*sentences), []
+                end += 1
+            return kind, _join(*sentences[:end]), sentences[end:]
+    return "unfinished", _join(*sentences), []
+
+
+def in_sentences(text: str) -> list[str]:
+    return _SENTENCES.split(text.strip())
+
+
+def shape(text: str) -> Literal["question", "order"] | None:
+    """What these words look like. Claude has the last word on it."""
+    order = _ORDER.search(text)
+    asks = re.sub(r"\b(?:can|could|will|would) you\b", "", text, flags=re.I)
+    asks = asks.rstrip(" ?") if order and asks != text else asks
+    if _QUESTION.search(asks) and not (order and re.match(rf"(?:{_NOTE})\b", asks.strip(), re.I)):
+        return "question"
+    return "order" if order else None
+
+
+def _join(*parts: str) -> str:
+    return " ".join(part.strip() for part in parts if part.strip(" ,"))
+
+
+@cache
+def agents_name(misheard: tuple[str, ...]) -> Name:
+    names = brand()
+    others = (names.product, names.site, names.pr_check, names.extension)
+    return Name(names.agent.name, misheard, [other.name for other in others])

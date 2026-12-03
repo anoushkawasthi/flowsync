@@ -1,0 +1,240 @@
+"""Does what people ask the agent, one thing after another.
+
+It reads the meeting from what the hub has saved, at the moment it needs it, so it never works with an old board.
+"""
+
+import asyncio
+import logging
+import time
+from collections.abc import Callable, Mapping
+from uuid import uuid4
+
+from ..answer import Answered, Asked, write_answer
+from ..bus import Bus
+from ..claude import Claude
+from ..contracts.base import Pattern
+from ..contracts.decision import DecisionRecord
+from ..contracts.events import (
+    AgentChanged,
+    AgentState,
+    Answer,
+    AnswerGiven,
+    Ask,
+    Heard,
+    Line,
+    SoundHealth,
+    StopSpeaking,
+)
+from ..contracts.inside import AnswerPiece, MeetingStarted, SoundReached
+from ..hub.state import State
+from ..hub.store import Store
+from .calls import Call, CalledSettings, Calls
+from .name import agents_name, shape
+from .orders import NOT_CLEAR, carry_out
+
+log = logging.getLogger(__name__)
+
+TAKEN: tuple[type[Pattern], ...] = (
+    MeetingStarted,
+    SoundReached,
+    SoundHealth,
+    Heard,
+    Ask,
+    StopSpeaking,
+    AgentChanged,
+)
+"""What it has to be handed, in the order it was published."""
+
+
+class Agent:
+    def __init__(self, bus: Bus, claude: Claude, store: Store, settings: CalledSettings) -> None:
+        self._bus = bus
+        self._claude = claude
+        self._store = store
+        self._settings = settings
+        self._name = agents_name(settings.misheard)
+        self._waiting: asyncio.Queue[Call] = asyncio.Queue()
+        self._now: asyncio.Task[None] | None = None
+        """What it's doing for one call."""
+        self._said_something = False
+        self._doing: AgentState = "not_listening"
+        self._all_heard = asyncio.Event()
+        """Not set while kept sound is still arriving after a lost connection."""
+        self._all_heard.set()
+        self._clock = 0
+        self._stop_soon: asyncio.TimerHandle | None = None
+        self._begin(store.latest())
+
+    def take(self, message: Pattern) -> None:
+        match message:
+            case MeetingStarted() if message.meeting.id != self._meeting:
+                self._drop_everything()
+                self._begin(self._store.load(message.meeting.id) or State(meeting=message.meeting))
+            case SoundReached():
+                self._clock = max(self._clock, message.at)
+                self._do(self._calls.reach(message.at))
+            case SoundHealth():
+                if message.state in ("reconnecting", "catching_up"):
+                    self._all_heard.clear()
+                else:
+                    self._all_heard.set()
+            case Heard():
+                self._clock = max(self._clock, message.at or 0, message.line.end)
+                self._hear(message.line)
+            case Ask(text=None):
+                self._stop_the_voice()
+                self._calls.press(self._clock)
+            case Ask(text=str(text)):
+                self._do(Call(shape(text) or "question", text, "typed"))
+            case StopSpeaking():
+                self._drop_what_nobody_heard()
+            case AgentChanged():
+                if self._doing == "speaking" != message.state:
+                    self._calls.answered(self._speaker, self._clock)
+                self._doing = message.state
+
+    async def run(self) -> None:
+        """Do what's asked, until it's cancelled."""
+        while True:
+            call = await self._waiting.get()
+            self._now = asyncio.create_task(self._answer(call))
+            try:
+                await asyncio.wait([self._now])
+                if not self._now.cancelled() and (error := self._now.exception()):
+                    log.error("something that was asked went wrong", exc_info=error)
+                self._rest()
+            finally:
+                self._now.cancel()
+                self._now = None
+                self._waiting.task_done()
+
+    @property
+    def busy(self) -> bool:
+        return self._now is not None or not self._waiting.empty()
+
+    async def settle(self) -> None:
+        """Wait until everything that was asked is done."""
+        await self._waiting.join()
+
+    # Listening
+
+    def _begin(self, state: State) -> None:
+        self._meeting = state.meeting.id if state.meeting else None
+        self._clock = state.clock
+        self._speaker: str | None = None
+        """Whose question was answered last."""
+        self._calls = Calls(self._settings, self._name)
+        self._calls.skip(line.id for line in state.lines.values() if line.settled)
+
+    def _hear(self, line: Line) -> None:
+        self._stop_if_told(line)
+        self._do(self._calls.reach(line.start))
+        self._do(self._calls.hear(line).call)
+
+    def _stop_if_told(self, line: Line) -> None:
+        """Stop the voice before the line has ended. Nothing else is decided on words that may still change."""
+        if self._stop_soon:
+            self._stop_soon.cancel()
+            self._stop_soon = None
+        if self._doing != "speaking" or self._calls.knows(line):
+            return
+        stops = self._name.stops(line.text)
+        if stops == "now" or (stops and line.settled):
+            self._stop_the_voice()
+        elif stops:
+            loop = asyncio.get_running_loop()
+            self._stop_soon = loop.call_later(self._settings.stop_seconds, self._stop_the_voice)
+
+    def _stop_the_voice(self) -> None:
+        if self._doing == "speaking":
+            self._doing = "listening"
+            self._bus.publish(StopSpeaking(request=uuid4().hex))
+
+    def _do(self, call: Call | None) -> None:
+        if call is None:
+            return
+        self._stop_the_voice()
+        if call.kind == "stop":
+            self._drop_what_nobody_heard()
+        else:
+            self._waiting.put_nowait(call)
+
+    def _drop_what_nobody_heard(self) -> None:
+        """Forget what it was asked. An answer that has begun is still written to its end, for the board."""
+        while not self._waiting.empty():
+            self._waiting.get_nowait()
+            self._waiting.task_done()
+        if self._now and not self._said_something:
+            self._now.cancel()
+
+    def _drop_everything(self) -> None:
+        self._said_something = False
+        self._drop_what_nobody_heard()
+
+    # Doing
+
+    async def _answer(self, call: Call) -> None:
+        self._said_something = False
+        if call.how != "typed":
+            await self._all_heard.wait()
+        started = time.monotonic()
+        name = f"answer-{uuid4().hex[:12]}"
+        asked = Asked(call.words, call.how, call.lines)
+        if call.how != "follow_up":  # that may well be meant for the others
+            self._doing = "thinking"
+            self._bus.publish(AgentChanged(at=None, state="thinking"))
+
+        def say(piece: str) -> None:
+            self._said_something = True
+            self._bus.publish(AnswerPiece(answer=name, text=piece))
+
+        answered = await self._find_answer(call, asked, say)
+        if answered is None:
+            log.info("%r wasn't meant for the agent", call.words)
+            return
+        _, records = self._look()
+        clips = [record.private.moment for one in answered.records if (record := records.get(one))]
+        clip = clips[0].clip if len(clips) == 1 and clips[0] else None
+        answer = Answer(
+            id=name,
+            question=call.words,
+            hand=None,
+            text=answered.text,
+            records=answered.records,
+            clip=clip,
+            voice="off",
+            said="",
+        )
+        self._bus.publish(AnswerGiven(at=None, answer=answer))
+        log.info("answered in %.1f s", time.monotonic() - started)
+        self._speaker = call.speaker
+        self._calls.answered(call.speaker, self._clock)
+
+    async def _find_answer(self, call: Call, asked: Asked, say: Callable[[str], None]) -> Answered | None:
+        """What it says, or None if it wasn't meant. The words say what it's asked, and Claude may know better."""
+        before = self._settings.lines_before
+        tries = ("order", "question") if call.kind == "order" else ("question", "order")
+        for kind in tries:
+            if kind == "question":
+                answered = await write_answer(self._claude, *self._look(), asked, before, say)
+                if answered.kind == "answer":
+                    return answered
+                if answered.kind == "not_for_me":
+                    return None
+            else:
+                done = await carry_out(self._bus, self._claude, self._look, asked, before)
+                if done.meant_for == "order":
+                    say(done.say)
+                    return Answered("answer", done.say)
+                if done.meant_for == "nobody":
+                    return None
+        say(NOT_CLEAR)  # it's neither a question nor an order, and still said to the agent
+        return Answered("answer", NOT_CLEAR)
+
+    def _look(self) -> tuple[State, Mapping[str, DecisionRecord]]:
+        return self._store.latest(), self._store.records()
+
+    def _rest(self) -> None:
+        if self._doing == "thinking":
+            self._doing = "listening"
+            self._bus.publish(AgentChanged(at=None, state="listening"))

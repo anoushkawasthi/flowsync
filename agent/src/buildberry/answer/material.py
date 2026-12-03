@@ -1,0 +1,93 @@
+"""What Claude is shown to understand a question or an order: the records, the board and the last lines of talk."""
+
+from collections.abc import Mapping, Sequence
+from typing import Any
+
+from ..brand import brand
+from ..contracts.decision import DecisionRecord
+from ..contracts.events import Line
+from ..hub.state import State
+from ..notes.words import line_for_claude, settled_lines
+
+ANSWERS_BEFORE = 3
+
+
+def team(state: State, records: Mapping[str, DecisionRecord]) -> dict[str, Any]:
+    """What stays the same for a while, so Claude can remember it."""
+    meeting = state.meeting
+    assert meeting is not None
+    return {
+        "agent": brand().agent.name,
+        "meeting": meeting.title,
+        "people": meeting.people,
+        "today": f"{meeting.began_at:%A %Y-%m-%d}",
+        "records": [_record(record) for record in records.values()],
+    }
+
+
+def _record(record: DecisionRecord) -> dict[str, Any]:
+    shared, private = record.shared, record.private
+    return _filled(
+        {
+            "id": shared.id,
+            "status": shared.status,
+            "title": shared.title,
+            "choice": shared.choice,
+            "why": shared.why,
+            "rejected": [_filled({"option": one.option, "why": one.why}) for one in shared.rejected],
+            "only_while": [condition.text for condition in shared.conditions],
+            "replaced_by": shared.replaced_by,
+            "decided": f"{shared.decided_at:%Y-%m-%d}",
+            "owner": private.owner,
+            "said": private.moment and private.moment.words,
+            "said_by": private.moment and private.moment.speaker,
+        }
+    )
+
+
+def board(state: State) -> list[dict[str, Any]]:
+    asked = {question.card for question in state.questions.values()}
+    rejects: dict[str, str] = {}
+    supports: dict[str, str] = {}
+    for link in state.replay.board.links:
+        if link.withdrawn is None and link.kind in ("rejects", "supports"):
+            (rejects if link.kind == "rejects" else supports)[link.source] = link.target
+    return [
+        _filled(
+            {
+                "id": card.id,
+                "kind": card.kind,
+                "text": card.text,
+                "status": card.status,
+                "under": card.parent,
+                "supports": supports.get(card.id),
+                "rejects": rejects.get(card.id),
+                "owner": card.owner,
+                "due": card.due and card.due.isoformat(),
+                "asked": card.id in asked,
+            }
+        )
+        for card in state.replay.board.cards
+        if card.withdrawn is None
+    ]
+
+
+def talk(state: State, most: int, but: Sequence[Line] = ()) -> list[dict[str, Any]]:
+    """The last lines before these."""
+    skip = {line.id for line in but}
+    until = but[0].start if but else state.clock
+    lines = [line for line in settled_lines(state) if line.id not in skip and line.start <= until]
+    return [line_for_claude(line, state) for line in lines[max(len(lines) - most, 0) :]]
+
+
+def answered(state: State) -> list[dict[str, str]]:
+    """What it was asked before, and what people heard of its answers."""
+    answers = [answer for answer in state.answers.values() if answer.question]
+    return [
+        {"question": answer.question or "", "answer": answer.text if answer.voice == "off" else answer.said}
+        for answer in answers[-ANSWERS_BEFORE:]
+    ]
+
+
+def _filled(values: dict[str, Any]) -> dict[str, Any]:
+    return {name: value for name, value in values.items() if value}

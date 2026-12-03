@@ -1,0 +1,11 @@
+# Lines of the second set that the words alone get wrong. The other 48 are in calls.txt and not_calls.txt.
+
+# Talk about the agent that's taken as a call. It goes to Claude, which can reply that it isn't meant for the agent.
+taken_as_calls = [
+    "{agent} hata do demo se.",
+    "{agent}, Lily, Maya, koi bhi naam chalega.",
+    "Kya bolti hai {agent}?",
+]
+
+# A call that isn't heard. With a comma after the name it is.
+not_heard = ["{agent} does the login use JWT"]

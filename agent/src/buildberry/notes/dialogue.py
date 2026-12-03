@@ -1,5 +1,7 @@
 """Plays the test dialogue through the notes, and compares what came out with the right answers.
 
+What's said to the agent isn't for the notes. So the job that somebody orders aloud comes from the right answers too.
+
 The hub and the notes are the real ones. The lines arrive at the moments they were said, and the meeting waits while
 Claude thinks, so the same replies always give the same board. A made-up person answers each question by the right
 answers: final, only an idea, or not a decision.
@@ -19,7 +21,7 @@ from ..contracts.base import Pattern
 from ..contracts.decision import DecisionRecord
 from ..contracts.events import AnswerFinal, EndMeeting, FinalChoice, FinalQuestion, FinalQuestionAsked, Heard, Meeting
 from ..contracts.inside import SoundReached, StepsProposed
-from ..contracts.steps import Board, Card
+from ..contracts.steps import AddCard, Author, Board, Card
 from ..hearing.dialogue import Dialogue, ExpectedCard, Version, dialogue, lines_of
 from ..hearing.script import SETTLES_AFTER
 from ..hub.engine import Engine, HubSettings
@@ -27,6 +29,7 @@ from ..hub.state import State
 from ..hub.store import Store
 from ..settings import load
 from .follow import TAKEN, Notes, NotesSettings
+from .talk import AGENT
 from .words import says
 
 BEGAN_AT = datetime.fromisoformat("2026-12-02T15:00:00+05:30")
@@ -99,7 +102,7 @@ async def _play(claude: Claude, version: Version, expected: Dialogue, store: Sto
         asked_at = -1
         async for message in to_person:
             if isinstance(message, StepsProposed):
-                if message.lines and now not in (asked_at, *played.batches[-1:]):
+                if message.author == AGENT and message.lines and now not in (asked_at, *played.batches[-1:]):
                     played.batches.append(now)
                 continue
             assert isinstance(message, FinalQuestionAsked)
@@ -125,6 +128,9 @@ async def _play(claude: Claude, version: Version, expected: Dialogue, store: Sto
         for at, message in _arrives(version):
             now = at
             bus.publish(message)
+            if isinstance(message, Heard):
+                for job in _ordered(message.line.id, expected):
+                    bus.publish(StepsProposed(author=Author(kind="person"), lines=(message.line.id,), actions=(job,)))
             await nothing_left()
         bus.publish(EndMeeting(request="end"))
         await nothing_left()
@@ -136,6 +142,14 @@ async def _play(claude: Claude, version: Version, expected: Dialogue, store: Sto
     played.board = engine.snapshot().board
     played.records = engine.records()
     return played
+
+
+def _ordered(line: str, expected: Dialogue) -> Iterator[AddCard]:
+    """The job that this line tells the agent to note."""
+    if any(call.line == line and call.kind == "order" for call in expected.answers.calls):
+        for card in expected.answers.cards:
+            if card.kind == "job" and line in card.lines:
+                yield AddCard(card=f"card-{card.name}", kind="job", text=card.text, owner=card.owner)
 
 
 def _right_answer(question: FinalQuestion, expected: Dialogue, played: Played) -> tuple[FinalChoice, str | None]:

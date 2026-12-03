@@ -37,7 +37,13 @@ seconds = 60
 model = "claude-sonnet-5-5"
 effort = "low"
 most_tokens = 2000
-seconds = 30
+seconds = 12
+
+[jobs.orders]
+model = "claude-sonnet-5-5"
+effort = "low"
+most_tokens = 1500
+seconds = 12
 
 [jobs.judge]
 model = "claude-sonnet-5-5"
