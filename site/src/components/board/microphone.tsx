@@ -17,6 +17,8 @@ export interface MicrophoneNote {
 /** What somebody at the table has to know about the microphone, or null while all is well. */
 export function microphoneNote(live: Live, sound: Sound): MicrophoneNote | null {
   if (!live.connected || !live.health || !isOn(live) || live.meeting?.mode !== "table") return null;
+  // A program that doesn't listen, as when it plays the sample, has no use for one.
+  if (!live.features.includes("table")) return null;
   const { problem } = sound;
   switch (sound.state) {
     case "opening":
@@ -33,8 +35,6 @@ export function microphoneNote(live: Live, sound: Sound): MicrophoneNote | null 
   }
   const own = problem && ["refused", "missing", "unsafe", "failed", "not_valid"].includes(problem.because);
   if (own) return { text: problem.message, act: { name: "Try again", takeOver: false } };
-  // Talk that came without any microphone, as from a script, needs none.
-  if (!live.hadSound && live.lines.length > 0) return null;
   return { text: "No microphone is open.", act: { name: "Use this one", takeOver: false } };
 }
 

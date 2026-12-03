@@ -38,7 +38,7 @@ from buildberry.hub.engine import HubSettings
 from buildberry.hub.server import serve
 from buildberry.settings import load
 
-FEATURES: tuple[Feature, ...] = ("table", "recordings", "final_question", "ask", "hand", "voice")
+FEATURES: tuple[Feature, ...] = ("recordings", "final_question", "ask", "hand", "voice")
 REST = ("decision-rest-api",)
 WORD_SECONDS = 0.26
 
@@ -152,6 +152,8 @@ if __name__ == "__main__":
     parser.add_argument("--from-page", action="store_true")
     given = parser.parse_args()
     print(f"{brand().product.name} with the sample meeting", flush=True)
+    # Only a meeting that a page starts has that page's microphone.
+    features: tuple[Feature, ...] = ("table", *FEATURES) if given.from_page else FEATURES
     with TemporaryDirectory(prefix="buildberry-site-") as data:
-        part = Part("sample", lambda bus: main(bus, given.until, given.speed, given.from_page), FEATURES)
+        part = Part("sample", lambda bus: main(bus, given.until, given.speed, given.from_page), features)
         serve(load("hub", HubSettings), [part], Path(data))
