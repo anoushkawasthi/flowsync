@@ -30,7 +30,7 @@ RUN = Path(os.environ["XDG_RUNTIME_DIR"])
 SCREEN = RUN / "screen"
 BRIDGE = RUN / "bridge.json"
 CGROUP = Path("/sys/fs/cgroup")
-PASSWORD = Path("/run/password").read_text().strip()
+PASSWORD = Path(os.environ.get("ROOM_PASSWORD_FILE", "/run/password")).read_text().strip()
 COOKIE = "meeting_room"
 TOKEN = hmac.new(PASSWORD.encode(), b"meeting-room", hashlib.sha256).hexdigest()
 
@@ -335,9 +335,8 @@ async def watch(_: web.Application) -> AsyncIterator[None]:
 app = web.Application(middlewares=[guard], client_max_size=10_000)
 app.add_routes(routes)
 app.router.add_static("/web/", HERE / "web")
-app.router.add_static("/novnc/", "/opt/novnc")
-app.cleanup_ctx.append(watch)
 if __name__ == "__main__":
-    web.run_app(
-        app, host="127.0.0.1", port=int(os.environ["ROOM_PORT"]), access_log=None, shutdown_timeout=2, print=None
-    )
+    app.router.add_static("/novnc/", "/opt/novnc")
+    app.cleanup_ctx.append(watch)
+    port = int(os.environ["ROOM_PORT"])
+    web.run_app(app, host="127.0.0.1", port=port, access_log=None, shutdown_timeout=2, print=None)

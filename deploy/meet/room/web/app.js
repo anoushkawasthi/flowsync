@@ -74,12 +74,14 @@ $('test').onclick = () => {
   $('problem').textContent = '';
   post('/test-sound').catch((problem) => { $('problem').textContent = problem.message; });
 };
-$('paste').onsubmit = (event) => {
+// It's typed key by key, so it works from a phone too. Letters outside Latin have their number plus 0x1000000.
+$('type').onsubmit = (event) => {
   event.preventDefault();
-  rfb?.clipboardPasteFrom($('text').value);
+  for (const letter of $('text').value) {
+    const code = letter.codePointAt(0);
+    rfb?.sendKey(code < 0x100 ? code : 0x1000000 + code, null);
+  }
   $('text').value = '';
-  $('copied').textContent = 'Copied. Click in the browser and press Ctrl+V.';
-  arrive($('copied'));
 };
 
 open().catch(() => setTimeout(() => location.reload(), 2000));

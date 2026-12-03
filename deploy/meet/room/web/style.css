@@ -32,12 +32,12 @@ input { width: 100%; min-width: 0; height: 2.875rem; padding: 0 .875rem; border:
 .btn.y { background: var(--yellow); color: var(--on-yellow); }
 .btn.y:hover { background: var(--yellow-deep); }
 .wrong { color: var(--strong-text); font-weight: 600; }
-.wrong:empty, #copied:empty { display: none; }
+.wrong:empty { display: none; }
 
 #login { max-width: 24rem; margin: 0 auto; padding: 18vh 1.5rem 2rem; display: grid; gap: .75rem; }
 #login img { width: 3rem; }
 #login p { color: var(--soft); margin-bottom: .75rem; }
-#login .wrong { color: var(--strong-text); }
+#login .wrong { color: var(--strong-text); margin: 0; }
 
 #room { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; height: 100dvh; }
 #view { position: relative; min-width: 0; background: #17101b; }
@@ -49,13 +49,14 @@ dl { display: grid; grid-template-columns: auto 1fr; gap: .75rem 1rem; align-ite
 dt { font-weight: 600; }
 .level { display: block; height: .625rem; border-radius: 1rem; background: var(--track); overflow: hidden; }
 .level::before { content: ""; display: block; height: 100%; border-radius: inherit; background: var(--strong-text); transform: translateX(calc((var(--level, 0) - 1) * 100%)); transition: transform .12s linear; }
-#paste { display: grid; gap: .5rem; }
-#paste div { display: flex; gap: .5rem; }
-#paste p { color: var(--soft); }
+#type { display: grid; gap: .5rem; }
+#type div { display: flex; gap: .5rem; }
+#type p { color: var(--soft); }
 footer { margin-top: auto; color: var(--soft); font-size: .9375rem; }
 
 @media (max-width: 47.5rem) {
   #room { grid-template-columns: minmax(0, 1fr); height: auto; }
+  body { background: var(--side); }
   #view { aspect-ratio: 16 / 10; }
   aside { overflow: visible; }
   header p { min-height: 0; }

@@ -35,13 +35,13 @@
       <dt>{agent}</dt><dd><i class="level" id="agent"></i></dd>
     </dl>
 
-    <form id="paste">
-      <label for="text">Type something into the browser</label>
+    <form id="type">
+      <label for="text">Type into the browser</label>
       <div>
-        <input id="text" type="text" placeholder="The meeting’s link" autocomplete="off">
-        <button class="btn">Copy</button>
+        <input id="text" type="text" placeholder="The meeting’s link" autocomplete="off" autocapitalize="off">
+        <button class="btn">Type</button>
       </div>
-      <p id="copied" role="status"></p>
+      <p>First click where it should go, such as the address bar.</p>
     </form>
 
     <button id="test" class="btn">Play a test sound into the call</button>
