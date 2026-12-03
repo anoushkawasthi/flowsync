@@ -1,0 +1,18 @@
+# The team's Google Sheet, with a row for each job and each decision. `buildberry tracker` says how to set it up.
+
+# The team's time zone, for the dates and times in the sheet.
+timezone = "Asia/Kolkata"
+
+# The address that people open the pages at, such as "https://name.example.ts.net", for the links in the sheet. Empty
+# means the first address in `pages` in hub.toml, or this machine if there's none.
+address = ""
+
+# How many seconds after one look at the ticks the next one comes, while a meeting is on and otherwise. What the program
+# itself has to write is sent at once.
+#
+# For a normal account, Google names no daily limit for requests to a script. These keep to the strictest limit it has
+# for one, as if it counted here: 90 minutes a day for scripts that run on their own. One look takes about a second, so
+# four hours of meetings take 40 minutes and the other twenty hours take 20.
+# https://developers.google.com/apps-script/guides/services/quotas
+meeting_seconds = 5.0
+other_seconds = 60.0
