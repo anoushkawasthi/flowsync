@@ -22,6 +22,7 @@ from ..contracts.events import Money, ServerHealth, ServiceHealth, SoundHealth
 from ..hearing.choose import before_a_meeting
 from ..hub.engine import HubSettings
 from ..places import AGENT, SETTINGS, data_folder
+from ..publish.publisher import before_start
 from ..settings import Service, Settings, SettingsError, key, load
 from .socket import SoundLine
 
@@ -92,6 +93,7 @@ async def check(
     found += [answers["address"]] if "address" in answers else []
     found += [answers[f"{service}-key"] for service in KEYS if f"{service}-key" in answers]
     found.append(said.pop("hearing", before_a_meeting()))
+    found.append(said.pop("publish", before_start()))
     found.append(await asyncio.to_thread(_money))
     found += said.values()
     found += [*_server(server, hub), _disk(settings)]
