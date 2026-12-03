@@ -9,8 +9,8 @@
 
 The first look is the `judge`'s: it compares the talk with every final decision, and what it isn't sure of counts too.
 Then the team gets ten seconds to notice by itself. The second look reads what was said meanwhile, and only a quote from
-the record and one from the talk let the hand go up. Much later, and at most once an hour, it also goes up for a decision
-without an owner or a question that was left open.
+the record and one from the talk let the hand go up. Much later, and at most once an hour, it also goes up for a
+decision without an owner or a question that was left open.
 
 Its sentence is ready before it goes up. When somebody calls on it, the sentence goes out as an `AnswerPiece` and an
 `AnswerGiven`, so it's shown and spoken like every other answer.

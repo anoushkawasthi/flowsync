@@ -108,7 +108,7 @@ class _Reason:
 
     about: About
     since: Ms
-    """The team's time to notice counts from here."""
+    """The time until the second look counts from here."""
     end: Ms
     """When it was said. For a reminder, when it was first looked at."""
     looks: int = 0
@@ -116,9 +116,14 @@ class _Reason:
     read: set[str] = field(default_factory=set)
     """The lines that its last look knew."""
     stands: Looked | None = None
+    said_again: Ms = 0
+    """When somebody last said the same. The team's time to notice counts from here."""
+    more: "_Reason | None" = None
+    """The same with what was said during a look. It takes over if that look doesn't find that it stands."""
     words: re.Pattern[str] = field(init=False)
 
     def __post_init__(self) -> None:
+        self.said_again = self.end
         found = {word.lower() for text in self.about.texts for word in re.findall(r"\w{4,}", text)}
         names = sorted(word for word in found if not _COMMON.fullmatch(word))
         self.words = re.compile(rf"\b(?:{'|'.join(names) or '(?!)'})\b", re.I)
@@ -183,6 +188,11 @@ class Watch:
         """Whether something is on its way."""
         return bool(self._tasks)
 
+    @property
+    def judging(self) -> bool:
+        """Whether new talk is being compared with the decisions."""
+        return self._judging
+
     async def settle(self) -> None:
         """Wait until nothing is on its way."""
         while self._tasks:
@@ -228,14 +238,14 @@ class Watch:
             return
         self._judge_new_talk()
         for reason in [*self._conflicts.values()]:
-            if not self._final(reason) or state.clock - reason.end > self._settings.late_seconds * 1000:
+            if not self._final(reason) or state.clock - reason.said_again > self._settings.late_seconds * 1000:
                 del self._conflicts[self._name(reason)]
             elif self._is_due(reason):
                 self._look(reason)
         self._lower_if_over()
         if self._hand is None and self._may_raise():
             for reason in [*self._conflicts.values()]:
-                noticing = state.clock - reason.end < self._settings.notice_seconds * 1000
+                noticing = state.clock - reason.said_again < self._settings.notice_seconds * 1000
                 if reason.stands and not reason.looking and not noticing:
                     self._raise(reason, reason.stands)
                     return
@@ -297,14 +307,21 @@ class Watch:
             if not self._counts(conflict.decision) or self._was_decided_later(conflict.decision, lines[-1]):
                 continue
             exchange = tuple(state.lines[line.id] for line in lines)
-            if known := self._conflicts.get(conflict.decision):
-                if known.looks:
+            known = self._conflicts.get(conflict.decision)
+            if known:
+                if known.stands or (known.looks and known.read.issuperset(line.id for line in lines)):
+                    known.said_again = max(known.said_again, lines[-1].end)
                     continue
                 # First somebody proposes it, and then somebody agrees.
-                exchange = (*known.about.said, *(line for line in exchange if line not in known.about.said))
+                earlier = (known.more or known).about.said
+                exchange = (*earlier, *(line for line in exchange if line not in earlier))
             log.info("%s may go against %s", [line.id for line in exchange], conflict.decision)
             about = About("against_a_decision", exchange, record)
-            self._conflicts[conflict.decision] = _Reason(about, exchange[-1].end, exchange[-1].end)
+            reason = _Reason(about, exchange[-1].end, exchange[-1].end)
+            if known and known.looking:
+                known.more = reason
+            else:
+                self._conflicts[conflict.decision] = reason
 
     def _was_decided_later(self, decision: str, line: Line) -> bool:
         """Talk that led to a decision can't go against it."""
@@ -368,6 +385,10 @@ class Watch:
                 self._lower("settled")
         elif looked.now == "stands":
             reason.stands = looked
+            if reason.more:
+                reason.said_again = reason.more.said_again
+        elif reason.more and self._conflicts.get(self._name(reason)) is reason:
+            self._conflicts[self._name(reason)] = reason.more
         elif looked.now != "talking" or reason is self._reminder:
             self._forget(reason)
 
@@ -471,7 +492,7 @@ class Watch:
         reason.looks = 0
         self._keep(self._hand)
         self._bus.publish(HandUp(at=state.now, hand=hand))
-        log.info("the hand is up %.1f s after it was said: %s", (state.clock - reason.end) / 1000, hand.sentence)
+        log.info("the hand is up %.1f s after it was said: %s", (state.clock - reason.said_again) / 1000, hand.sentence)
 
     def _lower_if_over(self) -> None:
         if self._hand is None or self._up is None:

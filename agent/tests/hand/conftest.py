@@ -55,6 +55,8 @@ class TwoJobs(Server):
         super().__init__()
         self.judge: list[Any] = [{"against": []}]
         self.look: list[Any] = [stands()]
+        self.look_goes_on = asyncio.Event()
+        self.look_goes_on.set()
         self.looked: list[dict[str, Any]] = []
         self.judged: list[dict[str, Any]] = []
 
@@ -65,6 +67,8 @@ class TwoJobs(Server):
         if looks or "said" in data:  # the rest is what somebody asked the agent
             (self.looked if looks else self.judged).append(data)
         replies = self.look if looks else self.judge
+        if looks:
+            await self.look_goes_on.wait()
         reply = replies.pop(0) if len(replies) > 1 else replies[0]
         self.replies = [Reply((json.dumps(reply),)) if isinstance(reply, dict) else reply]
         return await super()._handle(request)
@@ -164,6 +168,25 @@ class Room:
         text = text.replace("{agent}", brand().agent.name)
         line = Line(id=f"line-{at}", speaker=speaker, text=text, start=at * 1000, end=at * 1000 + 2000, settled=settled)
         await self.publish(SoundReached(at=at * 1000), Heard(at=line.end, line=line))
+
+    async def _until(self, true: Callable[[], bool]) -> None:
+        for _ in range(2000):
+            if true():
+                return
+            await asyncio.sleep(0.001)
+        raise TimeoutError
+
+    async def hear_during_a_look(self, text: str, at: int, speaker: str = "speaker-1") -> None:
+        """A line that the judge has read before the second look is over."""
+        line = Line(id=f"line-{at}", speaker=speaker, text=text, start=at * 1000, end=at * 1000 + 2000, settled=True)
+        judged = len(self.server.judged)
+        self.server.look_goes_on.clear()
+        self.bus.publish(SoundReached(at=line.start))
+        await self._until(lambda: len(self.server.looked) == 1)
+        self.bus.publish(Heard(at=line.end, line=line))
+        await self._until(lambda: len(self.server.judged) > judged and not self.watch.judging)
+        self.server.look_goes_on.set()
+        await self.publish()
 
     async def silence(self, *until: int) -> None:
         for at in until:

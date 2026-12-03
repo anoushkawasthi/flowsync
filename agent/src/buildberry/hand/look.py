@@ -13,7 +13,7 @@ from pydantic import BaseModel
 
 from ..answer.material import board
 from ..answer.reply import spoken
-from ..claude import Checker, Claude, find_quote, prompt
+from ..claude import Checker, Claude, prompt
 from ..contracts.decision import DecisionRecord
 from ..contracts.events import HandReason, Line
 from ..contracts.steps import Card
@@ -60,8 +60,6 @@ class About:
 class Looked:
     now: Now
     sentence: str = ""
-    line: str | None = None
-    """The line of talk that shows it best."""
 
 
 async def look(claude: Claude, state: State, about: About, before: Sequence[Line], since: Sequence[Line]) -> Looked:
@@ -76,8 +74,7 @@ async def look(claude: Claude, state: State, about: About, before: Sequence[Line
         sentence = one_sentence(spoken(reply.sentence, words))
         if not (record_words and said_words and sentence):
             return Looked("no_reason")
-        line = next(line.id for line in about.said if find_quote(said_words, line.text))
-        return Looked("stands", sentence, line)
+        return Looked("stands", sentence)
 
     data = as_json(
         {

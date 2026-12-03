@@ -10,7 +10,7 @@ lines_before = 8
 turns = 2
 wait_seconds = 7.0
 
-# How long the team gets to notice by itself. The hand never goes up sooner after it was said.
+# How long the team gets to notice by itself. The hand never goes up sooner after somebody last said it.
 notice_seconds = 10.0
 
 # How often it looks whether something still stands, when the team is in the middle of talking about it.

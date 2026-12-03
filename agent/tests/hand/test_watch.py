@@ -56,6 +56,36 @@ async def test_a_proposal_and_the_yes_to_it_belong_together(room: "Room") -> Non
     assert room.hand.lines == ("line-10", "line-15")
 
 
+async def test_a_yes_that_comes_after_the_second_look_counts(room: "Room") -> None:
+    room.server.judge = [against("daal dein kya", sure=False), NOTHING]
+    room.server.look = [now("talking"), stands(said_words="Kar dete hain")]
+    await room.hear("Sessions ko Redis mein daal dein kya?", 10)
+    await room.silence(18, 20)
+    assert len(room.server.looked) == 1
+    room.server.judge = [against("Kar dete hain"), NOTHING]
+    await room.hear("Haan. Kar dete hain.", 21, "speaker-2")
+    await room.silence(*range(24, 36, 2))
+    assert room.hand is not None
+    assert room.hand.lines == ("line-10", "line-21")
+
+
+@pytest.mark.parametrize(
+    ("first", "lines", "looks"),
+    [(now("no_reason"), ("line-10", "line-19"), 2), (stands(said_words="daal dein kya"), ("line-10",), 1)],
+)
+async def test_a_yes_during_the_second_look(
+    room: "Room", first: dict[str, str], lines: tuple[str, ...], looks: int
+) -> None:
+    room.server.judge = [against("daal dein kya", sure=False), against("Kar dete hain"), NOTHING]
+    room.server.look = [first, stands(said_words="Kar dete hain")]
+    await room.hear("Sessions ko Redis mein daal dein kya?", 10)
+    await room.hear_during_a_look("Haan. Kar dete hain.", 19, "speaker-2")
+    await room.silence(*range(22, 36, 2))
+    assert room.hand is not None
+    assert (room.hand.lines, len(room.server.looked)) == (lines, looks)
+    assert room.saved[0].up >= 31_000, "ten seconds after the yes"
+
+
 async def test_it_waits_until_the_team_had_time_to_notice(room: "Room") -> None:
     await room.plan_against_it()
     await room.hear("Aur deployment?", 16)
