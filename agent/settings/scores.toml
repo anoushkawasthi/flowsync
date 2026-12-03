@@ -1,0 +1,25 @@
+# What counts as good enough in the scores, and how labels are matched. `src/buildberry/scores/` says how it's counted.
+
+# The part of all calls that should be answered.
+good_calls = 0.95
+
+# How often an hour it may speak without being called.
+good_uncalled_an_hour = 1.0
+
+# Seconds after a question in which the answer should begin.
+good_wait_seconds = 2.5
+
+# A card that shares no line with a label still belongs to it if it's the same kind and at most this many lines away.
+near_lines = 2
+
+# An answer belongs to a call that's at most this many lines away from where its question was heard.
+call_lines = 2
+
+# A replay is stopped when it has cost this many times what was said before it started.
+most_over_estimate = 2.0
+
+# What a replay costs for each line of talk, in dollars, when the meeting's own calls aren't in the traces any more.
+usd_a_line = 0.004
+
+# Seconds it takes to hear a word of an answer in a replay. Nothing is spoken there, so the time is only counted.
+seconds_a_word = 0.28
