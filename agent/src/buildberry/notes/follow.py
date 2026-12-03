@@ -18,13 +18,11 @@ from typing import Any, Literal
 from pydantic import Field
 
 from ..bus import Bus
-from ..called.rest import Rest
 from ..claude import CallFailed, Claude, ClaudeError, LimitReached, NoSavedReply
 from ..claude.errors import CounterBroken
 from ..contracts.base import Pattern
 from ..contracts.decision import DecisionRecord
 from ..contracts.events import (
-    Ask,
     FinalQuestionAnswered,
     FinalQuestionAsked,
     Heard,
@@ -48,7 +46,6 @@ TAKEN: tuple[type[Pattern], ...] = (
     MeetingEnded,
     SoundReached,
     Heard,
-    Ask,
     Speakers,
     StepMade,
     FinalQuestionAsked,
@@ -100,15 +97,8 @@ class Notes:
                     state.meeting = message.meeting
             case SoundReached():
                 state.reach(message.at)
-                self._rest.reach(message.at)
-                board_changed = False
-            case Ask():
-                if message.text is None:
-                    self._rest.press(state.clock)
                 board_changed = False
             case Heard():
-                if self._rest.hear(message.line):
-                    self._read.add(message.line.id)  # it's the agent's own to do
                 state.lines[message.line.id] = message.line
                 state.reach(max(message.at or 0, message.line.end))
                 board_changed = False
@@ -168,9 +158,7 @@ class Notes:
         for card in self._state.replay.board.cards:
             if card.record is not None:
                 self._written[card.id] = around(card, self._state)[0]
-        self._rest = Rest()
-        for_agent = {line.id for line in settled_lines(saved) if self._rest.hear(line)}
-        self._read = self._read_before(saved) | for_agent
+        self._read = self._read_before(saved)
 
     def _read_before(self, saved: State) -> set[str]:
         """The lines that were read before the program was stopped: up to the last one that's on the board."""
@@ -250,7 +238,7 @@ class Notes:
     async def _read_once(self, state: State) -> bool:
         """Read the new lines, and show what they change. False if they have to be read again."""
         lines = settled_lines(state)
-        new = [self._rest.of(line) for line in lines if line.id not in self._read][: self._settings.most_new_lines]
+        new = [line for line in lines if line.id not in self._read][: self._settings.most_new_lines]
         earlier = [line for line in lines if line.id in self._read and line.start <= new[0].start]
         before = earlier[max(len(earlier) - self._settings.lines_before, 0) :]
         batch = Batch()

@@ -5,7 +5,7 @@
 - `calls.py`: the same over several lines, with the Ask button and with questions that follow an answer
 - `agent.py`: takes the calls one after another, and stops an answer that's being spoken
 - `orders.py`: from an order to steps on the board, by the job `orders`
-- `rest.py`: which words of the talk are left for the notes
+- `rest.py`: which words of the talk are left when those for the agent are taken out
 - `dialogue.py`: plays the test dialogue through all of it
 
 Its answers come from `answer`. The words that `name.py` takes are for the agent alone, and the notes read the rest, so

@@ -1,4 +1,4 @@
-"""What's left of the talk for the notes, when the words that are for the agent are taken out.
+"""What's left of the talk when the words that are for the agent are taken out. The raised hand reads only that.
 
 It follows the same lines and the same clock as the agent, so each word is read by exactly one of them. A line can have
 both: after "Haan, final." may come the agent's name and an order, and the first half still settles something.
