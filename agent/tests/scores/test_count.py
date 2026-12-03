@@ -3,6 +3,7 @@
 import pytest
 
 from buildberry.answer.write import NO_ANSWER
+from buildberry.brand import brand
 from buildberry.contracts.events import FinalQuestion
 from buildberry.contracts.steps import AddCard, CardChanges, ChangeCard, Withdraw
 from buildberry.scores.count import Counted, Numbers, count
@@ -134,11 +135,13 @@ def test_a_missed_hand() -> None:
 
 # Calls
 
-ASKED = ("Nova, kya final hua?", "Accha.", "Haan.", "Chalo.", "Nova accha hai.", "Nova, aur kya?", "Hmm.", "Bas.")
+NAME = brand().agent.name
+WHAT, MORE = f"{NAME}, kya final hua?", f"{NAME}, aur kya?"
+ASKED = (WHAT, "Accha.", "Haan.", "Chalo.", f"{NAME} accha hai.", MORE, "Hmm.", "Bas.")
 
 
 def test_an_answer_nobody_wanted() -> None:
-    one = held(*ASKED, answers=[answer(1, "Nova, kya final hua?"), answer(2, "accha hai.")])
+    one = held(*ASKED, answers=[answer(1, WHAT), answer(2, "accha hai.")])
     result = counted(one, form(one, calls=[Called(1, True), Called(5, False), Called(6, True)]))
     assert (result.numbers.calls, result.numbers.calls_answered, result.numbers.uncalled) == (2, 2, 0)
     assert verdicts(result)[-1] == "answered, but after line 5, which is no call: is it for this one?"
@@ -149,14 +152,14 @@ def test_an_answer_nobody_wanted() -> None:
 
 
 def test_a_missed_call() -> None:
-    one = held(*ASKED, answers=[answer(1, "Nova, kya final hua?")])
+    one = held(*ASKED, answers=[answer(1, WHAT)])
     result = counted(one, form(one, calls=[Called(1, True), Called(6, True)]))
     assert (result.numbers.calls, result.numbers.calls_answered) == (2, 1)
     assert verdicts(result) == ["answered", "MISSED"]
 
 
 def test_saying_that_it_cant_answer_is_no_answer() -> None:
-    one = held(*ASKED, answers=[answer(1, "Nova, kya final hua?", text=NO_ANSWER)])
+    one = held(*ASKED, answers=[answer(1, WHAT, text=NO_ANSWER)])
     result = counted(one, form(one, calls=[Called(1, True), Called(6, True)]))
     assert (result.numbers.calls, result.numbers.calls_answered, result.numbers.uncalled) == (2, 0, 0)
 
@@ -175,7 +178,7 @@ def test_typed_questions_and_hands_called_on_by_a_button_are_left_out() -> None:
 def test_how_long_answers_took_to_begin() -> None:
     one = held(
         *ASKED,
-        answers=[answer(1, "Nova, kya final hua?"), answer(2, "Nova, aur kya?")],
+        answers=[answer(1, WHAT), answer(2, MORE)],
         times={"answer-1": timing(1, 9000, 1800), "answer-2": timing(2, 34_000, 3200)},
     )
     numbers = counted(one, form(one, calls=[Called(1, True), Called(6, True)])).numbers
