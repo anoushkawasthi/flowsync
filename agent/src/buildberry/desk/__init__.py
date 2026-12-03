@@ -106,4 +106,4 @@ async def _answer(asked: Asked, records: Mapping[str, DecisionRecord], folder: P
                     "progress", "Read recent progress in the configured repository.", ProgressAsked, lookups.progress, 5
                 )
             )
-        return (await claude.ask_with_tools("desk", instructions, data, tools=tools, check=check)).value
+        return (await claude.ask_with_tools("desk", instructions, data, tools=tools, reply=Reply, check=check)).value

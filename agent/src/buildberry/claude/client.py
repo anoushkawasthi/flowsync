@@ -269,20 +269,23 @@ class Claude:
         *,
         stable: str = "",
         tools: Sequence[Tool[Any]] = (),
+        reply: type[BaseModel] | None = None,
         check: Callable[[str, Checker], R],
     ) -> Answer[R]:
-        """Ask for a reply in plain text, for which Claude may search the web or use these tools, as often as the job
+        """Ask for a reply, for which Claude may search the web or use these tools, as often as the job
         allows. It comes in one piece: what Claude writes before it uses something isn't part of it.
 
-        `check` works as in `ask`. The answer says what was used, and whether anything came of it.
+        `reply` asks for JSON in that pattern instead of plain text. Either way, `check` gets the reply as text.
+        The answer says what was used, and whether anything came of it.
         """
         how = self._how(job)
         until = time.monotonic() + how.seconds
+        pattern = anthropic.transform_schema(reply) if reply is not None else None
         mine = {tool.name: tool for tool in tools}
         rounds: tuple[Round, ...] = ()
         while True:
             now = _Tools(mine, rounds, last=len(rounds) >= how.rounds, until=until)
-            stream = self._open(job, prompt, data, stable, None, str, check, now)
+            stream = self._open(job, prompt, data, stable, pattern, str, check, now)
             async with aclosing(stream._texts):
                 async for _ in stream:
                     pass

@@ -65,6 +65,7 @@ async def test_a_tool_is_used_and_claude_gets_what_it_gave(server: Server) -> No
     )
 
     first, second = server.asked
+    assert all("format" not in request["output_config"] for request in (first, second))
     (offered,) = first["tools"]
     assert offered["name"] == "count_cards"
     assert offered["input_schema"]["properties"]["kind"]["enum"] == ["job", "idea"]

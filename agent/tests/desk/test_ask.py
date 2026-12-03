@@ -35,6 +35,13 @@ async def test_decision_links_are_checked_against_saved_records(
     )
     first, second = server.asked
     assert {tool["name"] for tool in first["tools"]} == {"saved_decisions", "saved_jobs"}
+    pattern = first["output_config"]["format"]
+    assert second["output_config"]["format"] == pattern
+    assert pattern["type"] == "json_schema"
+    schema = pattern["schema"]
+    assert schema["type"] == "object" and schema["additionalProperties"] is False
+    assert set(schema["required"]) == {"text", "decision_ids"}
+    assert schema["properties"]["decision_ids"]["items"]["type"] == "string"
     (result,) = second["messages"][-1]["content"]
     (record,) = json.loads(result["content"])
     assert (record["id"], record["status"], record["why"]) == (LOGIN, "final", text)
