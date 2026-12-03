@@ -265,6 +265,9 @@ async def test_the_money_left_is_published_when_it_changes(monkeypatch: pytest.M
 def test_a_page_and_the_command_read_the_same(monkeypatch: pytest.MonkeyPatch) -> None:
     clients = Services().client
     monkeypatch.setattr(ready.httpx2, "AsyncClient", lambda timeout: clients())
+    # The sound part reads these for itself, and how busy this computer is must not count.
+    monkeypatch.setenv("BUILDBERRY_HUB_BUSY_LOAD", "1000")
+    monkeypatch.setenv("BUILDBERRY_HUB_BUSY_MEMORY_MB", "0")
     settings = HubSettings(port=8790, pages="", last_words_seconds=1, busy_load=1000, busy_memory_mb=0)
     app = make_app(settings, [Part("sound", part.run, part.FEATURES)])
     with TestClient(app, base_url="http://127.0.0.1:8790") as client:
