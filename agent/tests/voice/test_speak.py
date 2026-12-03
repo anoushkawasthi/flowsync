@@ -1,9 +1,8 @@
 """An answer is spoken, stopped, muted or only written, and what's remembered is what was heard."""
 
-from itertools import pairwise
-
 from buildberry.claude.pretend import Reply
 from buildberry.contracts.events import Ask, Mute, StopSpeaking
+from buildberry.contracts.inside import SoundReached
 from buildberry.voice import timings
 
 from .conftest import ANSWER, POSTGRES, WHOLE, PretendSarvam, Room
@@ -23,7 +22,7 @@ async def test_an_answer_is_spoken_and_remembered(room: Room) -> None:
 async def test_it_begins_before_the_answer_is_written(room: Room) -> None:
     room.claude.replies = [Reply(ANSWER, pause=0.4)]
     room.hear("{agent}, Redis kyun reject kiya tha?", 2)
-    await room.until(lambda: room.speaker.plays and room.speaker.sent[room.speaker.plays[-1]] > 0)
+    await room.until(lambda: any(room.speaker.sent[play] for play in room.speaker.spoken))
     assert not room.answers
 
 
@@ -112,7 +111,7 @@ async def test_if_the_service_fails_the_answer_is_still_on_the_board(room: Room)
 async def test_one_drop_before_the_first_sound_isnt_heard(room: Room, sarvam: PretendSarvam) -> None:
     sarvam.breaks = 1
     room.hear("{agent}, Redis kyun reject kiya tha?", 2)
-    await room.until(lambda: room.speaker.plays and room.speaker.answer in room.speaker.whole)
+    await room.until(lambda: room.speaker.whole.intersection(room.speaker.spoken))
     room.speaker.play(room.speaker.answer)
     await room.until(lambda: room.answers[-1].voice == "finished")
 
@@ -125,43 +124,78 @@ async def test_the_times_of_an_answer_are_kept(room: Room) -> None:
     (timing,) = timings.read()
     assert timing.answer == room.answers[-1].id
     assert not timing.typed
-    assert timing.understood is not None and timing.first_sound is not None and timing.answer_sound is not None
+    assert timing.understood is not None and timing.answer_sound is not None
     assert timing.understood <= timing.first_words <= timing.answer_sound + 1
 
 
-async def test_it_says_one_second_and_never_the_same_twice(slow_room: Room) -> None:
-    room = slow_room
-    said = []
-    for at in (2, 20, 40, 60):
-        room.claude.replies = [Reply(ANSWER, pause=0.2)]
-        before = len(room.speaker.clips)
-        room.hear("{agent}, Redis kyun reject kiya tha?", at)
-        await room.until(lambda before=before: len(room.speaker.clips) > before)
-        assert room.state == "thinking"
-        clip = room.speaker.clips[-1]
-        await room.until(lambda clip=clip: clip in room.speaker.whole)
-        said.append(room.speaker.sent[clip])
-        room.speaker.play(clip)
-        await room.until(lambda: len(room.answers) == len(said))
-        await room.until(lambda: room.speaker.answer in room.speaker.whole)
-        room.speaker.play(room.speaker.answer)
-        await room.until(lambda: room.state == "listening")
-    assert len(set(said)) == 2
-    assert all(one != other for one, other in pairwise(said))
-    assert not any("second" in text for text in room.sarvam.said), "the clips are made once"
+async def test_a_conversation_of_two_questions_has_one_chime_in_and_one_out(room: Room) -> None:
+    room.speaker.play(await room.ask())
+    await room.until(lambda: room.state == "listening")
+    room.speaker.play(await room.ask(5, "{agent}, sessions kahan hain?"))
+    await room.until(lambda: room.state == "listening")
+    assert room.speaker.order == ["in", "answer", "answer"]
+    room.bus.publish(SoundReached(at=14_000))
+    await room.rest()
+    assert room.speaker.order == ["in", "answer", "answer"]
+    for at in (17_000, 18_000, 30_000):
+        room.bus.publish(SoundReached(at=at))
+    await room.until(lambda: len(room.speaker.plays) == 4)
+    await room.rest()
+    assert room.speaker.order == ["in", "answer", "answer", "out"]
 
 
-async def test_no_one_second_when_the_answer_is_there(room: Room) -> None:
-    await room.clips.make(room.speech.say)
-    await room.ask()
-    assert not room.speaker.clips
-
-
-async def test_it_says_one_second_for_a_question_that_stopped_it(slow_room: Room) -> None:
-    room = slow_room
+async def test_the_chime_out_comes_right_after_a_stop(room: Room) -> None:
     play = await room.ask()
-    room.claude.replies = [Reply(ANSWER, pause=0.3)]
-    before = len(room.speaker.clips)
-    room.hear("{agent}, sessions kahan hain?", 6)
-    await room.until(lambda: len(room.speaker.clips) > before)
+    room.speaker.play(play, 700)
+    room.hear("{agent}, stop.", 5)
+    await room.until(lambda: len(room.speaker.plays) == 3)
+    await room.rest()
     assert play in room.speaker.stopped
+    assert room.speaker.order == ["in", "answer", "out"]
+
+
+async def test_the_chime_comes_while_the_sentence_goes_on_and_holds_nothing_up(room: Room) -> None:
+    room.hear("{agent}, humne login ke sessions", 2, settled=False)
+    await room.until(lambda: room.speaker.whole)
+    assert room.speaker.order == ["in"]
+    assert not room.claude.asked
+
+    # Nobody has heard the chime to its end yet, and the question is taken as a whole and answered.
+    room.hear("{agent}, humne login ke sessions ke liye Redis kyun nahi liya?", 2)
+    await room.until(lambda: room.answers)
+    await room.until(lambda: room.speaker.answer in room.speaker.whole)
+    (answer,) = room.answers
+    assert answer.question == "humne login ke sessions ke liye Redis kyun nahi liya?"
+    assert room.speaker.order == ["in", "answer"]
+
+
+async def test_nothing_is_spoken_before_the_answer(room: Room) -> None:
+    room.claude.replies = [Reply(ANSWER, pause=0.3)]
+    room.hear("{agent}, Redis kyun reject kiya tha?", 2)
+    await room.until(lambda: room.state == "thinking")
+    await room.until(lambda: room.speaker.plays)
+    assert not room.sarvam.said
+    await room.until(lambda: room.answers)
+    await room.until(lambda: room.speaker.answer in room.speaker.whole)
+    assert room.speaker.order == ["in", "answer"]
+    assert "".join(room.sarvam.said).replace(" ", "").startswith("एकextraserver")
+
+
+async def test_muted_there_are_no_chimes(room: Room) -> None:
+    room.bus.publish(Mute(request="r1", on=True))
+    await room.rest()
+    room.hear("{agent}, Redis kyun reject kiya tha?", 2)
+    await room.until(lambda: room.answers)
+    room.hear("{agent}, stop.", 5)
+    await room.rest()
+    assert not room.speaker.plays
+
+
+async def test_muting_silences_a_chime_and_there_is_none_out(room: Room) -> None:
+    room.hear("{agent}, humne login ke", 2, settled=False)
+    await room.until(lambda: room.speaker.plays)
+    room.bus.publish(Mute(request="r1", on=True))
+    await room.until(lambda: room.speaker.stopped == room.speaker.plays)
+    room.hear("{agent}, stop.", 2)
+    await room.rest()
+    assert len(room.speaker.plays) == 1

@@ -14,7 +14,7 @@ from uuid import uuid4
 
 from pydantic import BaseModel
 
-from ..answer.material import board, talk, team
+from ..answer.material import answered, board, talk, team
 from ..answer.reply import spoken
 from ..answer.write import NO_ANSWER, Asked, asked_for_claude
 from ..brand import brand
@@ -31,7 +31,7 @@ from ..settings import SettingsError
 log = logging.getLogger(__name__)
 
 JOB = "orders"
-VERSION = 1
+VERSION = 2
 STEPS_BEFORE = 12
 DAYS_AHEAD = 14
 HUB_SECONDS = 2.0
@@ -74,19 +74,27 @@ class Plan:
 
 
 @dataclass(frozen=True)
+class Order:
+    """What somebody told the agent to do. Nothing of it is done yet."""
+
+    plan: Plan | None
+    """None if Claude couldn't read it."""
+    author: Author
+
+
+@dataclass(frozen=True)
 class Done:
     meant_for: MeantFor
     say: str
 
 
-async def carry_out(
-    bus: Bus,
+async def read_order(
     claude: Claude,
     look: Callable[[], tuple[State, Mapping[str, DecisionRecord]]],
     asked: Asked,
     lines_before: int,
-) -> Done:
-    """Do what this order says. `look` gives the meeting as it is now."""
+) -> Order:
+    """Find out what this order means. `look` gives the meeting as it is now."""
     before, records = look()
     about_the_team = {name: value for name, value in team(before, records).items() if name != "records"}
     assert before.meeting is not None
@@ -98,6 +106,7 @@ async def carry_out(
             "board": board(before),
             "steps": _steps(before),
             "talk": talk(before, lines_before, asked.lines),
+            "answered": answered(before),
             "asked": asked_for_claude(asked, before),
         }
     )
@@ -105,16 +114,24 @@ async def carry_out(
     def check(reply: Reply, checker: Checker) -> Plan:
         return _Reader(look()[0], before, asked, checker).read(reply)
 
+    author = _author(before, asked)
     try:
-        plan = (await claude.ask(JOB, prompt(JOB, VERSION), data, reply=Reply, check=check)).value
+        return Order((await claude.ask(JOB, prompt(JOB, VERSION), data, reply=Reply, check=check)).value, author)
     except (ClaudeError, SettingsError) as error:
         log.warning("an order couldn't be read: %s", error)
+        return Order(None, author)
+
+
+async def carry_out(bus: Bus, order: Order, asked: Asked) -> Done:
+    """Do what this order says, if it's one."""
+    plan = order.plan
+    if plan is None:
         return Done("order", NO_ANSWER)
     if plan.meant_for != "order":
         return Done(plan.meant_for, "")
     if plan.missed:
         return Done("order", NOT_CLEAR)
-    return Done("order", plan.say if await _make(bus, plan, _author(before, asked), asked) else NOT_DONE)
+    return Done("order", plan.say if await _make(bus, plan, order.author, asked) else NOT_DONE)
 
 
 async def _make(bus: Bus, plan: Plan, author: Author, asked: Asked) -> bool:

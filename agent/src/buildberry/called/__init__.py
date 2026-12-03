@@ -3,6 +3,7 @@
 - `part.py`: the part that runs during `buildberry start`
 - `name.py`: whether a line speaks to the agent, and which of its words do
 - `calls.py`: the same over several lines, with the Ask button and with questions that follow an answer
+- `conversation.py`: what it publishes when a conversation with it begins and when it's over
 - `agent.py`: takes the calls one after another, and stops an answer that's being spoken
 - `orders.py`: from an order to steps on the board, by the job `orders`
 - `rest.py`: which words of the talk are left for the notes
@@ -10,6 +11,12 @@
 
 Its answers come from `answer`. The words that `name.py` takes are for the agent alone, and the notes read the rest, so
 an order is carried out once.
+
+**A conversation** begins as soon as it's sure that somebody calls it, also in the middle of their sentence: by its
+name, by the Ask button, or by calling on its raised hand. It's over when nobody has gone on with it for
+`follow_up_seconds`, or as soon as somebody stops it. After a stop it has to be called again. In a conversation, the
+same person can ask on without the name, and anybody can reply when the agent asked something back. Claude then decides
+whether the words were meant for it, and is told that most of them aren't.
 
 **For the voice.** An answer goes out as `AnswerPiece`s while it's written, and then as a whole as `AnswerGiven`. Each
 piece may be spoken at once. `StopSpeaking` means: be silent now. It's published as soon as somebody says so, before the

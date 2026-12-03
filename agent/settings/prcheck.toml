@@ -1,0 +1,20 @@
+# The pull request check: `buildberry check-pr <owner/name> <number>`, and the Action in pr-check/.
+
+# The address of the decision site, such as "https://board.example.com". The comment links to
+# <site_address>/decision?id=<decision id>. Only http and https work. While it's empty or wrong, there's no link.
+site_address = ""
+
+# GitHub's API and its web pages. The Action sets these from the GitHub it runs on.
+github_api = "https://api.github.com"
+github_web = "https://github.com"
+
+# How long one call to GitHub may take, in seconds.
+seconds = 30
+
+# A file with more changed lines than this is cut there and marked as not complete. So is every file after the
+# pull request has passed `most_lines` in all. Fewer lines cost less with Claude.
+most_lines_per_file = 400
+most_lines = 3000
+
+# More decision files than this aren't read.
+most_decisions = 300

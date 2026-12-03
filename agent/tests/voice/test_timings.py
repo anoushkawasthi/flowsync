@@ -17,7 +17,6 @@ def spoken(answer_sound: int, *, typed: bool = False) -> None:
             typed=typed,
             understood=800,
             first_words=1800,
-            first_sound=900,
             answer_sound=answer_sound,
         )
     )
@@ -37,6 +36,13 @@ def test_it_prints_each_answer_and_the_half_and_the_longest(capsys: pytest.Captu
 def test_it_says_so_when_there_are_none() -> None:
     with pytest.raises(SystemExit, match="No answer"):
         command.run(last=10)
+
+
+def test_a_line_with_a_time_that_isnt_kept_any_more() -> None:
+    spoken(2000)
+    (file,) = timings.folder().iterdir()
+    file.write_text(file.read_text().replace('"answer_sound"', '"first_sound":900,"answer_sound"'))
+    assert [timing.answer_sound for timing in timings.read()] == [2000]
 
 
 def test_a_broken_line_is_left_out() -> None:
