@@ -259,9 +259,9 @@ export function hand(root: Root) {
   rise([one(root, ".slot .rule"), ...all(root, ".slot .set > *")], 320);
 }
 
-/** What the agent does has changed: its mark and its word. */
-export function agent(root: Root, was: Before, faceChanged: boolean) {
-  if (faceChanged) {
+/** What the agent does has changed: its mark, its word and what's under it. Some marks turn into each other themselves. */
+export function agent(root: Root, was: Before, changed: { face: boolean; under: boolean }) {
+  if (changed.face) {
     ghost(was.face);
     const up = [
       { opacity: 0, transform: "translateY(14px) scale(.86)" },
@@ -271,7 +271,7 @@ export function agent(root: Root, was: Before, faceChanged: boolean) {
     else fade(one(root, ".agent .face"));
   }
   ghost(was.word);
-  rise([one(root, ".agent .state"), one(root, ".agent .who")], 40);
+  rise([one(root, ".agent .state"), changed.under ? one(root, ".agent .who") : null], 40);
 }
 
 /** The agent speaks where its hand or the question was. The block only changes its shape. */

@@ -82,17 +82,43 @@ test("without a microphone to plug in, it doesn't say that sound is kept", () =>
   expect(screen.getByText("Waiting for a microphone")).toBeTruthy();
 });
 
-test("the level shows while it listens, and not while it's paused", () => {
-  const { table } = pretendTable();
+test("the mark moves with the microphone while it listens, and a meter takes over when it can't", async () => {
+  const { table } = pretendTable(OPEN);
+  let level = 0;
   const board = (live: Live) => (
-    <SoundContext value={table}>
+    <SoundContext value={{ ...table, level: () => level }}>
       <Board live={live} ask={() => "request"} onLeave={() => undefined} />
     </SoundContext>
   );
+  const bar = () => Number(document.querySelector(".moving g rect:nth-child(3)")?.getAttribute("height"));
   const { rerender } = render(board(elsewhere));
-  expect(document.querySelector<HTMLElement>(".meter i")?.style.transform).toBe("scaleX(0.4)");
+  await vi.waitFor(() => expect(bar()).toBeLessThan(15));
+  level = 1;
+  await vi.waitFor(() => expect(bar()).toBeGreaterThan(50));
+  expect(document.querySelector(".meter")).toBeNull();
+  rerender(board(play([{ type: "agent", at: null, state: "muted" }], elsewhere)));
+  expect(document.querySelector(".agent .moving")).toBeNull();
+  expect(document.querySelector(".meter")).toBeTruthy();
   rerender(board(play([{ type: "agent", at: null, state: "not_listening" }], elsewhere)));
   expect(document.querySelector(".meter")).toBeNull();
+});
+
+test("with less motion, the mark is a still picture of what it does", () => {
+  const usual = window.matchMedia;
+  window.matchMedia = (media) => ({ ...usual(media), matches: true });
+  const frames = vi.spyOn(window, "requestAnimationFrame");
+  const board = (live: Live) => <Board live={live} ask={() => "request"} onLeave={() => undefined} />;
+  const drawn = () => document.querySelector(".moving")?.innerHTML;
+  const { rerender } = render(board(elsewhere));
+  const pictures = [drawn()];
+  for (const state of ["thinking", "speaking"] as const) {
+    rerender(board(play([{ type: "agent", at: null, state }], elsewhere)));
+    pictures.push(drawn());
+  }
+  expect(new Set(pictures).size).toBe(3);
+  expect(frames).not.toHaveBeenCalled();
+  frames.mockRestore();
+  window.matchMedia = usual;
 });
 
 test("the voices of a past meeting are deleted with a second press", async () => {

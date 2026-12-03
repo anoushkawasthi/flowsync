@@ -1,32 +1,27 @@
 import type { Feature } from "@buildberry/contracts";
+import { useRef } from "react";
 import { Icon } from "@/components/shared/icon";
 import { Note } from "@/components/shared/note";
 import { isOn, type Live } from "@/lib/live";
 import type { AskProgram } from "@/lib/use-live";
 import { useSound } from "@/lib/use-sound";
+import { isDoing, Mark } from "./mark";
 import { Level } from "./microphone";
 import { AGENT, type AgentLook, type Here } from "./scene";
 import { useLasting } from "./use-lasting";
 
-/** The agent's mark: three bars that show what it's doing, or a raised hand. */
-function Disc({ face, flag }: Pick<AgentLook, "face" | "flag">) {
+/** A raised hand, or three bars that don't move: it's muted, paused or not there. */
+function Resting({ face }: Pick<AgentLook, "face">) {
   return (
-    <span className="disc">
-      <span className={`face ${face}`}>
-        {face === "hand" ? (
-          <Icon name="hand-palm" />
-        ) : (
-          <>
-            <b />
-            <b />
-            <b />
-          </>
-        )}
-      </span>
-      {flag && (
-        <span className="flag">
-          <Icon name={flag} />
-        </span>
+    <span className={`face ${face}`}>
+      {face === "hand" ? (
+        <Icon name="hand-palm" />
+      ) : (
+        <>
+          <b />
+          <b />
+          <b />
+        </>
       )}
     </span>
   );
@@ -47,17 +42,25 @@ export function AgentBar({ live, look, readOnly, asking, ask, onAsking }: Props)
   const note = useLasting(look.note);
   const speaking = look.face === "speaking";
   const on = isOn(live) && !readOnly;
+  const doing = useRef<HTMLDivElement>(null);
   // The program only knows that no sound comes. This page knows that there's none to keep.
   const unplugged = useSound().sound.state === "unplugged" && live.health?.sound.state === "reconnecting";
   const under = on && live.connected && unplugged ? "Waiting for a microphone" : look.under;
   return (
     <section className="agent" aria-label={AGENT}>
-      <Disc face={look.face} flag={look.flag} />
-      <div className="doing" aria-live="polite">
+      <span className="disc">
+        {isDoing(look.face) ? <Mark doing={look.face} live={live} beside={doing} /> : <Resting face={look.face} />}
+        {look.flag && (
+          <span className="flag">
+            <Icon name={look.flag} />
+          </span>
+        )}
+      </span>
+      <div className="doing" aria-live="polite" ref={doing}>
         <p className="state">{look.word}</p>
         <p className="who">{note ? <Note text={note} /> : under}</p>
       </div>
-      {on && <Level live={live} />}
+      {on && !isDoing(look.face) && <Level live={live} />}
       {on && live.agent === "not_listening" && (
         <div className="acts">
           <button
