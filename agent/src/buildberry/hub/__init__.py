@@ -14,6 +14,8 @@
 | `FinalQuestionAsked`, `HandUp`, `HandDown` | Shows it, and closes it when a person reacts |
 | `StepsProposed` | Makes all of the steps or none. One on a locked card becomes a suggestion |
 | `RecordWritten` | Saves it, then publishes `RecordSaved` |
+| `ClipCut` | Notes it in the record, then publishes `RecordSaved`. `RecordWritten` never changes a clip |
+| `ForgetTalk` | Deletes what was said in old meetings. Their boards and decisions stay |
 | `SoundHealth`, `ServiceHealth`, `Money` | Puts them together into `Health`, every second |
 | Any request of a page, such as `EndMeeting`, with a new request ID | The same as if a page had asked |
 

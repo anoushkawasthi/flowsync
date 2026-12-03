@@ -14,7 +14,7 @@ from collections import deque
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Literal, Self
 
 import psutil
@@ -22,7 +22,7 @@ from pydantic import TypeAdapter, ValidationError
 
 from ..bus import Bus
 from ..contracts.base import Pattern
-from ..contracts.decision import DecisionRecord
+from ..contracts.decision import DecisionMoment, DecisionRecord
 from ..contracts.events import (
     AgentChanged,
     AnswerFinal,
@@ -65,7 +65,16 @@ from ..contracts.events import (
     ToPageEvent,
     UndoRequest,
 )
-from ..contracts.inside import MeetingEnded, MeetingStarted, RecordSaved, RecordWritten, SoundReached, StepsProposed
+from ..contracts.inside import (
+    ClipCut,
+    ForgetTalk,
+    MeetingEnded,
+    MeetingStarted,
+    RecordSaved,
+    RecordWritten,
+    SoundReached,
+    StepsProposed,
+)
 from ..contracts.replay import StepRefused
 from ..contracts.steps import (
     Author,
@@ -88,6 +97,9 @@ MOST_WAITING = 500
 
 HEALTH_SECONDS = 1.0
 
+type NoClip = Literal["being_cut", "no_sound", "failed", "deleted"]
+"""Why a decision can't be heard, as in `DecisionMoment`."""
+
 NAMED_BY_LINE = "speaker-named-"
 """How the ID of a voice starts that a person made by naming one line."""
 
@@ -105,6 +117,8 @@ TAKEN: tuple[type[Pattern], ...] = (
     SoundReached,
     StepsProposed,
     RecordWritten,
+    ClipCut,
+    ForgetTalk,
     SoundHealth,
     ServiceHealth,
     Money,
@@ -263,6 +277,14 @@ class Engine:
         """Every decision record by its ID, the oldest first."""
         return dict(self._records)
 
+    def voices_deleted(self, meeting: str) -> None:
+        """Note in this meeting's records that their clips are gone."""
+        with self._change() as change:
+            for record in list(change.records.values()):
+                moment = record.private.moment
+                if record.shared.meeting_id == meeting and moment and moment.no_clip not in ("no_sound", "deleted"):
+                    self._note_clip(change, record.shared.id, None, "deleted")
+
     def health(self) -> Health:
         return Health(
             at=self._state.now,
@@ -358,7 +380,12 @@ class Engine:
                     self._money[message.use] = message
                 case RecordWritten():
                     with self._change() as change:
-                        self._save_record(change, message.record)
+                        self._write_record(change, message.record)
+                case ClipCut():
+                    with self._change() as change:
+                        self._note_clip(change, message.decision, message.clip, message.no_clip)
+                case ForgetTalk():
+                    self._forget_talk(message.before)
                 case _:
                     with self._change() as change:
                         self._follow(change, message)
@@ -486,6 +513,33 @@ class Engine:
         change.show(event)
         if event != message:
             change.say(event)
+
+    def _write_record(self, change: _Change, record: DecisionRecord) -> None:
+        """Save what another part wrote. It may not know yet what became of the clip, so the hub keeps that."""
+        before = change.records.get(record.shared.id)
+        was, now = before and before.private.moment, record.private.moment
+        if was and now and (was.start, was.end) == (now.start, now.end):
+            record = _with_clip(record, was.clip, was.no_clip)
+        self._save_record(change, record)
+
+    def _note_clip(self, change: _Change, decision: str, clip: str | None, no_clip: NoClip | None) -> None:
+        _refuse_unknown([decision], change.records)
+        record = change.records[decision]
+        if record.private.moment is None:
+            raise StepRefused("not_valid", f"{decision} was never said aloud")
+        self._save_record(change, _with_clip(record, clip, no_clip))
+
+    def _forget_talk(self, before: datetime) -> None:
+        with self._change() as change:
+            for meeting in self._store.meetings():
+                if meeting.length is None or meeting.began_at + timedelta(milliseconds=meeting.length) >= before:
+                    continue
+                if change.state.meeting and change.state.meeting.id == meeting.id:
+                    change.state = change.state.without_talk()  # it's saved at the end of the change
+                    change.start_over = True
+                elif earlier := self._store.load(meeting.id):
+                    self._store.save(earlier, earlier.without_talk())
+        self._store.clear_out()
 
     def _save_record(self, change: _Change, record: DecisionRecord) -> None:
         shared = record.shared
@@ -731,6 +785,13 @@ def server_health(settings: HubSettings) -> ServerHealth:
     free = psutil.virtual_memory().available // 1_000_000
     too_busy = load > settings.busy_load or free < settings.busy_memory_mb
     return ServerHealth(load=round(load, 2), free_memory_mb=free, too_busy=too_busy)
+
+
+def _with_clip(record: DecisionRecord, clip: str | None, no_clip: NoClip | None) -> DecisionRecord:
+    moment = record.private.moment
+    assert moment is not None
+    changed = DecisionMoment.model_validate(moment.model_dump() | {"clip": clip, "no_clip": no_clip})
+    return record.model_copy(update={"private": record.private.model_copy(update={"moment": changed})})
 
 
 def _person(name: str | None) -> Author:
