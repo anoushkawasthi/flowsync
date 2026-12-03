@@ -142,6 +142,8 @@ async def test_github_does_not_answer(
     "address, valid",
     [
         (REPO, True),
+        (f"{REPO}.git", True),
+        (f"https://github.com/{REPO}/", True),
         (f"https://github.com/{REPO}.git", True),
         (f"https://GITHUB.com/{REPO}", True),
         (f"git@github.com:{REPO}.git", True),

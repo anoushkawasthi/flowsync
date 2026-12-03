@@ -32,7 +32,7 @@ class ProgressAsked(BaseModel):
 
 
 def repo_name(text: str, web: str) -> str | None:
-    repo = text.strip()
+    repo = text.strip().removesuffix(".git")
     if not _REPO.fullmatch(repo):
         if ssh := _SSH.fullmatch(repo):
             repo = f"ssh://{ssh[1]}/{ssh[2]}"
@@ -51,7 +51,7 @@ def repo_name(text: str, web: str) -> str | None:
             or (url.scheme == "https" and url.username is not None)
         ):
             return None
-        repo = url.path.removeprefix("/").removesuffix(".git")
+        repo = url.path.strip("/").removesuffix(".git")
     if _REPO.fullmatch(repo) and repo.partition("/")[2] not in {".", ".."}:
         return repo
     return None

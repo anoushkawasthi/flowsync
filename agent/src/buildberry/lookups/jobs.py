@@ -42,6 +42,9 @@ def say(saved: Saved, asked: JobsAsked) -> str:
         if not matching:
             return _not_found(who, named)
         named = matching
+        owners = {owner for _, owner in named}
+        if len(owners) == 1:
+            who = owners.pop()
 
     shown = [(job, owner) for job, owner in named if not asked.open_only or not job.done]
     if not shown:
