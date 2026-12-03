@@ -222,13 +222,44 @@
   text-decoration: line-through;
   text-decoration-color: var(--strong-text);
 }
+/* The rows share one set of columns (number, words, picture, undo, tag), so what's at their end lines up from row to row,
+   whatever each tag says. */
+.rows {
+  grid-template-columns: 1.875rem minmax(0, 1fr) auto auto auto;
+}
+.rows li {
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  column-gap: 0;
+}
+.rows .t {
+  margin: 0 0.625rem;
+}
+/* A row without a picture, or without an undo too, gives their columns to its words. */
+.rows li:not(:has(.screen-picture)) .t {
+  grid-column: 2 / 4;
+}
+.rows li:not(:has(.screen-picture, .undo)) .t {
+  grid-column: 2 / 5;
+}
 .rows .end {
+  display: contents;
+  pointer-events: none;
+}
+.rows .end > * {
   position: relative;
   z-index: 1;
-  pointer-events: none;
-  display: flex;
-  align-items: center;
-  gap: 0.375rem;
+}
+.rows .end > .screen-picture {
+  grid-column: 3;
+  margin-right: 0.375rem;
+}
+.rows .end > .undo {
+  grid-column: 4;
+  margin-right: 0.375rem;
+}
+.rows .end > .tag {
+  grid-column: 5;
 }
 .rows .undo {
   width: 2.25rem;
