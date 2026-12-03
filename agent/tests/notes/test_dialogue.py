@@ -16,14 +16,13 @@ if TYPE_CHECKING:
 
 MISTAKES: "dict[Version, dict[str, tuple[str, ...]]]" = {
     "corrected": {
-        "sessions-in-postgres": ("rejected: Redis, JWT",),
+        "sessions-in-postgres": ("rejected: Redis, JWT", "0 conditions in place of 1"),
         "rate-limit": ("nobody was asked about it",),
-        "index-on-user-id": ("nobody was asked about it",),
     },
     "not_corrected": {},
 }
-"""What's wrong in the saved replies. Rate limiting stayed an option, the index became a job that nobody has, and the
-record about sessions has JWT as rejected too."""
+"""What's wrong in the saved replies. Rate limiting stayed an option, and the record about sessions has JWT as rejected
+too and was written before the number of users was said."""
 
 
 @pytest.mark.parametrize("version", VERSIONS)

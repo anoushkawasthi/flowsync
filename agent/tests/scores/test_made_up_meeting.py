@@ -21,13 +21,12 @@ BY_HAND = Numbers(
     finals_found=3,
     finals_on_board=3,
     ideas=1,
-    ideas_found=0,  # "Split the fare", which the notes took for nothing
+    ideas_found=1,
     opens=1,
     opens_found=1,
     jobs=3,
     jobs_found=3,
-    jobs_on_board=4,
-    jobs_nobody_has=1,  # "Ask for the company papers needed for KYC", which was only a reason against Razorpay
+    jobs_on_board=3,
     places=1,
     hands=1,
     hands_right=1,
@@ -97,7 +96,7 @@ def test_from_the_empty_spreadsheet_to_the_table(
     assert "what really happened in the meeting" in said
     assert "This run cost nothing." in said
     assert row(said, "found")[0] == "3 of 3 (100%)"
-    assert row(said, "on the board, and nobody has to do it") == ["1 of 4 (25%)", "none", "1 of 4 (25%)"]
+    assert row(said, "on the board, and nobody has to do it") == ["0 of 3 (0%)", "none", "0 of 3 (0%)"]
     assert row(said, "half of them began within") == ["none", "none", "none"]
 
 

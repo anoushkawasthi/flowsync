@@ -23,7 +23,7 @@ def team(state: State, records: Mapping[str, DecisionRecord]) -> dict[str, Any]:
         "meeting": meeting.title,
         "people": meeting.people,
         "today": f"{meeting.began_at:%A %Y-%m-%d}",
-        "records": [_record(record) for record in records.values()],
+        "records": _by_day(records),
     }
 
 
@@ -35,7 +35,12 @@ def team_for_answers(
 
 
 def records_today(state: State, records: Mapping[str, DecisionRecord]) -> list[dict[str, Any]]:
-    return [_record(record) for record in _of_meeting(state, records, this=True).values()]
+    return _by_day(_of_meeting(state, records, this=True))
+
+
+def _by_day(records: Mapping[str, DecisionRecord]) -> list[dict[str, Any]]:
+    """The oldest first, because several may have been decided on the same day."""
+    return [_record(record) for record in sorted(records.values(), key=lambda record: record.shared.decided_at)]
 
 
 def _of_meeting(state: State, records: Mapping[str, DecisionRecord], this: bool) -> dict[str, DecisionRecord]:

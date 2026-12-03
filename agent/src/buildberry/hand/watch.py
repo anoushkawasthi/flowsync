@@ -13,6 +13,8 @@ An answer that names the decision keeps the hand down, or lowers it, if it was a
 was asked for before, such as a summary, says nothing about the proposal. While the agent answers, a conflict doesn't
 get too old.
 
+One sentence raises one hand, however many decisions it goes against.
+
 When a person makes a decision final that goes against an older one, the board asks about it. Then the hand goes down,
 and it isn't raised for that older decision any more in this meeting.
 
@@ -254,6 +256,8 @@ class Watch:
         self._judging = False
         self._conflicts: dict[str, _Reason] = {}
         """By the decision's ID."""
+        self._raised_for: list[Place] = []
+        """Where it was said what its hand went up for, for a conflict."""
         self._typed: dict[str, Place] = {}
         """When each typed question was asked."""
         self._answers: set[str] = set()
@@ -289,7 +293,8 @@ class Watch:
             return
         self._judge_new_talk()
         for reason in [*self._conflicts.values()]:
-            if not self._final(reason) or self._age(reason) > self._settings.late_seconds * 1000:
+            too_old = self._age(reason) > self._settings.late_seconds * 1000
+            if too_old or not self._final(reason) or self._had_its_hand(reason):
                 del self._conflicts[self._name(reason)]
             elif self._is_due(reason):
                 self._look(reason)
@@ -298,10 +303,18 @@ class Watch:
             for reason in [*self._conflicts.values()] if not self._comparing else []:
                 noticing = state.clock - reason.said_again < self._settings.notice_seconds * 1000
                 if reason.stands and not reason.looking and not noticing:
+                    self._raised_for.append(reason.place)
                     self._raise(reason, reason.stands)
                     return
             if not self._conflicts:
                 self._remind()
+
+    def _had_its_hand(self, reason: _Reason) -> bool:
+        """Whether the hand went up for the same sentence already, because of another decision."""
+        start, at = reason.place
+        text = next((line.text for line in self._state.lines.values() if line.start == start), "")
+        raised = [letters for line, letters in self._raised_for if line == start]
+        return any(len(in_sentences(text[min(at, one) : max(at, one) + 1])) == 1 for one in raised)
 
     def _age(self, reason: _Reason) -> Ms:
         """How long ago somebody last said it, without the time the agent was answering."""

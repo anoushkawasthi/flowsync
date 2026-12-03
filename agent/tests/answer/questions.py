@@ -46,6 +46,8 @@ class Question:
     must_not: list[str] = field(default_factory=list)
     looked_up: bool = False
     most_sentences: int = 2
+    talk: list[list[str]] | None = None
+    """Another talk before it, in a meeting with nothing on its board."""
 
 
 @dataclass(frozen=True)
@@ -93,14 +95,14 @@ def the_meeting(made_up: dict[str, Any], one: Question) -> tuple[State, Line]:
     state = State(meeting=meeting)
     voices = {name: f"speaker-{number}" for number, name in enumerate(people, start=1)}
     state.speakers = {voice: Speaker(id=voice, name=name) for name, voice in voices.items()}
-    lines = [*made_up["talk"], [one.who, one.words.replace("{agent}", brand().agent.name)]]
-    for number, (who, text) in enumerate(lines, start=1):
-        at = number * 5000
+    talk = made_up["talk"] if one.talk is None else one.talk
+    for number, (who, words) in enumerate([*talk, [one.who, one.words]], start=1):
+        at, text = number * 5000, words.replace("{agent}", brand().agent.name)
         line = Line(id=f"line-{number}", speaker=voices[who], text=text, start=at, end=at + 4000, settled=True)
         state.lines[line.id] = line
-    state.clock = len(lines) * 5000 + 4000
+    state.clock = line.end
     actions: list[AddCard | ChangeCard] = []
-    for card in made_up["cards"]:
+    for card in made_up["cards"] if one.talk is None else ():
         status = card.get("status")
         kind = "idea" if card["kind"] == "decision" else card["kind"]
         new = {name: value for name, value in card.items() if name not in ("id", "status", "kind")}

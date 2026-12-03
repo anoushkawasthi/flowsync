@@ -23,6 +23,7 @@ from ..contracts.inside import ComparingDecisions, MeetingEnded, MeetingStarted,
 from ..contracts.steps import Card, Step
 from ..hub.state import State
 from ..hub.store import Store
+from ..notes.words import is_final, still_final
 from ..settings import SettingsError
 from .compare import compare
 
@@ -102,8 +103,8 @@ class Conflicts:
     def _play(self, step: Step) -> list[Card]:
         """Play a step. What comes back are the cards that are a final decision now and weren't before."""
         replay = self._state.replay
-        before = {card.id for card in replay.board.cards if _is_final(card)}
-        new = [card for card in replay.apply(step).cards if _is_final(card) and card.id not in before]
+        before = {card.id for card in replay.board.cards if is_final(card)}
+        new = [card for card in replay.apply(step).cards if is_final(card) and card.id not in before]
         self._settled |= {card.id: step.number for card in new}
         return new
 
@@ -159,7 +160,7 @@ class Conflicts:
             name == one.card or card.record in {older.record for older in one.against}
             for one in state.conflict_questions.values()
         )
-        return card if _is_final(card) and not asked else None
+        return card if is_final(card) and not asked else None
 
     @property
     def _cards(self) -> dict[str, Card]:
@@ -170,7 +171,7 @@ class Conflicts:
 
         def written() -> bool:
             for card in self._cards.values():
-                if _is_final(card) and self._settled[card.id] < settled:
+                if is_final(card) and self._settled[card.id] < settled:
                     record = self._records.get(card.record or "")
                     if record is None or record.status != "final":
                         return False
@@ -188,17 +189,12 @@ class Conflicts:
         """The final decisions that were there before this one, without those the team kept next to it."""
         cards, meeting = self._cards, self._state.meeting
         before = {
-            one.record for one in cards.values() if one.record and _is_final(one) and self._settled[one.id] < settled
+            one.record for one in cards.values() if one.record and is_final(one) and self._settled[one.id] < settled
         }
         return [
             record
-            for record in self._records.values()
-            if record.status == "final"
-            and record.id != card.record
+            for record in still_final(self._state, self._records.values())
+            if record.id != card.record
             and card.record not in record.conflicts_with
             and (record.id in before or meeting is None or record.meeting_id != meeting.id)
         ]
-
-
-def _is_final(card: Card) -> bool:
-    return card.kind == "decision" and card.status == "final" and card.withdrawn is None

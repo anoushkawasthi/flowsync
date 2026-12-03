@@ -3,13 +3,23 @@
 import json
 import re
 import unicodedata
-from collections.abc import Container
+from collections.abc import Container, Iterable
 from typing import Any
 
+from ..contracts.decision import SharedDecision
 from ..contracts.events import Line
+from ..contracts.steps import Card
 from ..hub.state import State
 
 LONGEST_ID = 48
+
+_INSTEAD = re.compile(r"\b(?:instead of|rather than)\b|[,;]\s*(?:and )?not\b|\band not\b", re.IGNORECASE)
+"""What comes after it was turned down."""
+_SMALL = re.compile(
+    r"an?|the|is|are|be|will|its?|this|that|we|our|team|in|on|at|by|for|of|with|and|as"
+    r"|us(?:e[sd]?|ing)|ke(?:eps?|eping|pt)|stor(?:e[sd]?|ing)|stays?"
+)
+"""Words that two sentences about the same choice may differ in."""
 
 
 def as_in_an_id(text: str) -> str:
@@ -61,3 +71,38 @@ def people_in(state: State) -> set[str]:
 def says(name: str, text: str) -> bool:
     """Whether this name is in the text as a word of its own."""
     return re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text, re.IGNORECASE) is not None
+
+
+def is_final(card: Card) -> bool:
+    return card.kind == "decision" and card.status == "final" and card.withdrawn is None
+
+
+def still_final(state: State, records: Iterable[SharedDecision]) -> list[SharedDecision]:
+    """The records that count now. A record follows the board a moment later, so a card that stands for it says more."""
+    cards = {card.record: card for card in state.replay.board.cards if card.record and card.withdrawn is None}
+    return [
+        record
+        for record in records
+        if record.status == "final" and (record.id not in cards or is_final(cards[record.id]))
+    ]
+
+
+def settled_already(text: str, state: State, records: Iterable[SharedDecision]) -> bool:
+    """Whether a decision that counts now says just this."""
+    said = [card.text for card in state.replay.board.cards if is_final(card)]
+    said += [record.choice for record in still_final(state, records)]
+    return any(same_choice(text, one) for one in said)
+
+
+def same_choice(one: str, other: str) -> bool:
+    """Whether two sentences choose the same in almost the same words. Where it's unsure, they don't."""
+    words, others = _chosen(one), _chosen(other)
+    if "from" in words:  # it matters what comes first
+        return words == others
+    return bool(words) and {*words} == {*others}
+
+
+def _chosen(text: str) -> list[str]:
+    """The words that say what's chosen, without their endings."""
+    words = re.findall(r"\w+(?:'\w+)?", _INSTEAD.split(text, maxsplit=1)[0].casefold().replace("’", "'"))
+    return [re.sub(r"(?<=\w{3})(?:ing|ed|es|e|s)$", "", word) for word in words if not _SMALL.fullmatch(word)]

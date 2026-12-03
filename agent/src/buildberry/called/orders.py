@@ -20,18 +20,27 @@ from ..answer.write import NO_ANSWER, Asked, asked_for_claude
 from ..brand import brand
 from ..bus import Bus
 from ..claude import Checker, Claude, ClaudeError, prompt
-from ..contracts.decision import DecisionRecord
-from ..contracts.events import AnswerFinal, FinalQuestionAnswered, StepMade
+from ..contracts.decision import DecisionRecord, SharedDecision
+from ..contracts.events import (
+    AnswerConflict,
+    AnswerFinal,
+    ConflictQuestion,
+    ConflictQuestionAnswered,
+    ConflictQuestionAsked,
+    FinalQuestionAnswered,
+    OlderDecision,
+    StepMade,
+)
 from ..contracts.inside import StepsProposed
 from ..contracts.steps import AddCard, Author, Card, CardChanges, ChangeCard, Step, StepAction, Undo
 from ..hub.state import State
-from ..notes.words import as_json, name_for, people_in, says, speaker_of
+from ..notes.words import as_json, is_final, name_for, people_in, says, settled_already, speaker_of, still_final
 from ..settings import SettingsError
 
 log = logging.getLogger(__name__)
 
 JOB = "orders"
-VERSION = 2
+VERSION = 3
 STEPS_BEFORE = 12
 DAYS_AHEAD = 14
 HUB_SECONDS = 2.0
@@ -40,6 +49,9 @@ NOT_DONE = "Yeh board pe nahi ho paya. Ek baar board pe dekh lo."
 """Said when the hub didn't make the steps."""
 NOT_CLEAR = "Samajh nahi aaya ki kya badalna hai. Ek baar phir se bolo."
 """Said when an order names something that isn't there."""
+ALREADY_FINAL = "Yeh pehle se final hai."
+"""Said when a decision that counts says the same."""
+TAKES_ITS_PLACE = "Somebody told {agent} that the new decision takes its place."
 
 type MeantFor = Literal["order", "question", "nobody"]
 
@@ -51,6 +63,7 @@ class _Order(BaseModel):
     card_kind: Literal["job", "idea", "question"] | None
     owner: str | None
     due: str | None
+    replaces: list[str]
     steps: list[int]
 
 
@@ -69,6 +82,10 @@ class Plan:
     actions: list[StepAction] = field(default_factory=list)
     answers: dict[str, Literal["final", "idea"]] = field(default_factory=dict)
     """Open "final, or just an idea?" questions that it answers."""
+    asks: list[ConflictQuestion] = field(default_factory=list)
+    """What the board has to ask before an older decision can be replaced."""
+    replaces: list[str] = field(default_factory=list)
+    """Questions about older decisions that it answers with `replace`. Some may be in `asks`."""
     missed: bool = False
     """Some of it names what isn't there, so `say` isn't true."""
 
@@ -106,13 +123,14 @@ async def read_order(
             "board": board(before),
             "steps": _steps(before),
             "talk": talk(before, lines_before, asked.lines),
+            "decided": _decided(before, records),
             "answered": answered(before),
             "asked": asked_for_claude(asked, before),
         }
     )
 
     def check(reply: Reply, checker: Checker) -> Plan:
-        return _Reader(look()[0], before, asked, checker).read(reply)
+        return _Reader(*look(), before, asked, checker).read(reply)
 
     author = _author(before, asked)
     try:
@@ -136,19 +154,24 @@ async def carry_out(bus: Bus, order: Order, asked: Asked) -> Done:
 
 async def _make(bus: Bus, plan: Plan, author: Author, asked: Asked) -> bool:
     """Ask the hub for the steps, and wait until it has made them. False if it refuses."""
-    waiting = set(plan.answers)
+    waiting = {*plan.answers, *plan.replaces}
     lines = tuple(line.id for line in asked.lines)
-    with bus.subscribe(StepMade, FinalQuestionAnswered) as made:
+    with bus.subscribe(StepMade, FinalQuestionAnswered, ConflictQuestionAnswered) as made:
         for question, choice in plan.answers.items():
             bus.publish(AnswerFinal(request=uuid4().hex, by=author.name, question=question, answer=choice))
         if plan.actions:
             bus.publish(StepsProposed(author=author, lines=lines, actions=tuple(plan.actions)))
+        # The hub takes them one after the other, so the new decision is final when it's asked about.
+        for asks in plan.asks:
+            bus.publish(ConflictQuestionAsked(at=None, question=asks))
+        for question in plan.replaces:
+            bus.publish(AnswerConflict(request=uuid4().hex, by=author.name, question=question, answer="replace"))
         left = len(plan.actions)
         try:
             async with asyncio.timeout(HUB_SECONDS):
                 while waiting or left:
                     message = await anext(made)
-                    if isinstance(message, FinalQuestionAnswered):
+                    if isinstance(message, FinalQuestionAnswered | ConflictQuestionAnswered):
                         waiting.discard(message.question)
                     elif (
                         isinstance(message, StepMade)
@@ -164,6 +187,14 @@ async def _make(bus: Bus, plan: Plan, author: Author, asked: Asked) -> bool:
 
 def _author(state: State, asked: Asked) -> Author:
     return Author(kind="person", name=speaker_of(asked.lines[-1], state) if asked.lines else None)
+
+
+def _decided(state: State, records: Mapping[str, DecisionRecord]) -> list[dict[str, str]]:
+    """The decisions that count now, of this meeting and of earlier ones."""
+    return [
+        {"id": one.id, "title": one.title, "choice": one.choice, "decided": f"{one.decided_at:%Y-%m-%d}"}
+        for one in still_final(state, [record.shared for record in records.values()])
+    ]
 
 
 def _steps(state: State) -> list[dict[str, Any]]:
@@ -199,13 +230,25 @@ def _what_it_did(step: Step, cards: Mapping[str, Card]) -> dict[str, Any] | None
 class _Reader:
     """Turns a reply into steps that fit the board."""
 
-    def __init__(self, state: State, before: State, asked: Asked, checker: Checker) -> None:
+    def __init__(
+        self,
+        state: State,
+        records: Mapping[str, DecisionRecord],
+        before: State,
+        asked: Asked,
+        checker: Checker,
+    ) -> None:
         self._state = state
+        self._decided: dict[str, SharedDecision] = {
+            one.id: one for one in still_final(state, [record.shared for record in records.values()])
+        }
         self._asked = asked
         self._checker = checker
         self._cards = {card.id: card for card in state.replay.board.cards if card.withdrawn is None}
         self._ids = {card.id for card in state.replay.board.cards}
         self._questions = {question.card: question.id for question in state.questions.values()}
+        self._said_again = False
+        """Something was called final that a decision says already."""
         self._undoable = {str(step["number"]) for step in _steps(before)}
 
     def read(self, reply: Reply) -> Plan:
@@ -216,6 +259,8 @@ class _Reader:
             if not self._add(order, plan):
                 log.info("an order names what isn't there: %s", order)
                 plan.missed = True
+        if self._said_again and not (plan.actions or plan.answers or plan.replaces):
+            plan.say = ALREADY_FINAL
         if not plan.say:
             plan.say = "Theek hai, ho gaya." if reply.orders else NOT_CLEAR
         return plan
@@ -228,8 +273,15 @@ class _Reader:
                 steps = [step for step in order.steps if self._checker.known(str(step), self._undoable)]
                 plan.actions += [Undo(step=step) for step in sorted({*steps}, reverse=True)]
                 return bool(steps) and len(steps) == len(order.steps)
+            case "final" if not order.replaces and self._is_settled(order):
+                self._said_again = True
+                return True
             case "final" | "idea" if order.card is None:
-                return self._new(order, "decision" if order.kind == "final" else "idea", plan)
+                if not self._new(order, "decision" if order.kind == "final" else "idea", plan):
+                    return False
+                new = plan.actions[-1]
+                assert isinstance(new, AddCard)
+                return order.kind == "idea" or self._replace(order.replaces, new.card, plan)
         if order.card is None or not self._checker.known(order.card, self._cards):
             return False
         card = self._cards[order.card]
@@ -244,6 +296,37 @@ class _Reader:
         elif order.kind == "final" and (card.kind, card.status) != ("decision", "final"):
             changes = CardChanges(kind="decision", status="final")
             plan.actions.append(ChangeCard(card=card.id, changes=changes))
+        return order.kind == "idea" or self._replace(order.replaces, card.id, plan)
+
+    def _is_settled(self, order: _Order) -> bool:
+        """Whether a decision that counts says what this order calls final. The card it means may be that decision."""
+        card = self._cards.get(order.card or "")
+        text = card.text if card else order.text or ""
+        return not (card and is_final(card)) and settled_already(text, self._state, self._decided.values())
+
+    def _replace(self, older: list[str], card: str, plan: Plan) -> bool:
+        """Let this card take the place of older decisions, as if the board had asked and somebody had said so."""
+        found = [self._decided[one] for one in dict.fromkeys(older) if self._checker.known(one, self._decided)]
+        own = self._cards[card].record if card in self._cards else None
+        if len(found) != len({*older}) or own in {*older}:
+            return False
+        names = {one.id for one in found}
+        for question in self._state.conflict_questions.values():
+            if names and question.card == card:
+                about = {one.record for one in question.against}
+                if not about <= names:  # one answer is for all of them
+                    return False
+                plan.replaces.append(question.id)
+                names -= about
+        if names:
+            reason = TAKES_ITS_PLACE.format(agent=brand().agent.name)
+            against = tuple(
+                OlderDecision(record=one.id, title=one.title, decided_at=one.decided_at, reason=reason)
+                for one in found
+                if one.id in names
+            )
+            plan.asks.append(ConflictQuestion(id=f"question-{uuid4().hex[:12]}", card=card, against=against))
+            plan.replaces.append(plan.asks[-1].id)
         return True
 
     def _new(self, order: _Order, kind: Literal["job", "idea", "question", "decision"], plan: Plan) -> bool:

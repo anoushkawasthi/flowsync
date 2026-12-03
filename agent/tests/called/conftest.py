@@ -133,7 +133,11 @@ class Room:
     @staticmethod
     def order(kind: str, say: str = "Ho gaya.", **values: Any) -> dict[str, Any]:
         nothing: dict[str, Any] = dict.fromkeys(("card", "text", "card_kind", "owner", "due"))
-        return {"meant_for": "order", "say": say, "orders": [nothing | {"kind": kind, "steps": []} | values]}
+        return {
+            "meant_for": "order",
+            "say": say,
+            "orders": [nothing | {"kind": kind, "replaces": [], "steps": []} | values],
+        }
 
     def asked(self, number: int = -1) -> dict[str, Any]:
         """What Claude was asked, without the part that stays the same."""

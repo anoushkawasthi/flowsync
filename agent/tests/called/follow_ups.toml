@@ -1,5 +1,6 @@
 # What people say without the agent's name, right after its answer. `for_it` says how it should take the words:
-# `answer` and `order` are for the agent, and with `nobody` it stays silent.
+# `answer` and `order` are for the agent, and with `nobody` it stays silent. `replace` is an order that also puts a new
+# decision in the place of an earlier one.
 
 [[talk]]
 asked = "humne login ke sessions ke liye kya final kiya tha?"
@@ -43,14 +44,14 @@ for_it = "nobody"
 
 [[talk]]
 asked = "yeh wala final kar do."
-answer = "Kaunsa wala final karna hai, REST ya GraphQL?"
+answer = "Kaunsa wala final karna hai, Next.js ya Vite?"
 
 [[talk.then]]
-words = "REST."
+words = "Next.js."
 for_it = "order"
 
 [[talk.then]]
-words = "Dono mein se REST wala rakhte hain."
+words = "Dono mein se Next wala rakhte hain."
 for_it = "order"
 
 [[talk.then]]
@@ -64,3 +65,19 @@ answer = "Kaunsa Redis, login ke sessions wala ya cache wala?"
 [[talk.then]]
 words = "Login sessions wala."
 for_it = "answer"
+
+[[talk]]
+asked = "woh Postgres wala decision change ho sakta hai, agar sessions Redis mein rakhein?"
+answer = "Haan. Redis final kar doon, aur Postgres wala replace?"
+
+[[talk.then]]
+words = "Haan, kar do."
+for_it = "replace"
+
+[[talk.then]]
+words = "Nahi, rehne do abhi."
+for_it = "an order that does nothing"
+
+[[talk.then]]
+words = "Kabir, tumhe Redis theek lagta hai?"
+for_it = "nobody"

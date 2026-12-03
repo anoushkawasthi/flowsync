@@ -8,19 +8,24 @@ import pytest
 
 from buildberry.answer.reply import NOT_DECIDED
 from buildberry.answer.write import NO_ANSWER
-from buildberry.called.orders import NOT_CLEAR
+from buildberry.called.orders import ALREADY_FINAL, NOT_CLEAR
 from buildberry.claude.pretend import Reply
 from buildberry.contracts.events import (
     AgentChanged,
     Ask,
+    ConflictQuestion,
+    ConflictQuestionAnswered,
+    ConflictQuestionAsked,
     EndMeeting,
     FinalQuestion,
     FinalQuestionAsked,
+    OlderDecision,
     SoundHealth,
     StartMeeting,
     StopSpeaking,
 )
 from buildberry.contracts.inside import AnswerPiece, SoundReached
+from buildberry.notes.dialogue import BEGAN_AT
 
 if TYPE_CHECKING:
     from .conftest import OpenRoom, Room
@@ -307,6 +312,86 @@ async def test_what_has_no_card_yet_can_be_final(room: "Room") -> None:
     await room.hear("{agent}, yeh final hai.", at=10)
     card = room.cards["card-backups-run-every-night"]
     assert (card.kind, card.status) == ("decision", "final")
+
+
+REDIS_FINAL = "Login sessions are stored in Redis."
+
+
+def links(room: "Room") -> list[tuple[str, str, str]]:
+    return [(link.kind, link.source, link.target) for link in room.shown.board.links]
+
+
+async def test_a_new_decision_takes_the_place_of_an_earlier_one(room: "Room") -> None:
+    room.replies(room.order("final", "Theek hai, ab Redis final hai.", text=REDIS_FINAL, replaces=[POSTGRES]))
+    await room.hear("{agent}, sessions ab Redis mein, Postgres wala replace kar do.", at=10)
+    (sent,) = room.asked()["decided"]
+    assert (sent["id"], sent["decided"]) == (POSTGRES, f"{BEGAN_AT:%Y-%m-%d}")
+    new, old = room.cards["card-login-sessions-are-stored-in-redis"], room.cards["card-sessions-in-postgres"]
+    assert (new.kind, new.status) == ("decision", "final")
+    assert (old.record, old.status) == (POSTGRES, "replaced")
+    assert links(room) == [("replaces", new.id, old.id)]
+    assert room.shown.conflict_questions == ()
+    assert [answer.text for answer in room.answers] == ["Theek hai, ab Redis final hai."]
+    assert {step.author.name for step in room.steps[2:]} == {"Asha"}
+
+
+async def test_an_idea_on_the_board_takes_the_place_of_an_earlier_decision(room: "Room") -> None:
+    await room.hear("Dark mode rakhte hain.", at=5)
+    await room.publish(ask_about_dark_mode())
+    room.replies(room.order("final", card="card-dark", replaces=[POSTGRES]))
+    await room.hear("{agent}, yeh final kar do, purana wala replace.", at=10)
+    assert (room.cards["card-dark"].status, room.cards["card-sessions-in-postgres"].status) == ("final", "replaced")
+
+
+async def test_replacing_answers_the_question_that_the_board_asks(room: "Room") -> None:
+    room.replies(room.order("final", card="card-dark"))
+    await room.hear("{agent}, yeh final hai.", at=10)
+    older = OlderDecision(record=POSTGRES, title="Postgres", decided_at=BEGAN_AT, reason="It can't be both.")
+    question = ConflictQuestion(id="question-clash", card="card-dark", against=(older,))
+    await room.publish(ConflictQuestionAsked(at=None, question=question))
+    assert room.shown.conflict_questions == (question,)
+    await room.published(ConflictQuestionAnswered)
+    room.replies(room.order("final", card="card-dark", replaces=[POSTGRES]))
+    await room.hear("{agent}, purana wala replace kar do.", at=40)
+    (answered,) = await room.published(ConflictQuestionAnswered)
+    assert (answered.question, answered.answer) == ("question-clash", "replace")
+    assert room.cards["card-sessions-in-postgres"].status == "replaced"
+
+
+async def test_only_a_decision_that_counts_can_be_replaced(room: "Room") -> None:
+    room.replies(room.order("final", text=REDIS_FINAL, replaces=["decision-made-up"]))
+    await room.hear("{agent}, sessions Redis mein, purana replace kar do.", at=10)
+    assert len(room.steps) == 2
+    assert [answer.text for answer in room.answers] == [NOT_CLEAR]
+
+    room.replies(room.order("final", text=REDIS_FINAL, replaces=[POSTGRES]))
+    await room.hear("{agent}, sessions Redis mein, Postgres wala replace kar do.", at=40)
+    room.replies(room.order("final", text="Sessions are stored in memory.", replaces=[POSTGRES]))
+    await room.hear("{agent}, sessions memory mein, Postgres wala replace kar do.", at=70)
+    assert room.asked()["decided"] == [], "its record follows the board a moment later"
+    assert "card-sessions-are-stored-in-memory" not in room.cards
+
+
+@pytest.mark.parametrize("text", ["Login sessions are kept in Postgres", "Keep login sessions in Postgres, not Redis."])
+async def test_what_is_final_already_gets_no_second_decision(room: "Room", text: str) -> None:
+    room.replies(room.order("final", "Theek hai, Postgres final hai.", text=text))
+    await room.hear("{agent}, sessions Postgres mein, yeh final hai.", at=10)
+    assert len(room.steps) == 2
+    assert [answer.text for answer in room.answers] == [ALREADY_FINAL]
+
+
+async def test_a_yes_to_the_offer_to_change_a_decision(room: "Room") -> None:
+    offer = "Haan. Redis final kar doon, aur Postgres wala replace?"
+    room.replies(f"records: {POSTGRES}\n{offer}")
+    await room.hear("{agent}, Postgres wala decision change ho sakta hai?", at=10)
+    assert [answer.text for answer in room.answers] == [offer]
+    change = room.order("final", "Ho gaya, ab Redis final hai.", text=REDIS_FINAL, replaces=[POSTGRES])
+    room.replies("order", change)
+    await room.hear("Haan, kar do.", at=16)
+    await room.silence(until=30)
+    assert room.asked()["answered"][-1]["answer"] == offer
+    assert room.cards["card-sessions-in-postgres"].status == "replaced"
+    assert room.answers[-1].text == "Ho gaya, ab Redis final hai."
 
 
 async def test_the_owner_is_x(room: "Room") -> None:

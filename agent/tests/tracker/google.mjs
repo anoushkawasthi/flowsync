@@ -286,6 +286,11 @@ const server = createServer((request, response) => {
     } else {
       posts += 1;
       outputs.push(Context.doPost({ postData: { contents: body } }).text);
+      if (trouble === 'hangs' || trouble === 'hangs once') { // the same, and the connection stays open
+        outputs.pop();
+        if (trouble === 'hangs once') trouble = null;
+        return undefined;
+      }
       if (trouble === 'lost') { outputs.pop(); return request.socket.destroy(); } // it was done, but nobody hears
       response.writeHead(302, { location: '/macros/echo?user_content_key=one-time' }).end();
     }
