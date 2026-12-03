@@ -8,12 +8,20 @@ Shows the decisions your team made in meetings next to the code they're about.
 
 It reads only the files in the open project, and makes no calls to the internet.
 
+## Install
+
+```sh
+npm ci
+npm run package   # makes buildberry-2.0.0.vsix
+```
+
+In VS Code, open the Command Palette, run **Extensions: Install from VSIX...** and pick that file.
+
 ## Working on it
 
 ```sh
 npm ci
 npm run lint && npm run typecheck && npm test && npm run build
-npm run package   # makes buildberry-2.0.0.vsix
 ```
 
 The names people see come from `contracts/brand.json`; `npm run brand` copies them into `package.json`.
