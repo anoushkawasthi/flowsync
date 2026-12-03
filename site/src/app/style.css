@@ -333,12 +333,14 @@ button.node.dim { opacity: .25; }
   .up .slot .speech { font-size: 1.53125rem; }
   .talk { font-size: 1rem; }
   .live .rec { padding: 1rem; }
+  .rec header { flex-wrap: wrap; row-gap: 0; }
+  .rec .tools { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% + 0.625rem); }
   .rows .lit { margin: 0 -1rem; padding: 0 1rem; }
   .tool span { display: none; }
   .site { flex-direction: column; flex-wrap: nowrap; }
   .site .stage { flex: none; width: 100%; padding: 0.625rem 1rem 1.75rem; }
   .site .rail { flex: 1 0 auto; max-width: none; padding: 1.25rem 1rem; }
-  .bar { gap: 0.75rem; margin-bottom: 1.25rem; justify-content: space-between; }
+  .bar { flex-wrap: wrap; height: auto; gap: 0 0.75rem; margin-bottom: 1.25rem; justify-content: space-between; }
   .bar .brand { gap: 0.5rem; font-size: 1rem; }
   .bar nav { gap: 0.875rem; }
   .start h1 { font-size: 2.34375rem; margin: 0 0 0.875rem; }

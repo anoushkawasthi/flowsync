@@ -1,7 +1,8 @@
-"""Carries out what a person tells the agent to do with the board.
+"""Carries out what a person tells the agent to do with the board and the planning doc.
 
 Claude says which changes an order means, and every card, step and person it names is looked up here. The steps are the
-person's, because they gave the order. What the agent answers is said only after the hub has made them.
+person's, because they gave the order. What the agent answers is said only after the hub has made them, and after Google
+has confirmed what goes into the planning doc.
 """
 
 import asyncio
@@ -36,14 +37,16 @@ from ..contracts.steps import AddCard, Author, Card, CardChanges, ChangeCard, St
 from ..hub.state import State
 from ..notes.words import as_json, is_final, name_for, people_in, says, settled_already, speaker_of, still_final
 from ..settings import SettingsError
+from ..tracker.planning import Idea, PlanningProblem, PlanningReason, planning_of
 
 log = logging.getLogger(__name__)
 
 JOB = "orders"
-VERSION = 3
+VERSION = 4
 STEPS_BEFORE = 12
 DAYS_AHEAD = 14
 HUB_SECONDS = 2.0
+PLAN_TRIES = 2
 
 NOT_DONE = "Yeh board pe nahi ho paya. Ek baar board pe dekh lo."
 """Said when the hub didn't make the steps."""
@@ -51,13 +54,22 @@ NOT_CLEAR = "Samajh nahi aaya ki kya badalna hai. Ek baar phir se bolo."
 """Said when an order names something that isn't there."""
 ALREADY_FINAL = "Yeh pehle se final hai."
 """Said when a decision that counts says the same."""
+PLANNED = "Planning doc mein daal diya."
+NOT_PLANNED: dict[PlanningReason, str] = {
+    "setup": "Planning doc mein nahi gaya, woh abhi set up nahi hai.",
+    "script": "Planning doc mein nahi gaya, uski script update karni padegi.",
+    "network": "Planning doc mein save confirm nahi hua, Google se jawab nahi aaya.",
+}
+"""Said when an idea didn't get into the planning doc. After `network` it may be there all the same."""
+ONLY_PLANNED = "Planning doc mein daal diya, par board pe nahi ho paya."
+PARTLY_PLANNED = "Planning doc mein kuch hi ideas gaye, sab nahi."
 TAKES_ITS_PLACE = "Somebody told {agent} that the new decision takes its place."
 
 type MeantFor = Literal["order", "question", "nobody"]
 
 
 class _Order(BaseModel):
-    kind: Literal["note", "final", "idea", "owner", "undo"]
+    kind: Literal["note", "final", "idea", "owner", "undo", "plan"]
     card: str | None
     text: str | None
     card_kind: Literal["job", "idea", "question"] | None
@@ -86,8 +98,14 @@ class Plan:
     """What the board has to ask before an older decision can be replaced."""
     replaces: list[str] = field(default_factory=list)
     """Questions about older decisions that it answers with `replace`. Some may be in `asks`."""
+    ideas: list[Idea] = field(default_factory=list)
+    """What goes into the planning doc."""
     missed: bool = False
     """Some of it names what isn't there, so `say` isn't true."""
+
+    @property
+    def changes_the_board(self) -> bool:
+        return bool(self.actions or self.answers or self.replaces)
 
 
 @dataclass(frozen=True)
@@ -140,8 +158,8 @@ async def read_order(
         return Order(None, author)
 
 
-async def carry_out(bus: Bus, order: Order, asked: Asked) -> Done:
-    """Do what this order says, if it's one."""
+async def carry_out(bus: Bus, order: Order, asked: Asked, plan_seconds: float) -> Done:
+    """Do what this order says, if it's one. `plan_seconds` is how long one try to reach the planning doc may take."""
     plan = order.plan
     if plan is None:
         return Done("order", NO_ANSWER)
@@ -149,7 +167,42 @@ async def carry_out(bus: Bus, order: Order, asked: Asked) -> Done:
         return Done(plan.meant_for, "")
     if plan.missed:
         return Done("order", NOT_CLEAR)
-    return Done("order", plan.say if await _make(bus, plan, order.author, asked) else NOT_DONE)
+    made = await _make(bus, plan, order.author, asked)
+    if not plan.ideas:
+        return Done("order", plan.say if made else NOT_DONE)
+    problem = await _put_into_the_doc(bus, plan.ideas, plan_seconds)
+    if problem is None:
+        return Done("order", plan.say if made else ONLY_PLANNED)
+    if not plan.changes_the_board:
+        return Done("order", problem)
+    board = "Board pe ho gaya, par" if made else "Board pe nahi ho paya, aur"
+    return Done("order", f"{board} {problem[0].lower()}{problem[1:]}")
+
+
+async def _put_into_the_doc(bus: Bus, ideas: list[Idea], seconds: float) -> str | None:
+    """Put them in, and wait until Google has confirmed it. If it didn't work, this is what to say."""
+    problems = await asyncio.gather(*(_put_in(bus, idea, seconds) for idea in ideas))
+    reasons = [problem for problem in problems if problem]
+    if not reasons:
+        return None
+    return NOT_PLANNED[reasons[0]] if len(reasons) == len(ideas) else PARTLY_PLANNED
+
+
+async def _put_in(bus: Bus, idea: Idea, seconds: float) -> PlanningReason | None:
+    """What went wrong, if anything did. The doc takes an ID only once, so a second try can't put it in twice."""
+    for _ in range(PLAN_TRIES):
+        try:
+            async with asyncio.timeout(seconds):
+                await planning_of(bus).add(idea)
+            return None
+        except TimeoutError:
+            reason: PlanningReason = "network"
+        except PlanningProblem as problem:
+            reason = problem.kind
+        log.warning("an idea didn't get into the planning doc: %s", reason)
+        if reason != "network":
+            break
+    return reason
 
 
 async def _make(bus: Bus, plan: Plan, author: Author, asked: Asked) -> bool:
@@ -259,8 +312,8 @@ class _Reader:
             if not self._add(order, plan):
                 log.info("an order names what isn't there: %s", order)
                 plan.missed = True
-        if self._said_again and not (plan.actions or plan.answers or plan.replaces):
-            plan.say = ALREADY_FINAL
+        if self._said_again and not plan.changes_the_board:
+            plan.say = f"{ALREADY_FINAL} {PLANNED}" if plan.ideas else ALREADY_FINAL
         if not plan.say:
             plan.say = "Theek hai, ho gaya." if reply.orders else NOT_CLEAR
         return plan
@@ -269,6 +322,8 @@ class _Reader:
         match order.kind:
             case "note":
                 return self._new(order, order.card_kind or "idea", plan)
+            case "plan":
+                return self._put_in_the_doc(order, plan)
             case "undo":
                 steps = [step for step in order.steps if self._checker.known(str(step), self._undoable)]
                 plan.actions += [Undo(step=step) for step in sorted({*steps}, reverse=True)]
@@ -337,6 +392,27 @@ class _Reader:
         card = name_for("card", text, self._ids)
         self._ids.add(card)
         plan.actions.append(AddCard(card=card, kind=kind, text=text, owner=owner, due=self._day(order.due, kind)))
+        return True
+
+    def _put_in_the_doc(self, order: _Order, plan: Plan) -> bool:
+        meeting, lines = self._state.meeting, self._asked.lines
+        assert meeting is not None
+        text = (order.text or "").strip()
+        if not text:
+            return False
+        # The first line stays the same when the request is heard again. What's typed has no line, and may mean another
+        # idea each time.
+        request = lines[0].id if lines else f"typed-{uuid4().hex[:12]}"
+        at = lines[0].start if lines else self._state.clock
+        plan.ideas.append(
+            Idea(
+                id=f"{meeting.id}/{request}/{len(plan.ideas) + 1}",
+                text=text,
+                who=_author(self._state, self._asked).name,
+                said_at=meeting.began_at + timedelta(milliseconds=at),
+                meeting=meeting.id,
+            )
+        )
         return True
 
     def _change(self, card: Card, plan: Plan, **values: Any) -> bool:

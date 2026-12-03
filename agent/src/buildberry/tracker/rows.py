@@ -4,6 +4,7 @@ from collections.abc import Container, Iterable, Mapping
 from contextlib import closing
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from urllib.parse import urlencode
 from zoneinfo import ZoneInfo
 
@@ -75,13 +76,13 @@ class Saved:
     records: dict[str, DecisionRecord]
 
 
-def read_saved(since: str | None, known: Mapping[str, Read], rows: Container[str]) -> Saved:
+def read_saved(since: str | None, known: Mapping[str, Read], rows: Container[str], folder: Path | None = None) -> Saved:
     """Read the store, in a thread of its own. The meetings in `known` aren't read again.
 
     Jobs are wanted from the meeting `since` on, or of every meeting if it's None. Earlier meetings are only read for
     their decisions. `rows` are the jobs that may have a row.
     """
-    with closing(Store()) as store:
+    with closing(Store(folder) if folder else Store()) as store:
         meetings = [meeting.id for meeting in store.meetings()]
         records = store.records()
         with_jobs = set(meetings[: meetings.index(since) + 1] if since in meetings else meetings)

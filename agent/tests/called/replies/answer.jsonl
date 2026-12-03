@@ -14,3 +14,6 @@
 {"key":"1b98f82583c2ee19e21b","prompt":"answer/v6","model":"claude-sonnet-5-5","stop":"end_turn","text":"order","tokens":{"input":279,"cache_write":0,"cache_read":4284,"output":3}}
 {"key":"fa37e272eaa662489c4a","prompt":"answer/v6","model":"claude-sonnet-5-5","stop":"end_turn","text":"order","tokens":{"input":289,"cache_write":0,"cache_read":4284,"output":3}}
 {"key":"e90386a778c9b213b049","prompt":"answer/v6","model":"claude-sonnet-5-5","stop":"end_turn","text":"not for me","tokens":{"input":304,"cache_write":0,"cache_read":4284,"output":5}}
+{"key":"ffe771678fee5dd49939","prompt":"answer/v6","model":"claude-sonnet-5-5","stop":"end_turn","text":"order","tokens":{"input":375,"cache_write":0,"cache_read":3795,"output":3}}
+{"key":"d9f6171e5efb79ce9f43","prompt":"answer/v6","model":"claude-sonnet-5-5","stop":"end_turn","text":"records: none\nHaan, lamba ho gaya hai. Main usse chhota nahi kar sakta, woh aap logon ka kaam hai.","tokens":{"input":258,"cache_write":0,"cache_read":3795,"output":51}}
+{"key":"6a1770e49376f28169d2","prompt":"answer/v6","model":"claude-sonnet-5-5","stop":"end_turn","text":"order","tokens":{"input":285,"cache_write":0,"cache_read":3795,"output":3}}

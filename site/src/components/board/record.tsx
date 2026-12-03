@@ -1,13 +1,14 @@
 // The right side of the board: every item of this meeting in its numbered place.
 
 import type { CardId, Screen } from "@buildberry/contracts";
+import Link from "next/link";
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { ScreenPicture } from "@/components/screens/screens";
 import { Mark } from "@/components/shared/bar";
 import { Icon } from "@/components/shared/icon";
 import { Words } from "@/components/shared/title";
 import { isOn, type Live } from "@/lib/live";
-import { pointOut } from "@/lib/motion";
+import { leave, pointOut } from "@/lib/motion";
 import type { AskProgram } from "@/lib/use-live";
 import { minutes } from "@/lib/words";
 import { ItemEditor } from "./item-editor";
@@ -64,6 +65,9 @@ export function Record(props: Props) {
               {meeting && meeting.length !== null && live.features.includes("clips") && (
                 <Voices key={meeting.id} meeting={meeting.id} onDeleted={onVoicesDeleted} />
               )}
+              <Link className="tool" href="/decisions" onClick={() => leave("board")}>
+                Decisions
+              </Link>
               <button className="tool" type="button" onClick={onLeave}>
                 All meetings
               </button>

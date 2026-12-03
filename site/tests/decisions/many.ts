@@ -369,7 +369,7 @@ export function made(
       meeting_id: null,
       ...shared,
     },
-    private: { owner: null, confirmed_by: null, moment: null, ...own },
+    private: { owner: null, confirmed_by: null, moment: null, thread: null, ...own },
   };
 }
 
