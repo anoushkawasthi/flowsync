@@ -395,21 +395,79 @@
 }
 
 .tour .start-view {
+  --start-pad: 2.75rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2rem;
+  padding: var(--start-pad);
+  color: #fff;
+}
+.tour .start-view .kicker {
+  margin-bottom: 0.75rem;
+  color: var(--yellow);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.tour .start-view .call {
+  max-width: 14em;
+  font-size: 3.25rem;
+  font-weight: 700;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.tour .start-view .ways {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.875rem;
+}
+.tour .start-view .ways li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1.125rem 1.125rem 1.25rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 0.875rem;
+  background: rgb(255 255 255 / 0.08);
+}
+.tour .start-view .way-icon {
   display: grid;
   place-items: center;
-  min-height: 12rem;
+  width: 2.5rem;
+  height: 2.5rem;
+  margin-bottom: 0.625rem;
+  border-radius: 0.625rem;
+  background: rgb(255 255 255 / 0.14);
+  color: var(--yellow);
+  font-size: 1.125rem;
+}
+.tour .start-view .ways strong {
+  font-size: 1.15625rem;
+  letter-spacing: -0.01em;
+}
+.tour .start-view .ways li > span:last-child {
+  color: rgb(255 255 255 / 0.75);
+  font-size: 0.96875rem;
+  line-height: 1.35;
+}
+.tour .start-view .go-place {
+  min-height: 3.75rem;
 }
 .tour .go {
-  height: 4.5rem;
-  padding: 0 2.5rem;
-  font-size: 1.5rem;
+  height: 3.75rem;
+  padding: 0 2.25rem;
+  font-size: 1.25rem;
   border-radius: 0.75rem;
 }
+/* the wide screen's own button, laid over the bottom left of the start card */
 .tour .go-there {
   position: absolute;
   inset: 0;
   display: grid;
-  place-items: center;
+  place-items: end start;
+  padding: 2.75rem;
   pointer-events: none;
 }
 .tour .go-there .go {
@@ -685,6 +743,29 @@
     top: 0.5rem;
     left: 1rem;
     font-size: 5rem;
+  }
+  .tour .start-view {
+    padding: 1.5rem;
+    gap: 1.5rem;
+  }
+  .tour .start-view .call {
+    font-size: 2rem;
+  }
+  .tour .start-view .ways {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.625rem;
+  }
+  .tour .start-view .ways li {
+    grid-template-columns: auto minmax(0, 1fr);
+    column-gap: 0.875rem;
+    padding: 0.875rem;
+  }
+  .tour .start-view .way-icon {
+    grid-row: span 2;
+    margin: 0;
+  }
+  .tour .start-view .go {
+    width: 100%;
   }
   .tour .words h2 {
     font-size: 1.8125rem;

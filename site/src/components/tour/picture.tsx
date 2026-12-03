@@ -4,7 +4,7 @@ import { type CSSProperties, Fragment, type ReactNode, useId, useRef } from "rea
 import { type Doing, Mark as Moving, mix, STILL } from "@/components/board/mark";
 import { PointView } from "@/components/board/stage";
 import { Mark } from "@/components/shared/bar";
-import { Icon } from "@/components/shared/icon";
+import { Icon, type IconName } from "@/components/shared/icon";
 import { Words } from "@/components/shared/title";
 import { EMPTY, type Live } from "@/lib/live";
 import { PullRequest } from "./pull-request";
@@ -26,15 +26,41 @@ interface Props {
   said?: number;
 }
 
+/** The three ways the start page offers, with its icons and words. */
+const WAYS: { icon: IconName; name: string; what: string }[] = [
+  { icon: "users-three", name: "At the table", what: "This laptop listens and speaks" },
+  { icon: "video-camera", name: "Google Meet", what: `${AGENT} joins your call` },
+  { icon: "waveform", name: "A recording", what: "Play a sound file into a board" },
+];
+
 export function Picture({ shot, still, said = 1 }: Props) {
   if (shot.view === "start") {
     return (
       <div className="tour-picture live start-view">
-        {still && (
-          <Link className="btn y go shown" href="/">
-            Start a meeting
-          </Link>
-        )}
+        {/* The step's own words already say all this, so a screen reader only hears the button. */}
+        <div className="invite" aria-hidden="true">
+          <p className="kicker">Your next meeting</p>
+          <p className="call">Bring {AGENT} along. Every decision stays.</p>
+        </div>
+        <ul className="ways" aria-hidden="true">
+          {WAYS.map((way) => (
+            <li key={way.name}>
+              <span className="way-icon">
+                <Icon name={way.icon} />
+              </span>
+              <strong>{way.name}</strong>
+              <span>{way.what}</span>
+            </li>
+          ))}
+        </ul>
+        {/* On a wide screen the tour lays its own button over this place, so the space is kept for it. */}
+        <div className="go-place">
+          {still && (
+            <Link className="btn y go shown" href="/">
+              Start a meeting
+            </Link>
+          )}
+        </div>
       </div>
     );
   }
