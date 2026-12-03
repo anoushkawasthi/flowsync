@@ -74,8 +74,14 @@ export function Tour() {
         </Link>
       </header>
       <section className="lead">
-        <h1>{brand.product.name} keeps what your team decides.</h1>
-        <p>
+        <p className="eyebrow">
+          <span className="dot" aria-hidden="true" />
+          {brand.agent.name}, the {brand.agent.label}
+        </p>
+        <h1>
+          {brand.product.name} keeps <em>what your team decides.</em>
+        </h1>
+        <p className="sub">
           {brand.agent.name} listens to a meeting, writes down each decision, and brings it back when somebody goes
           against it. Scroll to follow one decision.
         </p>
