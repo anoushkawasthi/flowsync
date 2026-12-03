@@ -18,7 +18,7 @@ from pydantic import Field
 
 from ..bus import Bus
 from ..contracts.base import Pattern
-from ..contracts.events import AgentChanged, Answer, AnswerGiven, Ask, Heard, Mute, StopSpeaking
+from ..contracts.events import AgentChanged, AgentState, Answer, AnswerGiven, Ask, Heard, Mute, StopSpeaking
 from ..contracts.inside import AnswerPiece, MeetingEnded, MeetingStarted, SoundReached
 from ..contracts.sound import VOICE_RATE
 from ..settings import Settings
@@ -136,6 +136,8 @@ class Voice:
         self.on = False
         """Whether a meeting is on."""
         self.muted = False
+        self._mine: list[AgentChanged] = []
+        """What this said about the agent and hasn't come back to it."""
         self._thinking = False
         self._thinks_meanwhile = False
         """The agent has begun with the next question while this is still speaking."""
@@ -181,7 +183,8 @@ class Voice:
             case StopSpeaking():
                 self._stop()
             case AgentChanged():
-                self._agent_is(message.state)
+                if not self._is_mine(message):
+                    self._agent_is(message.state)
             case AnswerPiece():
                 self._write_on(message)
             case AnswerGiven(answer=answer) if answer.voice == "off" and not answer.said:
@@ -201,24 +204,40 @@ class Voice:
                 if one.given is None:  # how it ended is said when all of it is there
                     self._cut[one.id] = one
                 if self._to_speak.empty() and (self._thinks_meanwhile or not self._thinking):
-                    self._bus.publish(AgentChanged(at=None, state="thinking" if self._thinking else "listening"))
+                    self._say_it_is("thinking" if self._thinking else "listening")
                     self._thinks_meanwhile = False
         finally:
             self._no_clip()
 
+    @property
+    def _speaks(self) -> bool:
+        """Whether there's an answer to speak that nobody has stopped."""
+        return any(not one.stopped for one in self._answers.values())
+
     # What others publish
 
-    def _agent_is(self, state: str) -> None:
-        if state == "speaking":
-            return
-        speaking = any(not one.stopped for one in self._answers.values())
+    def _say_it_is(self, state: AgentState) -> None:
+        self._mine.append(AgentChanged(at=None, state=state))
+        self._bus.publish(self._mine[-1])
+
+    def _is_mine(self, message: AgentChanged) -> bool:
+        """Whether it's only what this said itself. Then the agent may have begun to think just before."""
+        if not any(message is one for one in self._mine):
+            return False
+        self._mine = [one for one in self._mine if one is not message]
+        if message.state == "listening" and self._thinking:
+            self._say_it_is("thinking")
+        return True
+
+    def _agent_is(self, state: AgentState) -> None:
+        speaking = self._speaks
         self._no_clip()
         self._thinking = state == "thinking"
         self._asked = self._what_was_asked(understood=True) if self._thinking else None
         self._thinks_meanwhile = self._thinking and speaking
         if speaking:
             # It was done with writing, or with the question after it, before the speaking was.
-            self._bus.publish(AgentChanged(at=None, state="speaking"))
+            self._say_it_is("speaking")
         elif self._asked and self.on and not self.muted:
             self._one_second = asyncio.create_task(self._say_one_second(self._asked))
 
@@ -243,7 +262,7 @@ class Voice:
             asked, self._asked = self._asked or self._what_was_asked(understood=False), None
             one = self._answers[piece.answer] = _Spoken(piece.answer, asked, time.monotonic())
             self._to_speak.put_nowait(one)
-            self._bus.publish(AgentChanged(at=None, state="speaking"))
+            self._say_it_is("speaking")
         one.waiting.append(piece.text)
         one.more.set()
 
@@ -274,7 +293,7 @@ class Voice:
 
     async def _say_one_second(self, asked: _Asked) -> None:
         await asyncio.sleep(max(asked.over + self._settings.wait_seconds - time.monotonic(), 0))
-        if self._answers or self._line.health().state in NO_SPEAKER or not (clip := self._clips.pick()):
+        if self._speaks or self._line.health().state in NO_SPEAKER or not (clip := self._clips.pick()):
             return
         text, samples = clip
         play = self._clip = self._line.play()

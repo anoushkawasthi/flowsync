@@ -155,3 +155,13 @@ async def test_no_one_second_when_the_answer_is_there(room: Room) -> None:
     await room.clips.make(room.speech.say)
     await room.ask()
     assert not room.speaker.clips
+
+
+async def test_it_says_one_second_for_a_question_that_stopped_it(slow_room: Room) -> None:
+    room = slow_room
+    play = await room.ask()
+    room.claude.replies = [Reply(ANSWER, pause=0.3)]
+    before = len(room.speaker.clips)
+    room.hear("{agent}, sessions kahan hain?", 6)
+    await room.until(lambda: len(room.speaker.clips) > before)
+    assert play in room.speaker.stopped
