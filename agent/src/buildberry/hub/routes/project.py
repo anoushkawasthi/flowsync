@@ -1,13 +1,26 @@
 import asyncio
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from datetime import date
+from typing import Annotated
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Depends, FastAPI, HTTPException, Request
 from pydantic import BaseModel, ConfigDict
 
+from ...desk import Asked, AskLimited, AskUnavailable, Desk, Reply
 from ...notes.names import tidy
 from ...tracker.rows import Job, Saved, read_saved
+from ..engine import Engine
+from ..server import engine_of
 
-router = APIRouter(prefix="/api/project")
+
+@asynccontextmanager
+async def _running(app: FastAPI) -> AsyncIterator[None]:
+    app.state.desk = Desk(app.state.data)
+    yield
+
+
+router = APIRouter(prefix="/api/project", lifespan=_running)
 
 
 class ProjectJob(BaseModel):
@@ -32,6 +45,17 @@ class Person(BaseModel):
 @router.get("/jobs")
 async def jobs(request: Request) -> list[Person]:
     return people_of(await asyncio.to_thread(read_saved, None, {}, (), request.app.state.data))
+
+
+@router.post("/ask")
+async def ask(asked: Asked, request: Request, engine: Annotated[Engine, Depends(engine_of)]) -> Reply:
+    desk: Desk = request.app.state.desk
+    try:
+        return await desk.ask(asked, engine.records())
+    except AskLimited as error:
+        raise HTTPException(429, str(error)) from error
+    except AskUnavailable as error:
+        raise HTTPException(503, str(error)) from error
 
 
 def people_of(saved: Saved) -> list[Person]:

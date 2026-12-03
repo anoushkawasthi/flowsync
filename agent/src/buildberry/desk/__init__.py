@@ -1,6 +1,8 @@
 from collections import deque
 from collections.abc import Mapping
 from dataclasses import replace
+from functools import partial
+from pathlib import Path
 from time import monotonic
 from typing import Annotated, Any
 
@@ -12,7 +14,7 @@ from ..brand import brand
 from ..claude import Checker, Claude, ClaudeError, Tool, prompt
 from ..contracts.base import PageId, Pattern
 from ..contracts.decision import DecisionRecord
-from ..lookups.jobs import JobsAsked
+from ..lookups import jobs
 from ..lookups.progress import ProgressAsked
 from ..notes.words import as_json
 from ..settings import SettingsError
@@ -50,7 +52,8 @@ class _Decisions(Pattern):
 
 
 class Desk:
-    def __init__(self) -> None:
+    def __init__(self, folder: Path | None = None) -> None:
+        self._folder = folder
         self._asking: set[str] = set()
         self._asked: deque[float] = deque()
 
@@ -66,14 +69,14 @@ class Desk:
         self._asked.append(now)
         self._asking.add(asked.page)
         try:
-            return await _answer(asked, records)
+            return await _answer(asked, records, self._folder)
         except (ClaudeError, SettingsError, ValidationError) as error:
             raise AskUnavailable(f"{brand().agent.name} can't answer right now. Try again.") from error
         finally:
             self._asking.remove(asked.page)
 
 
-async def _answer(asked: Asked, records: Mapping[str, DecisionRecord]) -> Reply:
+async def _answer(asked: Asked, records: Mapping[str, DecisionRecord], folder: Path | None) -> Reply:
     async def decisions(_: _Decisions) -> str:
         return as_json([record.shared.model_dump(mode="json") for record in reversed(tuple(records.values()))])
 
@@ -92,8 +95,8 @@ async def _answer(asked: Asked, records: Mapping[str, DecisionRecord]) -> Reply:
             Tool(
                 "saved_jobs",
                 "Read saved jobs from all meetings, optionally for one person.",
-                JobsAsked,
-                lookups.jobs,
+                jobs.JobsAsked,
+                partial(jobs.run, folder=folder),
                 5,
             ),
         ]
