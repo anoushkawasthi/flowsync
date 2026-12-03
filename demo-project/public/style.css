@@ -35,12 +35,14 @@ button.quiet:hover { background: #eef2f0; }
 #empty { text-align: center; color: #55605b; }
 
 table { width: 100%; margin-top: 20px; border-spacing: 0; }
-th, td { padding: 11px 18px; text-align: left; overflow-wrap: anywhere; }
+th, td { padding: 11px 18px; text-align: left; }
 th { color: #55605b; font-size: 14px; font-weight: 500; white-space: nowrap; }
 td { border-top: 1px solid #e8ecea; }
 .number { color: #55605b; font-variant-numeric: tabular-nums; }
 .customer { font-weight: 600; }
+.customer, .items { overflow-wrap: anywhere; }
 .step { width: 160px; height: 56px; }
+.status { white-space: nowrap; }
 .status span { padding: 3px 10px; border-radius: 20px; font-size: 14px; }
 .new { background: #e3edfb; color: #1c4f91; }
 .packed { background: #fbefd3; color: #75500a; }
