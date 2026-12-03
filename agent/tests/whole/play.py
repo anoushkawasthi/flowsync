@@ -28,6 +28,7 @@ from buildberry.brand import brand
 from buildberry.bus import Bus
 from buildberry.called import agent as called
 from buildberry.called.calls import called_settings
+from buildberry.called.conversation import ConversationBegan, ConversationOver
 from buildberry.claude import Claude, Trace
 from buildberry.claude.offline import Replies
 from buildberry.claude.options import ClaudeSettings
@@ -76,7 +77,6 @@ from buildberry.sound.clock import Piece
 from buildberry.sound.saver import Saver
 from buildberry.sound.socket import Connection, SoundLine, line_of
 from buildberry.voice import speak
-from buildberry.voice.clips import Clips
 from buildberry.voice.own import own_words
 
 from .meeting import HERE, earlier_records, right_answer, the_meeting
@@ -115,6 +115,8 @@ class Whole:
     hands: list[Hand] = field(default_factory=list)
     hands_down: list[str] = field(default_factory=list)
     questions: list[tuple[FinalQuestion, FinalChoice]] = field(default_factory=list)
+    conversations: list[str] = field(default_factory=list)
+    """When one `began` and when it was `over`, in turn."""
     files: list[str] = field(default_factory=list)
     """What's in the project's repo."""
     clips: list[str] = field(default_factory=list)
@@ -154,13 +156,18 @@ class Speaker:
             await asyncio.sleep(0.02)
 
     async def listen(self) -> None:
+        chimes: set[str] = set()
         while (sent := await self._connection.next()) is not None:
             if isinstance(sent, bytes):
                 self._sent += PIECE_MS
                 continue
             match _FROM_PROGRAM.validate_json(sent):
-                case Play():
+                case Play(play=play, answer=answer):
                     self._sent, self._began = 0, self._now
+                    if answer is None:
+                        chimes.add(play)
+                case PlaySent(play=play) if play in chimes:  # they're too short to matter here
+                    self._say(Played(play=play, heard_ms=self._sent, state="finished"))
                 case PlaySent(play=play):
                     self.playing = play
                 case StopPlaying(play=play):
@@ -203,7 +210,7 @@ class Room:
         self._engine = Engine(bus, store, load("hub", HubSettings).model_copy(update={"last_words_seconds": 0.05}))
         self._speaker = Speaker(line_of(bus))
         voice_settings = load("voice", speak.VoiceSettings)
-        self._voice = speak.Voice(bus, line_of(bus), Speech(), Clips("nobody", ()), own_words(bus), voice_settings)
+        self._voice = speak.Voice(bus, line_of(bus), Speech(), own_words(bus), voice_settings)
         self._voice.on = True
         self._notes = follow.Notes(bus, claude, store, load("notes", follow.NotesSettings))
         self._watch = watch.Watch(bus, claude, store, load("hand", watch.HandSettings), folder)
@@ -315,6 +322,10 @@ class Room:
             case AnswerGiven(answer=answer):
                 self.whole.answers[answer.id] = answer
                 self.whole.asked_in.setdefault(answer.id, self._now)
+            case ConversationBegan():
+                self.whole.conversations.append("began")
+            case ConversationOver():
+                self.whole.conversations.append("over")
             case HandUp(hand=hand):
                 self.whole.hands.append(hand)
             case HandDown(because=because):
@@ -364,6 +375,7 @@ def show(whole: Whole) -> Iterator[str]:
     for record in whole.records.values():
         shared = record.shared
         yield f"{shared.id}: {shared.choice} Why: {shared.why} Not: {[one.option for one in shared.rejected]}"
+    yield f"conversations: {whole.conversations}"
     yield f"clips: {whole.clips}"
     yield f"files: {whole.files}"
 

@@ -10,7 +10,6 @@ from buildberry.voice import timings
 STEPS = {
     "understood": "question understood",
     "first_words": "Claude's first words",
-    "first_sound": "first sound",
     "answer_sound": "answer begins",
 }
 

@@ -34,13 +34,14 @@ from buildberry.contracts.sound import (
     SoundHello,
     StopPlaying,
     pack_piece,
+    unpack_piece,
 )
 from buildberry.hub.engine import Engine, HubSettings
 from buildberry.hub.state import State
 from buildberry.hub.store import Store
 from buildberry.notes.dialogue import BEGAN_AT
 from buildberry.sound.socket import Connection, SoundLine, line_of
-from buildberry.voice.clips import Clips
+from buildberry.voice.chimes import chime_in, chime_out
 from buildberry.voice.own import own_words
 from buildberry.voice.sarvam import Sarvam
 from buildberry.voice.speak import TAKEN, Voice, VoiceSettings
@@ -50,6 +51,7 @@ NAME = brand().agent.name
 POSTGRES = "decision-sessions-in-postgres"
 ANSWER = (f"records: {POSTGRES}\n", "Ek extra server chalana padta, ", "isliye. ", "Postgres hi final hai.")
 WHOLE = "Ek extra server chalana padta, isliye. Postgres hi final hai."
+LOUDNESS = 0.1
 LETTER = VOICE_BYTES
 """The stand-in takes 20 ms for each letter, so a text of 50 letters is a second of sound."""
 
@@ -124,6 +126,7 @@ class Speaker:
         self.answers: dict[str, str | None] = {}
         self.sent: dict[str, int] = {}
         """Milliseconds that have arrived of each play."""
+        self.sounds: dict[str, bytes] = {}
         self.whole: set[str] = set()
         self.stopped: list[str] = []
         self.heard: dict[str, int] = {}
@@ -144,12 +147,13 @@ class Speaker:
         while (sent := await self.connection.next()) is not None:
             if isinstance(sent, bytes):
                 self.sent[self.plays[-1]] += 20
+                self.sounds[self.plays[-1]] += unpack_piece(sent, size=VOICE_BYTES)[1]
                 continue
             match FROM_PROGRAM.validate_json(sent):
                 case Play(play=play, answer=answer):
                     self.plays.append(play)
                     self.answers[play] = answer
-                    self.sent[play] = 0
+                    self.sent[play], self.sounds[play] = 0, b""
                 case PlaySent(play=play):
                     self.whole.add(play)
                 case StopPlaying(play=play):
@@ -166,19 +170,34 @@ class Speaker:
         self._line.lost(self.connection)
 
     @property
-    def answer(self) -> str:
-        """The play of the newest answer."""
-        return next(play for play in reversed(self.plays) if self.answers[play])
+    def spoken(self) -> list[str]:
+        """The plays that are answers, and not chimes."""
+        return [play for play in self.plays if self.answers[play]]
 
     @property
-    def clips(self) -> list[str]:
-        return [play for play in self.plays if self.answers[play] is None]
+    def answer(self) -> str:
+        """The play of the newest answer."""
+        return self.spoken[-1]
+
+    @property
+    def order(self) -> list[str]:
+        """What people hear, in order: `in`, `out` and `answer`."""
+        chimes = {chime_in(LOUDNESS): "in", chime_out(LOUDNESS): "out"}
+        return [
+            "answer" if self.answers[play] else next(name for sound, name in chimes.items() if _is(sound, whole))
+            for play, whole in self.sounds.items()
+        ]
+
+
+def _is(sound: bytes, sent: bytes) -> bool:
+    """Whether this was sent. The last piece is filled up with silence."""
+    return sent.startswith(sound) and not any(sent[len(sound) :])
 
 
 class Room:
     """One run of the program, with a meeting that's on."""
 
-    def __init__(self, data: Path, sarvam: PretendSarvam, wait_seconds: float = 60) -> None:
+    def __init__(self, data: Path, sarvam: PretendSarvam) -> None:
         self.claude = ClaudeServer([Reply(ANSWER)])
         self.sarvam = sarvam
         self.bus = Bus()
@@ -200,16 +219,13 @@ class Room:
         self.health = self.bus.subscribe(ServiceHealth)
         self.states = self.bus.subscribe(AgentChanged)
         self.everything = self.bus.subscribe(Pattern)
-        settings = VoiceSettings(
-            speaker="somebody", pace=1, wait_seconds=wait_seconds, one_second=("Ek second.", "Haan, ek second.")
-        )
+        settings = VoiceSettings(speaker="somebody", pace=1, chime_loudness=LOUDNESS)
         speech = Sarvam(SecretStr("made-up-key"), settings.speaker, settings.pace, self.bus.publish, sarvam.address)
-        self.clips = Clips("somebody-1", settings.one_second)
         self.speech = speech
         self.own = own_words(self.bus)
         self.engine = Engine(self.bus, self.store, HUB)
         self.agent = Agent(self.bus, self.claude.claude(), self.store, called_settings())
-        self.voice = Voice(self.bus, self.line, speech, self.clips, self.own, settings)
+        self.voice = Voice(self.bus, self.line, speech, self.own, settings)
         self.voice.on = True
         working = (
             self.engine.run(),
@@ -262,7 +278,7 @@ class Room:
         """Ask it, and wait until all of its answer has reached the page."""
         before = len(self.answers)
         self.hear(text, at)
-        await self.until(lambda: len(self.answers) > before and self.speaker.plays)
+        await self.until(lambda: len(self.answers) > before and self.speaker.spoken)
         await self.until(lambda: self.speaker.answer in self.speaker.whole)
         return self.speaker.answer
 
@@ -296,17 +312,6 @@ async def sarvam() -> AsyncIterator[PretendSarvam]:
 @pytest.fixture
 async def room(tmp_path: Path, sarvam: PretendSarvam) -> AsyncIterator[Room]:
     room = Room(tmp_path, sarvam)
-    await room.begin()
-    yield room
-    await room.stop()
-
-
-@pytest.fixture
-async def slow_room(tmp_path: Path, sarvam: PretendSarvam) -> AsyncIterator[Room]:
-    """One in which `one second` is said at once, and its clips are made."""
-    room = Room(tmp_path, sarvam, wait_seconds=0)
-    await room.clips.make(room.speech.say)
-    sarvam.said.clear()
     await room.begin()
     yield room
     await room.stop()

@@ -51,10 +51,11 @@ _QUESTION = re.compile(
     re.I,
 )
 _DO = r"(?:kar|karo|karna|kardo|kar do|kar lo|kar lena|kar dena|karlo|kijiye|lo|lena|do|dena)"
-_NOTE = rf"note(?: (?:{_DO}|this|that|it|down))+|note that|likh {_DO}|likho|yaad rakh(?:o|na|lo)|remember"
+_NOTE = rf"(?:note|record)(?: (?:{_DO}|this|that|it|down))+|note that|likh {_DO}|likho|yaad rakh(?:o|na|lo)|remember"
 _ORDER = re.compile(
     rf"\b(?:{_NOTE}|undo|revert|wapas|hata {_DO}|hatao|(?:add|change|update|assign|mark|set) (?:{_DO}|\w+ as)"
-    r"|final (?:hai|karo|kar|kardo|rakho|maano)|(?:is|that's|thats|it's|make it|mark it) final|finali[sz]e"
+    r"|final (?:hai|karo|kar|kardo|rakho|maano)|(?:is|that's|thats|it's|mark it) final|make (?:\w+ ){1,6}final"
+    r"|finali[sz]e"
     r"|(?:sirf|only|just|bas) (?:ek |an? )?idea|idea (?:hi )?(?:hai|rakho)|owner)\b",
     re.I,
 )
@@ -123,7 +124,17 @@ class Name:
         said = self.said(text)
         if said and said.kind != "bare":
             return "now"
-        return "if_nothing_follows" if said or _RUKO_ALONE.match(text) else None
+        return "if_nothing_follows" if said or only_ruko(text) else None
+
+
+def only_ruko(text: str) -> bool:
+    return _RUKO_ALONE.match(text) is not None
+
+
+def tells_to_stop(text: str) -> bool:
+    """Whether these words, said to the agent, are only for silencing it."""
+    stop = _STOP.match(text)
+    return stop is not None and not shape(text[stop.end() :])
 
 
 def _meant(earlier: list[str], before: str, after: str, later: list[str]) -> Said | None:

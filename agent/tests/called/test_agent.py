@@ -1,6 +1,7 @@
 """What comes of being called: answers, orders that are carried out once, and silence."""
 
 import asyncio
+import json
 from typing import TYPE_CHECKING, Any
 
 import pytest
@@ -19,7 +20,7 @@ from buildberry.contracts.events import (
     StartMeeting,
     StopSpeaking,
 )
-from buildberry.contracts.inside import AnswerPiece
+from buildberry.contracts.inside import AnswerPiece, SoundReached
 
 if TYPE_CHECKING:
     from .conftest import OpenRoom, Room
@@ -346,6 +347,20 @@ async def test_what_looks_like_an_order_may_be_a_question_and_the_other_way(room
     room.replies("order", room.order("owner", card="card-docs", owner="Kabir"))
     await room.hear("{agent}, docs Kabir ko de doge kya?", at=40)
     assert room.cards["card-docs"].owner == "Kabir"
+
+
+async def test_words_that_dont_tell_are_read_as_a_question_and_as_an_order_at_once(room: "Room") -> None:
+    owner = json.dumps(room.order("owner", card="card-docs", owner="Kabir"))
+    room.replies(Reply(("order",), pause=0.2), Reply((owner,)))
+    await room.hear("{agent}, docs Kabir ke paas rahenge.", at=10)
+    room.bus.publish(SoundReached(at=20_000))
+    async with asyncio.timeout(5):
+        while len(room.server.asked) < 2:  # noqa: ASYNC110
+            await asyncio.sleep(0.005)
+    assert "answer" not in [trace.job for trace in room.server.traces], "its reply isn't there yet"
+    await room.settle()
+    assert room.cards["card-docs"].owner == "Kabir"
+    assert [answer.text for answer in room.answers] == ["Ho gaya."]
 
 
 # Stopping

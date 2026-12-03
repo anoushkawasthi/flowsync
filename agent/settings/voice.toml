@@ -7,9 +7,6 @@ speaker = "simran_enhi_customer"
 # How fast it speaks, from 0.5 to 2. 1 is the voice's own speed.
 pace = 1.0
 
-# Seconds after a question before it says that the answer is coming.
-wait_seconds = 0.7
-
-# What it says then, never the same one twice in a row. Keep them short: the answer waits for them. Each is made once for each voice and kept in the folder `voices`
-# of the data folder. With an empty list it stays silent until the answer comes.
-one_second = ["Ek second.", "Ek minute.", "Dekhte hain."]
+# How loud the two chimes are, from 0 to 1: one when it's called and listens, one when the conversation is over. Its voice
+# goes up to about 0.7. 0 is silent.
+chime_loudness = 0.12
