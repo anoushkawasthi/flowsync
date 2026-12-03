@@ -455,6 +455,7 @@ class Claude:
             except CounterBroken as error:
                 log.error("%s: the cost couldn't be written, so $%.4f stays counted (%s)", now.job, now.most_usd, error)
         ended = time.monotonic()
+        keep_text = now.how.keep_trace_text
         written = Trace(
             id=uuid4().hex[:12],
             at=now.at,
@@ -466,13 +467,13 @@ class Claude:
             prompt_fingerprint=now.prompt.fingerprint,
             asked_model=now.how.model,
             model=now.model,
-            stable=now.stable,
-            data=now.data,
-            output=now.output,
+            stable=now.stable if keep_text else "",
+            data=now.data if keep_text else "",
+            output=now.output if keep_text else "",
             outcome=now.outcome,
-            problem=now.problem,
-            dropped=tuple(now.checker.dropped),
-            tools=now.used,
+            problem=now.problem if keep_text else "",
+            dropped=tuple(now.checker.dropped) if keep_text else (),
+            tools=now.used if keep_text else (),
             first_ms=None if now.first is None else round((now.first - now.started) * 1000),
             ms=round((ended - now.started) * 1000),
             tokens=now.tokens,
@@ -488,7 +489,7 @@ class Claude:
             log.warning("%s: %s, trace %s", now.job, now.outcome, written.id)
         if now.checker.dropped:
             log.warning("%s: %d IDs or quotes don't exist, trace %s", now.job, len(now.checker.dropped), written.id)
-        if self._save and not self.settings.offline and now.outcome == "ok" and now.round is None:
+        if keep_text and self._save and not self.settings.offline and now.outcome == "ok" and now.round is None:
             self._replies.save(now.job, _to_save(now))
         if self._on_trace is not None:
             self._on_trace(written)
