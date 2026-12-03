@@ -1,6 +1,7 @@
+import type { DecisionRecord } from "@buildberry/contracts";
 import { expect, test } from "vitest";
 import { idOf } from "@/components/decisions/decisions";
-import { type Plan, planOf } from "@/components/decisions/plan";
+import { type Plan, planOf, roomOf } from "@/components/decisions/plan";
 import { RECORDS } from "../sample";
 import { MANY, MEETINGS, made } from "./many";
 
@@ -64,6 +65,29 @@ test("every tie of a large map has one line, from the older decision to the newe
     "swap photos-disk photos-storage",
   ]);
   expect(all.filter((id) => id.startsWith("join"))).toHaveLength(MANY.flatMap((one) => one.shared.depends_on).length);
+});
+
+test("the word on a line never covers a decision, also between two meetings in a row", () => {
+  const held = (id: string, date: string, ties: Partial<DecisionRecord["shared"]>) =>
+    made(id, { decided_at: `2026-11-${date}T10:00:00+05:30`, covers: { files: [], areas: ["API"] }, ...ties });
+  const inARow = [
+    held("a", "02", { status: "replaced", replaced_by: "decision-b" }),
+    held("b", "03", { replaces: ["decision-a"] }),
+    held("c", "04", { conflicts_with: ["decision-b"] }),
+  ];
+  for (const plan of [planOf(inARow, []), planOf(sample, []), planOf(MANY, MEETINGS)]) {
+    const words = plan.lines.filter((one) => one.label);
+    expect(words).toHaveLength(plan.lines.filter((one) => one.kind !== "join").length);
+    for (const { kind, label } of words) {
+      if (!label || kind === "join") continue;
+      const half = roomOf(kind) / 2;
+      const under = plan.nodes.filter(
+        ({ x, y, width, height }) =>
+          x < label.x + half && x + width > label.x - half && y < label.y + 10 && y + height > label.y - 10,
+      );
+      expect(under.map((one) => idOf(one.record))).toEqual([]);
+    }
+  }
 });
 
 test("a decision and what replaced it are in one row, with an arrow and its word between them", () => {

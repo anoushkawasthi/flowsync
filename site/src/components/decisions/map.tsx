@@ -2,12 +2,10 @@ import type { DecisionId } from "@buildberry/contracts";
 import { type CSSProperties, useLayoutEffect, useRef } from "react";
 import { Words } from "@/components/shared/title";
 import { idOf } from "./decisions";
-import { FONT, type Line, type Plan } from "./plan";
+import { FONT, type Line, type Plan, WORDS } from "./plan";
 
 /** A size in the drawing's own units. */
 const u = (size: number) => `calc(var(--u) * ${Math.round(size * 10) / 10})`;
-
-const PILLS = { swap: "replaced by", clash: "conflict" } as const;
 
 /** With more thin lines than this, the ones of the decision that's picked stand out from the others. */
 const MANY = 8;
@@ -97,7 +95,7 @@ export function DecisionsMap({ plan, picked, found, onPick }: Props) {
                   data-of={id}
                   style={{ left: u(label.x), top: u(label.y) }}
                 >
-                  {PILLS[kind]}
+                  {WORDS[kind]}
                 </p>
               ),
           )}

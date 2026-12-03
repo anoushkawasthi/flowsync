@@ -11,8 +11,6 @@ const HEAD = { named: 58, dates: 38 };
 const NARROWEST = 168;
 const WIDEST = 264;
 const GAP = 26;
-/** Between two columns, when "replaced by" or "conflict" is written there. */
-const WIDE_GAP = 92;
 const BETWEEN = 30; // rows of one area
 const BETWEEN_BANDS = 46;
 /** A drawing with little in it is spread out to this width. */
@@ -87,6 +85,13 @@ const widthOf = (word: string) =>
     0,
   ) * FONT;
 const SPACE = 0.25 * FONT;
+
+/** What's written on a line. */
+export const WORDS = { swap: "replaced by", clash: "conflict" } as const;
+/** How much of the line is seen on each side of its word. */
+const SEEN = 26;
+/** How much space a word on a line takes, with what's free around it. */
+export const roomOf = (kind: keyof typeof WORDS) => widthOf(WORDS[kind]) + 1.2 * FONT;
 
 export function linesIn(title: string, width: number): number {
   let [lines, at] = [1, 0];
@@ -183,9 +188,12 @@ export function planOf(records: DecisionRecord[], meetings: Meeting[]): Plan {
 
   // ---- how wide everything is
   const gaps: number[] = columns.map((_, i) =>
-    tied.some((one) => one.kind !== "join" && isStraight(one) && column(one.from) === i && column(one.to) === i + 1)
-      ? WIDE_GAP
-      : GAP,
+    Math.max(
+      GAP,
+      ...tied
+        .filter((one) => isStraight(one) && column(one.from) === i && column(one.to) === i + 1)
+        .map((one) => (one.kind === "join" ? 0 : roomOf(one.kind) + 2 * SEEN)),
+    ),
   );
   gaps[gaps.length - 1] = 0;
   const around = GUTTER + gaps.reduce((sum, gap) => sum + gap, 0);
@@ -293,8 +301,7 @@ function draw(tied: Tied[], nodes: Node[], { left, top, heights, rowAt, isStraig
     const line = { id: `${one.kind} ${one.from} ${one.to}`, ends, kind: one.kind, head: null };
     if (!turn) {
       const [x, end, y] = [from.x + from.width, to.x, from.y + from.height / 2];
-      const room = end - x;
-      const label = one.kind !== "join" && room > WIDE_GAP / 2 ? { x: (x + end) / 2, y } : null;
+      const label = one.kind !== "join" ? { x: (x + end) / 2, y } : null;
       if (!swap) return [{ ...line, path: path([x, y], [end, y]), label }];
       return [{ ...line, path: path([x + 4, y], [end - 5, y]), head: head([end - 5, y], "right"), label }];
     }
