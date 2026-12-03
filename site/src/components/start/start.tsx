@@ -3,6 +3,11 @@
 import { brand, type Feature, type Meeting, type MeetingMode, type RequestId } from "@buildberry/contracts";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isCall, isGoing, stepName, wayOf } from "@/components/call/call";
+import { CallField } from "@/components/call/field";
+import { Turns } from "@/components/call/turns";
+import { useCall } from "@/components/call/use-call";
+import { ItsBrowser, Way } from "@/components/call/way";
 import { Bar } from "@/components/shared/bar";
 import { Icon, type IconName } from "@/components/shared/icon";
 import { isOn } from "@/lib/live";
@@ -10,11 +15,10 @@ import { arrive, type Before, before, leave, place as movePlace } from "@/lib/mo
 import type { SoundProblem } from "@/lib/sound/table";
 import { useLive, useSaved } from "@/lib/use-live";
 import { useSound } from "@/lib/use-sound";
-import { clock, weekday } from "@/lib/words";
 import { useMicrophone } from "./microphone";
 import { Past } from "./past";
 import { Ready } from "./ready";
-import { TheCall } from "./the-call";
+import { About, OnNow, People, ReadAloud, titleToday } from "./setup";
 
 const AGENT = brand.agent.name;
 
@@ -35,14 +39,8 @@ interface Draft {
   title?: string;
   people?: string[];
   words?: string;
+  call?: string;
 }
-
-/** A meeting that nobody named is named after its day. */
-export const titleToday = (now = new Date()) => {
-  const offset = -now.getTimezoneOffset();
-  const local = new Date(now.getTime() + offset * 60_000).toISOString().slice(0, 19);
-  return `Meeting on ${weekday(`${local}+00:00`)}`;
-};
 
 export const splitWords = (words: string) => [
   ...new Set(
@@ -77,6 +75,12 @@ export function Start() {
   const { sound, table } = useSound();
   const [problem, setProblem] = useState<SoundProblem | null>(null);
 
+  const call = useCall(live, live.features.includes("meet"));
+  // It came, and its meeting is the one that's on.
+  const came = on && call.went !== null && call.state?.on?.meeting === live.meeting?.id;
+  const way = wayOf(call, null) ?? (came ? call.went : null);
+  const [badLink, setBadLink] = useState<"wrong" | "none" | null>(null);
+
   const last = meetings?.[0];
   const title = draft.title ?? "";
   const people = draft.people ?? last?.people ?? [];
@@ -85,7 +89,8 @@ export function Start() {
   const past = meetings?.filter((one) => one.length !== null);
 
   const refused = live.refused?.request === asked ? live.refused : null;
-  const starting = sound.state === "opening" || (asked !== null && !refused);
+  const coming = isGoing(way);
+  const starting = sound.state === "opening" || (asked !== null && !refused) || coming;
   // The check lets go of the microphone once the meeting has it.
   const { state: microphone, open } = useMicrophone(place === "table" && !on && sound.state === "closed", meter);
 
@@ -113,10 +118,21 @@ export function Start() {
     was.current = null;
   }, [place]);
 
+  const link = draft.call?.trim() ?? "";
+  // Somebody may have joined the call by hand, and then its link isn't needed.
+  const joined = live.health?.services.some((one) => one.name === "call" && ["ok", "slow"].includes(one.state));
+  const toCall = (to = link) =>
+    call.bring({ call: to, title: title.trim() || titleToday(), people, words: splitWords(words) });
+
   const start = async (event?: FormEvent, name?: string, takeOver = false) => {
     event?.preventDefault();
     const mode = name ? "recording" : (place ?? "table");
     setProblem(null);
+    if (mode === "meet" && (link !== "" || !joined)) {
+      if (isCall(link)) toCall();
+      else setBadLink(link === "" ? "none" : "wrong");
+      return;
+    }
     if (mode === "table" && !(await table.open({ takeOver }))) {
       setProblem(table.now().problem);
       return;
@@ -134,14 +150,32 @@ export function Start() {
   };
 
   const stuck = ["refused", "missing", "unsafe"].includes(microphone);
-  const off = !live.connected || starting || (place === "table" && stuck) || (place === "recording" && file === null);
+  const off =
+    !live.connected ||
+    starting ||
+    call.asking ||
+    (place === "table" && stuck) ||
+    (place === "recording" && file === null);
+  const wrong =
+    refused?.message ??
+    problem?.message ??
+    (place === "meet"
+      ? (call.refused ??
+        (badLink === "none"
+          ? "Put in the call’s link first."
+          : call.lost
+            ? `${AGENT} isn’t on its way any more. Start again.`
+            : null))
+      : null);
   const elsewhere = problem?.because === "in_use" || problem?.because === "taken_over";
 
   return (
     <div className="site" ref={root}>
-      <main className="stage start">
+      <Turns className="stage start" scene={stepName(way, on && !starting ? "on" : "form")}>
         <Bar />
-        {on && !starting ? (
+        {way ? (
+          <Way way={way} live={live} call={call} onAgain={() => toCall(way.call)} />
+        ) : on && !starting ? (
           <OnNow title={live.meeting?.title ?? ""} since={live.meeting?.began_at ?? ""} onOpen={toBoard} />
         ) : place === null ? (
           live.ready && (
@@ -175,7 +209,21 @@ export function Start() {
             </div>
             <div className="form">
               <div>
-                {place === "meet" && <TheCall />}
+                {place === "meet" && (
+                  <CallField
+                    value={draft.call ?? ""}
+                    wrong={badLink === "wrong"}
+                    onChange={(next) => {
+                      setDraft({ ...draft, call: next });
+                      setBadLink(null);
+                    }}
+                  >
+                    <p className="by-hand">
+                      {joined ? "It’s in a call now, so this can stay empty." : "Or join the call there by hand:"}{" "}
+                      <ItsBrowser className="link" />
+                    </p>
+                  </CallField>
+                )}
                 {place === "recording" && (
                   <div className="field">
                     <span>Recording</span>
@@ -198,16 +246,11 @@ export function Start() {
                     )}
                   </div>
                 )}
-                <div className="field">
-                  <label htmlFor="about">It’s about</label>
-                  <input
-                    id="about"
-                    autoComplete="off"
-                    placeholder={place === "recording" ? (file ?? "") : "Order tracking"}
-                    value={title}
-                    onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-                  />
-                </div>
+                <About
+                  value={title}
+                  hint={place === "recording" ? (file ?? "") : "Order tracking"}
+                  onChange={(next) => setDraft({ ...draft, title: next })}
+                />
                 <People people={people} onChange={(next) => setDraft({ ...draft, people: next })} />
                 <div className="field">
                   <label htmlFor="words">Listen for</label>
@@ -220,21 +263,12 @@ export function Start() {
                   />
                 </div>
               </div>
-              <Ready
-                live={live}
-                place={place}
-                microphone={microphone}
-                meter={meter}
-                onOpenMicrophone={() => void open()}
-              />
+              <Ready live={live} place={place} microphone={{ state: microphone, meter, onOpen: () => void open() }} />
             </div>
-            <section className={`slot agree${off && !starting ? " quiet" : ""}`}>
+            <section className={`slot agree${off && !starting && !call.asking ? " quiet" : ""}`}>
               <i className="bg" />
               {place !== "recording" ? (
-                <p>
-                  <small>Read this aloud first</small>“{AGENT} is an AI agent. It records this meeting and writes down
-                  our decisions. Is everyone okay with that?”
-                </p>
+                <ReadAloud />
               ) : (
                 <p>
                   <small>{file ?? "A recording"}</small>It plays at its own speed, and the board fills as if it were
@@ -242,11 +276,11 @@ export function Start() {
                 </p>
               )}
               <button className={off ? "btn" : "btn y"} type="submit" disabled={off}>
-                {starting ? "Starting…" : place === "recording" ? "Play it" : "Everyone agreed, start"}
+                {starting || call.asking ? "Starting…" : place === "recording" ? "Play it" : "Everyone agreed, start"}
               </button>
-              {(refused || problem) && (
+              {wrong && (
                 <span className="wrong" role="alert">
-                  {refused?.message ?? problem?.message}
+                  {wrong}
                 </span>
               )}
               {elsewhere && !starting && (
@@ -257,7 +291,7 @@ export function Start() {
             </section>
           </form>
         )}
-      </main>
+      </Turns>
       <aside className="rail side">
         <i className="bg" />
         <Past meetings={past} failed={failed} />
@@ -273,67 +307,6 @@ export function Start() {
           </button>
         )}
       </aside>
-    </div>
-  );
-}
-
-function OnNow({ title, since, onOpen }: { title: string; since: string; onOpen: () => void }) {
-  return (
-    <>
-      <h1>A meeting is on</h1>
-      <section className="slot on-now agree">
-        <i className="bg" />
-        <p>
-          <small>Since {clock(since)}</small>
-          {title}
-        </p>
-        <button className="btn y" type="button" onClick={onOpen}>
-          Open the board
-        </button>
-      </section>
-    </>
-  );
-}
-
-function People({ people, onChange }: { people: string[]; onChange: (people: string[]) => void }) {
-  const [name, setName] = useState("");
-  const add = () => {
-    const there = name.trim();
-    if (there && !people.includes(there)) onChange([...people, there]);
-    setName("");
-  };
-  return (
-    <div className="field">
-      <label htmlFor="who">Who’s here</label>
-      <ul className="names">
-        {people.map((one) => (
-          <li key={one}>
-            {one}
-            <button
-              type="button"
-              aria-label={`Remove ${one}`}
-              onClick={() => onChange(people.filter((who) => who !== one))}
-            >
-              <Icon name="x" />
-            </button>
-          </li>
-        ))}
-        <li>
-          <input
-            id="who"
-            autoComplete="off"
-            placeholder="Add a name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            onBlur={add}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" && event.key !== ",") return;
-              event.preventDefault();
-              add();
-            }}
-          />
-        </li>
-      </ul>
     </div>
   );
 }

@@ -33,7 +33,7 @@ Run these in the folder `agent`:
 2. If Meet asks in the call whether to let the agent in, press **Admit**. The page says when it's waiting for that.
 3. The meeting starts by itself once the agent is in the call, and the page goes on to the board. The bridge follows the board, so the agent hears the call from then on.
 
-The microphone is allowed already, and there's no camera. In Meet's video settings in the agent's browser, choose to receive as little video as it offers, because that's what keeps the server busy. Meet remembers it.
+The microphone is allowed already, and there's no camera. In Meet's video settings in the agent's browser, choose to receive as little video as it offers, because that's what keeps the server busy.
 
 When the room or the bridge starts again during a meeting, the meeting goes on and the board marks the gap. After `restart`, Chrome opens Meet's first page, so somebody has to join the call again by hand.
 
