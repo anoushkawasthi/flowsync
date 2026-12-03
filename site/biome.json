@@ -1,0 +1,9 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": { "includes": ["src/**", "tests/**", "*.ts", "!src/app/style.css", "!src/app/icon.svg"] },
+  "formatter": { "indentStyle": "space", "lineWidth": 120 },
+  "linter": {
+    "domains": { "react": "recommended", "next": "recommended" },
+    "rules": { "style": { "noDescendingSpecificity": "off" } }
+  }
+}
