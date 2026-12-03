@@ -26,6 +26,7 @@ class Brand(BaseModel):
     site: Name
     pr_check: Name
     extension: Name
+    chrome_extension: Name
 
 
 @cache
