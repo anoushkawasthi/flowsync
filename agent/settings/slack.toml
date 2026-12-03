@@ -1,0 +1,16 @@
+# The agent in Slack: tag it in a thread, and it saves the decision. It needs two tokens in agent/.env, see
+# src/buildberry/slack/__init__.py. Without them, Slack is off and everything else runs as before.
+
+# The address that people open the pages at, such as "https://name.example.ts.net", for the links in Slack. Empty means
+# the first address in `pages` in hub.toml, or this machine if there's none.
+address = ""
+
+# A reply made up from the thread itself stands in for Claude: the last message becomes the decision, and a question gets
+# the saved decisions that share its words. Only for trying Slack without a Claude key.
+made_up_replies = false
+
+# How many days a decision waits for its buttons. After that it's thrown away.
+keep_days = 7
+
+# The most seconds to wait for the hub to save a record.
+save_seconds = 15.0
