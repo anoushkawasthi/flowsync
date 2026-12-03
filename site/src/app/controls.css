@@ -1148,3 +1148,32 @@
     margin-inline: 0;
   }
 }
+
+/* On the Start page beside the side column, the start box is at the foot of the page and the side column's link to the
+   tour at the foot of the side column, so both columns end on one line, however long the page is. */
+@media (min-width: 938px) {
+  .site:not(.meet) > .stage.start:has(> form),
+  .site:not(.meet) > .stage.start > form {
+    display: flex;
+    flex-direction: column;
+  }
+  .site:not(.meet) > .stage.start > form {
+    flex: 1 0 auto;
+  }
+  /* In a column of boxes margins don't fold into each other, and the bar's is the one above the heading. */
+  .site:not(.meet) > .stage.start > form > h1 {
+    margin-top: 0;
+  }
+  .site:not(.meet) > .stage.start > form > .form {
+    flex-grow: 1;
+  }
+  .site:has(> .stage.start) > .rail {
+    display: flex;
+    flex-direction: column;
+    padding-bottom: 2.5rem;
+  }
+  .site:has(> .stage.start) > .rail > .to-tour {
+    align-self: flex-start;
+    margin-top: auto;
+  }
+}
