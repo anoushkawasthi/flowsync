@@ -28,18 +28,20 @@ const kept = new Map<string, unknown>();
 export const forget = () => kept.clear();
 
 /** Something saved that is read again and again. It's the same object until something in it is different. */
-function useFresh<T>(path: string, again: string): { value: T | undefined; failed: boolean } {
+function useFresh<T>(path: string, again: string): { value: T | undefined; read: boolean; failed: boolean } {
   const { value, failed } = useSaved<T>(path, again);
   const [same, setSame] = useState(() => kept.get(path) as T | undefined);
   if (value !== undefined && value !== same && JSON.stringify(value) !== JSON.stringify(same)) {
     kept.set(path, value);
     setSame(value);
   }
-  return { value: same, failed };
+  return { value: same, read: value !== undefined, failed };
 }
 
 export interface Decisions {
   records: DecisionRecord[] | undefined;
+  /** They're from this page. Until then they can be what an earlier page read, without the newest ones. */
+  read: boolean;
   meetings: Meeting[];
   /** The last try to read them didn't work. The next one comes by itself. */
   failed: boolean;
@@ -49,9 +51,9 @@ export function useDecisions(live: Live): Decisions {
   const [soon, setSoon] = useState(false);
   const ticks = useTicks(soon ? SOON_MS : USUAL_MS);
   const meeting = `${live.connected} ${live.meeting?.id} ${live.meeting?.length}`;
-  const { value: records, failed } = useFresh<DecisionRecord[]>("/api/decisions", `${meeting} ${ticks}`);
+  const { value: records, read, failed } = useFresh<DecisionRecord[]>("/api/decisions", `${meeting} ${ticks}`);
   const { value: meetings } = useFresh<Meeting[]>("/api/meetings", `${meeting} ${failed && ticks}`);
   const next = isOn(live) || (records?.some(isBeingCut) ?? false);
   if (next !== soon) setSoon(next);
-  return { records, meetings: meetings ?? [], failed };
+  return { records, read, meetings: meetings ?? [], failed };
 }

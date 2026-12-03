@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import type { DecisionMoment, DecisionRecord } from "@buildberry/contracts";
 import meeting from "@buildberry/contracts/samples/meeting/meeting.json";
-import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, expect, test, vi } from "vitest";
 import { DecisionPage } from "@/components/decisions/decision-page";
@@ -162,6 +162,16 @@ test("a decision's page has everything about it, opened straight from a link", a
   expect(facts.getByText("Owner")).toBeTruthy();
   expect(facts.getByRole("link", { name: title("rest-api") })).toBeTruthy();
   expect(facts.getByText("History")).toBeTruthy();
+});
+
+test("a decision made since the last page is never said to be missing", async () => {
+  await open("rest-api");
+  cleanup();
+  records = [...records, made("login", { title: "Log in with the college email" })];
+  go("/decision?id=decision-login");
+  render(<DecisionPage />);
+  expect(screen.queryByText("This decision isn’t here.")).toBeNull();
+  expect(await screen.findByRole("heading", { level: 1, name: /college email/ })).toBeTruthy();
 });
 
 test("a decision that isn't there says so", async () => {

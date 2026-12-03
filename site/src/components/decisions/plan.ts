@@ -6,7 +6,8 @@ import { day } from "@/lib/words";
 import { areasOf, idOf, isGone, OTHER, oldestFirst, tiesOf } from "./decisions";
 
 const GUTTER = 112; // the names of the areas
-const HEAD = 58; // the dates and names of the meetings
+/** The dates of the meetings, with or without their names. */
+const HEAD = { named: 58, dates: 38 };
 const NARROWEST = 168;
 const WIDEST = 264;
 const GAP = 26;
@@ -198,7 +199,8 @@ export function planOf(records: DecisionRecord[], meetings: Meeting[]): Plan {
     Math.max(...ordered.filter((one) => rowAt(idOf(one)) === at).map(heightOf)),
   );
   const top: number[] = [];
-  let y = HEAD;
+  const headed = columns.some((one) => one.name) ? HEAD.named : HEAD.dates;
+  let y = headed;
   for (let at = 0; at < rows; at++) {
     y += at === 0 ? 14 : firstRow.includes(at) ? BETWEEN_BANDS : BETWEEN;
     top.push(y);
@@ -223,12 +225,12 @@ export function planOf(records: DecisionRecord[], meetings: Meeting[]): Plan {
   return {
     width: Math.max(SMALLEST, around + columns.length * width),
     height,
-    head: HEAD,
+    head: headed,
     meetings: columns.map((one, i) => ({ ...one, x: left[i], width: width + gaps[i] })),
     bands: names.map((name, i) => ({
       name,
       y: top[firstRow[i]],
-      rule: i === 0 ? HEAD : top[firstRow[i]] - 14,
+      rule: i === 0 ? headed : top[firstRow[i]] - 14,
     })),
     nodes,
     lines: draw(tied, nodes, { left, top, heights, rowAt, isStraight }),

@@ -61,7 +61,11 @@ export function DecisionsMap({ plan, picked, found, onPick }: Props) {
   } as CSSProperties;
   return (
     <>
-      <div className="scroll" ref={scroll}>
+      <div
+        className="scroll"
+        ref={scroll}
+        onScroll={({ currentTarget: box }) => box.classList.toggle("moved", box.scrollLeft > 0)}
+      >
         <div className={joins > MANY ? "plan many" : "plan"} style={size}>
           <svg viewBox={`0 0 ${plan.width} ${plan.height}`} aria-hidden="true">
             {plan.bands.slice(1).map((band) => (

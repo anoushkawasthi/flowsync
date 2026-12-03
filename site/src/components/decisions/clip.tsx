@@ -113,7 +113,7 @@ function Player({ src, children }: { src: string; children?: Props["children"] }
             onChange={(event) => seek(Number(event.target.value))}
           />
         </div>
-        <span className="time">
+        <span className="time" style={length ? undefined : { visibility: "hidden" }}>
           {time(at)} / {time(length)}
         </span>
       </div>

@@ -25,7 +25,7 @@ export function DecisionPage() {
   const decisions = useDecisions(live);
   const record = decisions.records?.find((one) => idOf(one) === id);
 
-  if (decisions.records && !record) {
+  if (decisions.read && !record) {
     return (
       <div className="lost-page">
         <h1>This decision isn’t here.</h1>

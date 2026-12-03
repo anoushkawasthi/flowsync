@@ -328,8 +328,13 @@ function drawLines(lines: Element[], delays: (kind: keyof typeof LINES) => numbe
  */
 export function draw(root: Root, titleCame = false) {
   if (!one(root, ".plan")) {
-    const sections = all(root, ".list section").filter((section) => !titleCame || !one(section, ".the-title"));
-    return rise(sections, 0, 40);
+    const around = "h2, li, .open > *, .the-title ~ *";
+    const parts = all(root, ".list section").map((section) =>
+      titleCame && one(section, ".the-title") ? all(section, around).filter((el) => !one(el, ".the-title")) : [section],
+    );
+    return parts.forEach((els, i) => {
+      rise(els, i * 40, 0);
+    });
   }
   const nodes = all(root, ".node");
   const last = Math.max(1, ...nodes.map((node) => Number(node.dataset.column)));
@@ -408,9 +413,10 @@ export function arrive(root: HTMLElement, page: string): boolean {
     page === "board"
       ? ".agent > div, .point > *, .slot > :not(.bg), .talk, .rec header, .rows"
       : ".stage > :not(.bar):not(.the-title):not(.scroll):not(.list), .rail > :not(.bg)";
-  rise(all(root, parts), 60);
   const title = one(root, ".the-title");
   const came = title !== null && old.was.theTitle.length > 0;
+  // What's under a title that travels waits until it has passed.
+  rise(all(root, parts), came && page !== "board" ? 180 : 60);
   if (came) carryWords(title, old.was.theTitle);
   else if (!one(root, ".plan, .list")) rise([title]);
   if (page !== "board") return came;

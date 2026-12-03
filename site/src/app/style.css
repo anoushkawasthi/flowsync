@@ -243,7 +243,8 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 button.node { text-align: left; padding: 0 .5em; }
 button.node:not(.picked):hover { background: var(--side); }
 button.node.gone { color: var(--soft); text-decoration: line-through; text-decoration-color: var(--strong-text); text-decoration-thickness: 2px; }
-button.node.picked { --fill: var(--strong); color: #fff; font-weight: 600; z-index: -1; }
+/* Its heavier letters have a little more room, so the title breaks where it did before. */
+button.node.picked { --fill: var(--strong); color: #fff; font-weight: 600; z-index: -1; padding-right: .1em; }
 button.node.picked.gone { text-decoration-color: #fff; }
 button.node.dim { opacity: .25; }
 .plan .pill { transform: translate(-50%, -50%); background: var(--paper); padding: .15em .6em .2em; font-weight: 700; font-size: .99em; white-space: nowrap; }
