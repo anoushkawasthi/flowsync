@@ -9,6 +9,9 @@
 4. When the seconds are over, it goes up in the next pause between two lines. If somebody said something since the last
    look that may be about it, Claude looks once more first.
 
+When a person makes a decision final that goes against an older one, the board asks about it. Then the hand goes down,
+and it isn't raised for that older decision any more in this meeting.
+
 All times are the meeting's own, so kept sound that arrives late raises no hand about something long past.
 """
 
@@ -33,6 +36,7 @@ from ..contracts.events import (
     Answer,
     AnswerGiven,
     Ask,
+    ConflictQuestionAsked,
     Hand,
     HandDown,
     HandUp,
@@ -42,7 +46,15 @@ from ..contracts.events import (
     Speakers,
     StepMade,
 )
-from ..contracts.inside import AnswerPiece, ForgetTalk, MeetingEnded, MeetingStarted, RecordSaved, SoundReached
+from ..contracts.inside import (
+    AnswerPiece,
+    ComparingDecisions,
+    ForgetTalk,
+    MeetingEnded,
+    MeetingStarted,
+    RecordSaved,
+    SoundReached,
+)
 from ..contracts.steps import Card
 from ..hub.state import State
 from ..hub.store import Store
@@ -66,6 +78,8 @@ TAKEN: tuple[type[Pattern], ...] = (
     RecordSaved,
     AgentChanged,
     AnswerGiven,
+    ComparingDecisions,
+    ConflictQuestionAsked,
     HandDown,
     ForgetTalk,
 )
@@ -143,6 +157,8 @@ class Watch:
         self._records = store.records()
         self._tasks: set[asyncio.Task[None]] = set()
         self._all_heard = True
+        self._comparing = False
+        """Whether the board may be about to ask about a new decision."""
         self._open(store.latest())
 
     def take(self, message: Pattern) -> None:
@@ -180,6 +196,10 @@ class Watch:
                 state.agent = message.state
             case AnswerGiven():
                 self._answered(message.answer)
+            case ComparingDecisions():
+                self._comparing = message.on
+            case ConflictQuestionAsked():
+                self._board_asks({older.record for older in message.question.against})
             case HandDown():
                 self._down(message)
             case ForgetTalk():
@@ -218,6 +238,9 @@ class Watch:
         self._judging = False
         self._conflicts: dict[str, _Reason] = {}
         """By the decision's ID."""
+        questions = [*saved.conflict_questions.values(), *(one.question for one in saved.answered_conflicts.values())]
+        self._board_asked = {older.record for question in questions for older in question.against}
+        """The decisions that the board has asked about, because a new one goes against them."""
         self._reminder: _Reason | None = None
         self._looked_at: set[str] = set()
         """The cards that aren't looked at again as forgotten."""
@@ -247,7 +270,7 @@ class Watch:
                 self._look(reason)
         self._lower_if_over()
         if self._hand is None and self._may_raise():
-            for reason in [*self._conflicts.values()]:
+            for reason in [*self._conflicts.values()] if not self._comparing else []:
                 noticing = state.clock - reason.said_again < self._settings.notice_seconds * 1000
                 if reason.stands and not reason.looking and not noticing:
                     self._raise(reason, reason.stands)
@@ -289,7 +312,8 @@ class Watch:
     def _counts(self, decision: str) -> bool:
         """Whether a conflict with this decision could still raise a hand. It does so once in a meeting at most."""
         raised = any(saved.hand.record == decision for saved in self._hands.values())
-        return self._records[decision].shared.status == "final" and not raised
+        asked = decision in self._board_asked
+        return self._records[decision].shared.status == "final" and not raised and not asked
 
     async def _judge(self, state: State, before: list[Line], new: list[Line]) -> None:
         said = " ".join(line.text for line in new)
@@ -546,6 +570,14 @@ class Watch:
         )
         self._bus.publish(AnswerPiece(answer=answer.id, text=answer.text))
         self._bus.publish(AnswerGiven(at=self._state.now, answer=answer))
+
+    def _board_asks(self, decisions: set[str]) -> None:
+        """The same conflict isn't raised twice. What the board asks is about what was decided, so that one stays."""
+        self._board_asked |= decisions
+        for decision in decisions:
+            self._conflicts.pop(decision, None)
+        if self._hand and self._hand.hand.record in decisions:
+            self._lower("settled")
 
     def _answered(self, answer: Answer) -> None:
         """Somebody asked about the decision by themselves, so they've heard of it."""
