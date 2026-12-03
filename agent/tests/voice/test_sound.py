@@ -11,7 +11,7 @@ from pydantic import SecretStr
 from buildberry.contracts.events import ServiceHealth
 from buildberry.hearing.letters import HINDI
 from buildberry.voice.clips import Clips
-from buildberry.voice.sarvam import NoVoice, Sarvam
+from buildberry.voice.sarvam import LATE_SECONDS, NoVoice, Sarvam
 from buildberry.voice.script import for_the_voice
 from buildberry.voice.silence import KEPT_MS, start_of_sound, without_silence
 
@@ -68,6 +68,17 @@ async def test_after_a_stop_the_next_text_has_a_clean_connection(sarvam: Pretend
     await speaking.aclose()
     assert await talker.say("Ok") == await talker.say("Ok")
     assert sarvam.opened == 2
+
+
+async def test_when_the_first_sound_is_late_a_second_connection_speaks(sarvam: PretendSarvam) -> None:
+    talker = Talker(sarvam)
+    whole = await talker.say("Theek hai.")
+    sarvam.stalls = 1
+    async with asyncio.timeout(LATE_SECONDS + 1):
+        assert await talker.say("Theek hai.") == whole
+    assert sarvam.opened == 2
+    assert await talker.say("Theek hai.") == whole  # nothing of the late one is left
+    assert [one.state for one in talker.told] == ["ok"]
 
 
 async def test_a_service_that_refuses_is_told_and_comes_back(sarvam: PretendSarvam) -> None:

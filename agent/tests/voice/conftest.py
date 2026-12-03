@@ -66,6 +66,8 @@ class PretendSarvam:
         self.headers: list[str | None] = []
         self.breaks = 0
         """How many of the next texts it drops the connection for, in place of speaking them."""
+        self.stalls = 0
+        """How many of the next texts it takes and says nothing for."""
         self.refuses = False
 
     async def __aenter__(self) -> "PretendSarvam":
@@ -102,6 +104,9 @@ class PretendSarvam:
         if self.breaks:
             self.breaks -= 1
             await socket.close()
+            return
+        if self.stalls:
+            self.stalls -= 1
             return
         for start in range(0, len(text), 10):
             sound = b"\x00\x10" * (len(text[start : start + 10]) * LETTER // 2)
