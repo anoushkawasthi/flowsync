@@ -54,6 +54,7 @@ from ..contracts.events import (
     NameSpeaker,
     PauseListening,
     Refused,
+    ScreenShown,
     ServerHealth,
     ServiceHealth,
     Snapshot,
@@ -132,6 +133,7 @@ TAKEN: tuple[type[Pattern], ...] = (
     SoundHealth,
     ServiceHealth,
     Money,
+    ScreenShown,
 )
 """What the engine takes from other parts."""
 
@@ -410,6 +412,8 @@ class Engine:
                         self._note_clip(change, message)
                 case ForgetTalk():
                     self._forget_talk(message.before)
+                case ScreenShown():  # `screens/` keeps them, so the meeting doesn't change
+                    self._send(message)
                 case _:
                     with self._change() as change:
                         self._follow(change, message)

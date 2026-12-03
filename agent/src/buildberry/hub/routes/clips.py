@@ -8,6 +8,7 @@ from fastapi.responses import FileResponse
 from ...contracts.base import ClipId
 from ...moments.clips import clip_file
 from ...moments.forget import delete_voices
+from ...screens.saved import delete_screens
 from ..engine import Engine
 from ..server import engine_of
 
@@ -26,11 +27,12 @@ async def clip(clip: ClipId) -> FileResponse:
 
 @router.delete("/meetings/{meeting}/voices", status_code=204)
 async def voices(meeting: str, engine: Annotated[Engine, Depends(engine_of)]) -> None:
-    """Delete a meeting's sound and clips at once. Its text, its board and its records stay."""
+    """Delete a meeting's sound, clips and pictures of shared screens at once. Its text, board and records stay."""
     found = {one.id: one for one in engine.meetings()}.get(meeting)
     if found is None:
         raise HTTPException(404, "There's no such meeting.")
     if found.length is None:
         raise HTTPException(409, "The meeting is still on. End it first.")
     delete_voices(meeting, engine.records().values())
+    delete_screens(meeting)
     engine.voices_deleted(meeting)
