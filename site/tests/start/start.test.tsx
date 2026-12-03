@@ -137,7 +137,8 @@ test("a start that's refused says why, and can be tried again", async () => {
 });
 
 /** What the page says beside the start button about it. */
-const whyNot = (button: HTMLElement) => document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent;
+const whyNot = (button: HTMLElement) =>
+  document.getElementById(button.getAttribute("aria-describedby") ?? "")?.textContent;
 
 test("without a microphone it says what to do, beside the start too, and doesn't start", () => {
   microphone.state = "refused";
