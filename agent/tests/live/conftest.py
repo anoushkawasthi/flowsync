@@ -191,8 +191,9 @@ class Line:
 class Program:
     """The whole program in this process, with the real web server."""
 
-    def __init__(self, site: Path, hearing: Callable[[Meeting], Hearing], *more: Part) -> None:
-        port = free_port()
+    def __init__(self, site: Path, hearing: Callable[[Meeting], Hearing], *more: Part, port: int | None = None) -> None:
+        """`port` is for a program that's started again."""
+        port = port or free_port()
         self.line = Line(port)
         pages = f"http://localhost:{self.line.port}"
         settings = HubSettings(port=port, pages=pages, last_words_seconds=3, busy_load=1000, busy_memory_mb=0)

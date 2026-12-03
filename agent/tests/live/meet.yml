@@ -1,0 +1,6 @@
+# The room as it is, but `meet.google.com` is the test's own page. One more policy makes Chrome trust its certificate.
+services:
+  room:
+    extra_hosts: ["meet.google.com:127.0.0.1"]
+    volumes:
+      - ${PRETEND_MEET:?}/trust.json:/etc/opt/chrome/policies/managed/trust.json:ro

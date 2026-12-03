@@ -20,23 +20,24 @@ from pathlib import Path
 from typing import Any
 
 from aiohttp import WSMsgType, web
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from buildberry.brand import brand
-from buildberry.sound.room import BridgeStatus, RoomStatus
+from buildberry.sound.room import BridgeStatus, HandStatus, RoomStatus
 
 HERE = Path(__file__).parent
 RUN = Path(os.environ["XDG_RUNTIME_DIR"])
 SCREEN = RUN / "screen"
 BRIDGE = RUN / "bridge.json"
+HAND = RUN / "hand.json"
 CGROUP = Path("/sys/fs/cgroup")
 PASSWORD = Path(os.environ.get("ROOM_PASSWORD_FILE", "/run/password")).read_text().strip()
 COOKIE = "meeting_room"
 TOKEN = hmac.new(PASSWORD.encode(), b"meeting-room", hashlib.sha256).hexdigest()
 
 LOOK_SECONDS = 2.0
-BRIDGE_SECONDS = 5.0
-"""The bridge writes down every second how it's doing. After this long without a word it's gone."""
+GONE_SECONDS = 5.0
+"""The bridge and `hand.py` write down every second how they're doing. After this long without a word they're gone."""
 MOST_WAITING = 5
 """How many tries of the password can wait. They're looked at one by one, and each wrong one makes the wait longer."""
 LONGEST_WAIT = 30.0
@@ -129,17 +130,19 @@ class Room:
         return RoomStatus(
             chrome=bool(await output("pgrep", "-f", "user-data-dir=/data/profile")),
             screen=SCREEN.exists(),
-            bridge=self._bridge(),
+            bridge=self._last_word(BRIDGE, BridgeStatus),
             speaker=speaker,
             microphone=await self._chrome_uses("source-outputs", "sources", "microphone"),
             quiet_seconds=round(time.monotonic() - self._heard_at, 1),
+            hand=self._last_word(HAND, HandStatus),
         )
 
     @staticmethod
-    def _bridge() -> BridgeStatus | None:
+    def _last_word[Status: BaseModel](file: Path, kind: type[Status]) -> Status | None:
+        """What was written down there, if that's still going on."""
         with suppress(OSError, ValidationError):
-            if time.time() - BRIDGE.stat().st_mtime < BRIDGE_SECONDS:
-                return BridgeStatus.model_validate_json(BRIDGE.read_bytes())
+            if time.time() - file.stat().st_mtime < GONE_SECONDS:
+                return kind.model_validate_json(file.read_bytes())
         return None
 
     @staticmethod

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>A page like Google Meet's</title>
+<style>
+  body { margin: 0; height: 100vh; display: grid; grid-template-rows: 1fr auto auto; background: #202124; color: #fff; font: 16px sans-serif; }
+  #tile { place-self: center; width: 420px; padding: 90px 0; text-align: center; background: #3c4043; border-radius: 12px; }
+  #tile[data-hand=up] { outline: 4px solid #fdd663; }
+  #tile[data-hand=up]::after { content: " ✋"; }
+  #people { justify-self: end; padding: 0 16px; }
+  #bar { display: flex; gap: 12px; justify-content: center; padding: 16px; }
+  button { padding: 14px 18px; border: 0; border-radius: 24px; background: #3c4043; color: #fff; font: inherit; }
+  button[aria-label^="Lower hand"] { background: #fdd663; color: #202124; }
+</style>
+<div id="tile">The agent</div>
+<div id="people" role="list"></div>
+<div id="bar"></div>
+<script>
+// What's the same as in Meet: a waiting page without the button, a button whose label says what a press would do, a
+// label that changes a moment after the press, and a hand that's down again after joining anew. `meet` is for the test.
+(() => {
+  const [bar, people, tile] = ["bar", "people", "tile"].map((id) => document.getElementById(id));
+  const meet = { joined: false, up: false, presses: 0, deaf: false, pressedForOthers: false, change: () => {} };
+  let label = "", person = false;
+
+  const forOthers = () => { meet.pressedForOthers = true; };
+  function show() {
+    tile.dataset.hand = meet.up ? "up" : "down";
+    bar.replaceChildren();
+    people.replaceChildren();
+    const add = (label, text, press, where = bar) => {
+      const button = document.createElement("button");
+      button.setAttribute("aria-label", label);
+      button.innerHTML = `<span><i aria-hidden="true">${text}</i></span>`;
+      button.addEventListener("click", press);
+      where.append(button);
+      return button;
+    };
+    if (!meet.joined) {
+      add("Join now", "Join now", meet.join);
+    } else {
+      add("Turn off microphone (ctrl + d)", "mic", () => {});
+      add("Lower all hands", "all", forOthers, people);
+      add("Lower hand", "Priya", forOthers, people);
+      label = add(`${meet.up ? "Lower" : "Raise"} hand (ctrl + alt + h)`, "back_hand", () => {
+        if (!person) meet.presses += 1;
+        if (!meet.deaf) setTimeout(() => { meet.up = !meet.up; relabel(); }, 150);
+        meet.change();
+      });
+      add("Leave call", "call_end", meet.leave);
+    }
+    meet.change();
+  }
+  function relabel() {
+    tile.dataset.hand = meet.up ? "up" : "down";
+    label.setAttribute("aria-label", `${meet.up ? "Lower" : "Raise"} hand (ctrl + alt + h)`);
+    meet.change();
+  }
+  meet.join = () => { meet.joined = true; show(); };
+  meet.leave = () => { meet.joined = meet.up = false; show(); };
+  meet.personPresses = () => { person = true; label.click(); person = false; };
+  /** As if Google had changed its page. */
+  meet.rename = () => { label.setAttribute("aria-label", "Ask to speak"); };
+  window.meet = meet;
+  show();
+})();
+</script>
+</html>

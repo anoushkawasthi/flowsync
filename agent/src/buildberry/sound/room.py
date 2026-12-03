@@ -1,7 +1,7 @@
 """How the meeting room is doing: the container with the agent's browser, which `buildberry room` starts.
 
-The room says it at `/health`, on this computer only. The bridge and the private view fill in these patterns there, and
-the program reads them.
+The room says it at `/health`, on this computer only. The bridge, `hand.py` and the private view fill in these patterns
+there, and the program reads them.
 """
 
 from pathlib import Path
@@ -22,6 +22,15 @@ class BridgeStatus(BaseModel):
     """Why the program doesn't, in plain words."""
 
 
+class HandStatus(BaseModel):
+    """What the add-on in the browser says about Google Meet's button for the hand."""
+
+    button: bool
+    """It's on the page."""
+    works: bool
+    """False if Meet's hand stayed as it was after the button was pressed."""
+
+
 class RoomStatus(BaseModel):
     chrome: bool
     screen: bool
@@ -33,6 +42,8 @@ class RoomStatus(BaseModel):
     """Chrome has the microphone open that the agent speaks into."""
     quiet_seconds: float
     """How long nothing at all has come out of Chrome."""
+    hand: HandStatus | None = None
+    """None if the add-on doesn't run, as when no page of Google Meet is open."""
 
     @property
     def works(self) -> bool:

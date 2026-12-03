@@ -5,4 +5,5 @@
 !deploy/meet
 !design/look/fonts
 !design/look/marks
+!meet-helper/addon
 **/__pycache__

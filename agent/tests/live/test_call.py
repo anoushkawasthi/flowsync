@@ -233,7 +233,7 @@ class Call:
 class MeetingRoom:
     """The room, started and stopped with the product's own command."""
 
-    def __init__(self, program: "Program", call: Call, data: Path) -> None:
+    def __init__(self, program: "Program", call: Call, data: Path, **more: str) -> None:
         self._program = program
         self._environment = os.environ | {
             "BUILDBERRY_DATA": str(data),
@@ -243,6 +243,7 @@ class MeetingRoom:
             "PRETEND_CALL": str(HERE),
             "ROOM_OPENS": f"http://127.0.0.1:{call.port}/",
             **{name: "unused" for name in ("ROOM_PORT", "ROOM_PROGRAM", "ROOM_DATA")},
+            **more,
         }
 
     async def do(self, what: str) -> None:

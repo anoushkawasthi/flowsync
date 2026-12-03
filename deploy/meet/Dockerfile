@@ -44,6 +44,11 @@ COPY design/look/fonts/familjen-grotesk.woff2 design/look/marks/buildberry.svg /
 COPY contracts/brand.json /opt/buildberry/contracts/brand.json
 COPY agent/src /opt/buildberry/agent/src
 
+# The add-on that raises Google Meet's hand. `addon.sh` says how Chrome gets it.
+COPY meet-helper/addon /opt/addon
+COPY deploy/meet/addon.sh /tmp/
+RUN /tmp/addon.sh
+
 USER room
 ENV XDG_RUNTIME_DIR=/run/room DISPLAY=:1 LANG=C.UTF-8 PATH=/opt/python/bin:/usr/bin:/bin \
     PYTHONPATH=/opt/buildberry/agent/src PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
