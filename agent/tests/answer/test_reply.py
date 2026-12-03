@@ -2,7 +2,7 @@
 
 import pytest
 
-from buildberry.answer.reply import Reply
+from buildberry.answer.reply import Reply, ToLookUp
 
 KNOWN = {"decision-a": 1, "decision-b": 2}
 
@@ -62,7 +62,18 @@ def test_a_summary_may_have_four_sentences(size: int) -> None:
 
 
 @pytest.mark.parametrize("size", [1, 1000])
-def test_something_to_look_up_is_not_spoken(size: int) -> None:
-    reply, pieces = read("look up in English: What is the latest version of Vite?\nIt's 4.", size)
+@pytest.mark.parametrize(
+    ("first", "need"),
+    [
+        (
+            "look up in English: What is the latest version of Vite?",
+            ToLookUp("look up", "What is the latest version of Vite?", "English"),
+        ),
+        ("progress in Hindi-English: 7 days", ToLookUp("progress", "7 days", "Hindi-English")),
+        ("jobs in English: me", ToLookUp("jobs", "me", "English")),
+    ],
+)
+def test_something_to_look_up_is_not_spoken(first: str, need: ToLookUp, size: int) -> None:
+    reply, pieces = read(f"{first}\nIt's 4.", size)
     assert (reply.kind, pieces) == ("look_up", [])
-    assert reply.look_up == ("What is the latest version of Vite?", "English")
+    assert reply.look_up == need

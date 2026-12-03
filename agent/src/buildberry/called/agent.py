@@ -10,7 +10,7 @@ from collections.abc import Callable, Mapping
 from contextlib import suppress
 from uuid import uuid4
 
-from ..answer import Answered, Asked, LookedUp, open_jobs, write_answer
+from ..answer import Answered, Asked, LookedUp, Lookups, write_answer
 from ..bus import Bus
 from ..claude import Claude
 from ..contracts.base import Pattern
@@ -67,11 +67,14 @@ TAKEN: tuple[type[Pattern], ...] = (
 
 
 class Agent:
-    def __init__(self, bus: Bus, claude: Claude, store: Store, settings: CalledSettings) -> None:
+    def __init__(
+        self, bus: Bus, claude: Claude, store: Store, settings: CalledSettings, lookups: Lookups | None = None
+    ) -> None:
         self._bus = bus
         self._claude = claude
         self._store = store
         self._settings = settings
+        self._lookups = lookups or Lookups()
         self._name = agents_name(settings.misheard)
         self._waiting: asyncio.Queue[Call] = asyncio.Queue()
         self._now: asyncio.Task[None] | None = None
@@ -185,10 +188,6 @@ class Agent:
         self._greeted = 0
         """How many have said hello to it."""
         self._looked_up = LookedUp(self._settings.looked_up_minutes)
-        earlier = [meeting.id for meeting in self._store.meetings() if meeting.id != self._meeting]
-        before = (self._store.load(one) for one in reversed(earlier[: self._settings.meetings_before]))
-        self._jobs_before = open_jobs(state for state in before if state)
-        """The unfinished jobs of earlier meetings."""
         self._calls = Calls(self._settings, self._name)
         self._calls.skip(line.id for line in state.lines.values() if line.settled)
 
@@ -439,8 +438,8 @@ class Agent:
                     before,
                     say,
                     lines_of_meeting=self._settings.lines_of_meeting,
-                    jobs_before=self._jobs_before,
                     looked_up=self._looked_up,
+                    lookups=self._lookups,
                 )
                 if answered.kind == "answer":
                     return answered

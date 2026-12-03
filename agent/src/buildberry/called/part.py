@@ -4,6 +4,7 @@ import asyncio
 from collections.abc import Callable
 from contextlib import closing
 
+from ..answer import open_lookups
 from ..bus import Bus
 from ..claude import Claude
 from ..contracts.events import Feature
@@ -16,8 +17,8 @@ FEATURES: tuple[Feature, ...] = ("ask",)
 
 async def run(bus: Bus, make_claude: Callable[[], Claude] = Claude) -> None:
     with bus.subscribe(*TAKEN) as messages, closing(Store()) as store:
-        async with make_claude() as claude:
-            agent = Agent(bus, claude, store, called_settings())
+        async with make_claude() as claude, open_lookups() as lookups:
+            agent = Agent(bus, claude, store, called_settings(), lookups)
             working = asyncio.create_task(agent.run())
             try:
                 async for message in messages:

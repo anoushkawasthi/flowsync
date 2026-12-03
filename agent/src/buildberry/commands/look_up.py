@@ -5,9 +5,6 @@ Jobs uses saved meetings, or a labeled sample when none are saved. Both lookups 
 """
 
 import asyncio
-import os
-import shutil
-import subprocess
 from enum import StrEnum
 from typing import TYPE_CHECKING, Annotated
 
@@ -41,9 +38,10 @@ def run(
 
 
 async def _progress(repo: str, days: int) -> str:
+    from buildberry.answer.project import github_token
     from buildberry.lookups.progress import Progress, ProgressAsked, project_repo
 
-    async with Progress(repo or project_repo(), _token()) as progress:
+    async with Progress(repo or project_repo(), github_token()) as progress:
         return await progress.run(ProgressAsked(days=days))
 
 
@@ -73,14 +71,3 @@ def _sample() -> "Saved":
     steps = TypeAdapter(list[Step]).validate_json((SAMPLE / "steps.json").read_bytes())
     saved = read_meeting(State(meeting=meeting, steps=steps, replay=Replay(steps)))
     return Saved(latest=meeting.id, meetings={meeting.id: saved}, records={})
-
-
-def _token() -> str:
-    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN") or ""
-    if token or not (gh := shutil.which("gh")):
-        return token
-    try:
-        found = subprocess.run([gh, "auth", "token"], capture_output=True, text=True, timeout=10, check=False)
-    except (OSError, subprocess.TimeoutExpired):
-        return ""
-    return found.stdout.strip() if found.returncode == 0 else ""
