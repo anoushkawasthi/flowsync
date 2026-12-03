@@ -11,7 +11,7 @@ The speaker and the microphone are two made-up devices with nothing between them
 
 ## Use
 
-Run these in the folder `agent`:
+The room needs [Docker](https://docs.docker.com/get-docker/) with Compose. Run these in the folder `agent`:
 
 | Command | What it does |
 |---|---|
