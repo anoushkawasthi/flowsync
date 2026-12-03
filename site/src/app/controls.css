@@ -893,6 +893,9 @@
   }
 }
 @media (max-width: 1100px) {
+  .live {
+    min-height: max(52rem, 100dvh);
+  }
   .rows .t {
     -webkit-line-clamp: none;
     padding: 0.5rem 0;
