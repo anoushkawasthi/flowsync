@@ -6,13 +6,13 @@ from typing import TYPE_CHECKING, Any
 import pytest
 
 from buildberry.contracts.events import EndMeeting, Line, Meeting
-from buildberry.contracts.inside import ClipCut, RecordSaved, RecordWritten
+from buildberry.contracts.inside import ClipCut, RecordSaved, RecordWritten, SoundReached
 from buildberry.contracts.steps import Author, CardChanges, ChangeCard, Step
 from buildberry.discover import parts
 from buildberry.hub.state import State
 from buildberry.moments.clips import MomentsSettings, clip_file, span
 from buildberry.settings import load
-from buildberry.sound.saver import Saver, sound_file
+from buildberry.sound.saver import Saver, cut, sound_file
 
 if TYPE_CHECKING:
     from .conftest import Program, StartProgram
@@ -87,9 +87,37 @@ async def test_it_waits_for_the_sound_after_the_words(program: "Program") -> Non
     assert program.moment("a").no_clip == "being_cut"
     await program.sound(meeting.id, 21_000)
     assert program.moment("a").clip == "clip-a"
+    assert program.moment("a").clip_start == 10_700
     with wave.open(str(clip_file("clip-a"))) as file:
         assert (file.getnchannels(), file.getsampwidth(), file.getframerate()) == (1, 2, 16_000)
         assert file.getnframes() == 10 * 16_000
+
+
+@pytest.mark.parametrize(
+    ("lines", "starts"),
+    [
+        ([(20, 26), (27, 33), (34, 40)], 19_300),  # two lines before the deciding one
+        ([(0, 3), (4, 9), (10, 14)], 0),  # the very start of the meeting
+    ],
+)
+async def test_the_record_says_where_its_clip_starts(
+    program: "Program", lines: list[tuple[int, int]], starts: int
+) -> None:
+    meeting = await program.start()
+    for number, (start, end) in enumerate(lines):
+        # Each part of the sound is told apart by how loud it is, so the clip shows where it was cut.
+        program.save_sound(meeting.id, start * 1000, loud=1)
+        program.save_sound(meeting.id, end * 1000, loud=number + 2)
+        await program.say(number, start * 1000, end * 1000)
+    program.save_sound(meeting.id, 60_000)
+    start, end = lines[-1]
+    await program.decide(meeting, "a", start * 1000, end * 1000)
+    await program.publish(SoundReached(at=60_000))
+    assert program.moment("a").clip_start == starts
+    assert program.store.records()["decision-a"].private.moment == program.moment("a")
+    with wave.open(str(clip_file("clip-a"))) as file:
+        samples = file.readframes(file.getnframes())
+    assert samples == cut(meeting.id, starts, starts + file.getnframes() // 16)
 
 
 async def test_the_end_of_the_meeting_is_enough(program: "Program") -> None:
@@ -121,6 +149,7 @@ async def test_why_there_is_no_clip(program: "Program", monkeypatch: pytest.Monk
     await program.say(1, 50_000, 51_000)
     await program.decide(meeting, "never-any-sound", 14_000, 20_000)
     assert program.moment("never-any-sound").no_clip == "no_sound"
+    assert program.moment("never-any-sound").clip_start is None
 
     with Saver(meeting.id) as saver:
         saver.skip(20_000)  # listening was paused
@@ -163,11 +192,13 @@ async def test_a_record_that_does_not_know_its_clip_keeps_it(program: "Program")
     """The notes write a record again while its clip is being cut."""
     record = await cut_one(program)
     await program.publish(RecordWritten(record=record))
+    assert program.moment("a").clip_start == 25_700
     again = record.model_copy(update={"shared": record.shared.model_copy(update={"why": "It's simple."})})
     await program.publish(RecordWritten(record=again))
     saved = program.engine.records()[record.shared.id]
     assert saved.shared.why == "It's simple."
     assert saved.private.moment.clip == "clip-a"
+    assert saved.private.moment.clip_start == 25_700
     assert program.store.records()[record.shared.id] == saved
 
 

@@ -32,6 +32,7 @@
         "start": 1210000,
         "end": 1213400,
         "clip": null,
+        "clip_start": null,
         "no_clip": "deleted"
       }
     }
@@ -74,6 +75,7 @@
         "start": 750000,
         "end": 755200,
         "clip": "clip-rest-api",
+        "clip_start": 745900,
         "no_clip": null
       }
     }
@@ -129,6 +131,7 @@
         "start": 24700,
         "end": 29200,
         "clip": "clip-poll-for-orders",
+        "clip_start": 13100,
         "no_clip": null
       }
     }
@@ -173,6 +176,7 @@
         "start": 116300,
         "end": 120400,
         "clip": "clip-photos-in-object-storage",
+        "clip_start": 104500,
         "no_clip": null
       }
     }
