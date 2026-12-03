@@ -308,7 +308,7 @@ button.node.dim { opacity: .25; }
 @media (max-width: 1100px) {
   .live { height: auto; }
   .live .rec { max-width: none; }
-  .rows { grid-template-rows: none; grid-auto-rows: minmax(3.625rem, auto); }
+  .rows { grid-template-rows: none; grid-auto-rows: minmax(3.625rem, auto); align-content: start; }
   .rows .free { display: none; }
 }
 @media (max-width: 760px) {

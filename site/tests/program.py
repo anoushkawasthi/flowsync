@@ -1,7 +1,7 @@
 """The real program, with the sample meeting in it and a scripted agent that answers the board's buttons.
 
-    uv run --project ../agent python tests/program.py [--until question|hand|speaking|end] [--speed 1] [--from-page]
-                                                   [--call in_call]
+    uv run --project ../agent python tests/program.py [--until question|clash|hand|speaking|end] [--speed 1]
+                                                   [--from-page] [--call in_call] [--clash]
 
 It plays the sample as far as `--until` at once, and the rest at `--speed`, or not at all at 0. With `--from-page`, the
 meeting begins when a page starts one, and whoever is at the page settles the questions. That page's microphone
@@ -9,6 +9,9 @@ opens and its level shows, but the words are the sample's. Nothing is sent to an
 
 With `--call`, a page can bring the agent into a Google Meet call, in a made-up room that has no browser. It says how
 the first try ends: `in_call`, or one of the ways it can go wrong. The meeting begins once the agent is in.
+
+With `--clash`, somebody makes a made-up decision final that goes against the sample's polling, and a moment later the
+board asks "replace, keep both, or cancel?". The question is made up too, so it needs no key.
 """
 
 import argparse
@@ -30,16 +33,20 @@ from buildberry.contracts.events import (
     AnswerGiven,
     Ask,
     CallOnHand,
+    ConflictQuestion,
+    ConflictQuestionAsked,
     EndMeeting,
     Feature,
     FinalQuestionAsked,
     HandUp,
     Heard,
+    OlderDecision,
     SoundHealth,
     StartMeeting,
     StopSpeaking,
 )
 from buildberry.contracts.inside import MeetingStarted, StepsProposed
+from buildberry.contracts.steps import AddCard, Author
 from buildberry.discover import Part
 from buildberry.hub import sample
 from buildberry.hub.engine import HubSettings
@@ -56,6 +63,8 @@ def reached(until: str, message: Pattern) -> bool:
     match until:
         case "question":
             return isinstance(message, FinalQuestionAsked)
+        case "clash":
+            return isinstance(message, ConflictQuestionAsked)
         case "hand":
             return isinstance(message, HandUp)
         case "speaking":
@@ -122,22 +131,49 @@ class Agent:
         )
 
 
-def script(by_page: bool) -> Iterator[tuple[int, Pattern]]:
+CLASH_AT = 45_000
+"""When the made-up decision is made final, in the meeting's sound. The board asks two seconds later."""
+
+
+def clash() -> Iterator[tuple[int, Pattern]]:
+    """Somebody makes a decision final that goes against the sample's polling."""
+    card = "card-push-news"
+    text = "WebSocket for order updates"
+    yield (
+        CLASH_AT,
+        StepsProposed(
+            author=Author(kind="person"), lines=(), actions=(AddCard(card=card, kind="decision", text=text),)
+        ),
+    )
+    older = OlderDecision(
+        record="decision-poll-for-orders",
+        title="Polling for order updates",
+        decided_at="2026-11-30T15:00:29.200+05:30",
+        reason="Order updates were settled as polling every five seconds, and this sends them over WebSocket.",
+    )
+    question = ConflictQuestion(id="question-push-news", card=card, against=(older,))
+    yield CLASH_AT + 2000, ConflictQuestionAsked(at=None, question=question)
+
+
+def script(by_page: bool, with_clash: bool) -> Iterator[tuple[int, Pattern]]:
+    extra = list(clash()) if with_clash else []
     for at, message in sample.messages():
         if by_page and isinstance(message, StartMeeting | EndMeeting | SoundHealth):
             continue
         if by_page and isinstance(message, StepsProposed) and message.author.kind == "person":
             continue
+        while extra and extra[0][0] <= at:
+            yield extra.pop(0)
         yield at, message
 
 
-async def main(bus: Bus, until: str | None, speed: float, by_page: bool, call: str | None) -> None:
+async def main(bus: Bus, until: str | None, speed: float, by_page: bool, call: str | None, with_clash: bool) -> None:
     started = bus.subscribe(MeetingStarted)
     agent = asyncio.create_task(Agent(bus).run())
     line = asyncio.create_task(line_of(bus).run()) if by_page else None
     room = asyncio.create_task(Room(bus, call).run()) if call else None
     await asyncio.sleep(0.2)
-    messages = script(by_page)
+    messages = script(by_page, with_clash)
     if by_page:
         await anext(aiter(started))
     now = 0
@@ -158,10 +194,11 @@ async def main(bus: Bus, until: str | None, speed: float, by_page: bool, call: s
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--until", choices=["question", "hand", "speaking", "end"])
+    parser.add_argument("--until", choices=["question", "clash", "hand", "speaking", "end"])
     parser.add_argument("--speed", type=float, default=1)
     parser.add_argument("--from-page", action="store_true")
     parser.add_argument("--call", choices=ENDS)
+    parser.add_argument("--clash", action="store_true")
     given = parser.parse_args()
     by_page = given.from_page or given.call is not None
     print(f"{brand().product.name} with the sample meeting", flush=True)
@@ -169,7 +206,13 @@ if __name__ == "__main__":
     features: tuple[Feature, ...] = ("table", *FEATURES) if by_page else FEATURES
     if given.call:
         features = (*features, "meet")
+    if given.clash or given.until == "clash":
+        features = (*features, "conflict_question")
     with TemporaryDirectory(prefix="buildberry-site-") as data:
         os.environ["BUILDBERRY_DATA"] = data
-        part = Part("sample", lambda bus: main(bus, given.until, given.speed, by_page, given.call), features)
+        part = Part(
+            "sample",
+            lambda bus: main(bus, given.until, given.speed, by_page, given.call, given.clash or given.until == "clash"),
+            features,
+        )
         serve(load("hub", HubSettings), [part], Path(data))

@@ -4,8 +4,7 @@
   grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
   gap: 0.75rem;
 }
-.slot .pair a,
-.slot .pair span {
+.slot .pair .box {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
@@ -14,10 +13,10 @@
   border-radius: 0.75rem;
   text-decoration: none;
 }
-.slot .pair .was > * {
+.slot .pair .was .box {
   background: #24102914;
 }
-.slot .pair .now > * {
+.slot .pair .now .box {
   background: var(--paper);
   color: var(--ink);
 }
@@ -48,8 +47,7 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
   }
-  .slot .pair a,
-  .slot .pair span {
+  .slot .pair .box {
     padding: 0.75rem 0.875rem;
   }
   .slot .pair small {

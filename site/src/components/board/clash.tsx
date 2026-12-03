@@ -34,7 +34,7 @@ export function ClashAsk({ slot, ask, onAnswered }: Props) {
         {CHOICES.map(([answer, name]) => (
           <button
             key={answer}
-            className={`btn ${answer === "replace" ? "y" : "c"}`}
+            className={`btn ${answer === "replace" ? "k" : "c"}`}
             type="button"
             disabled={slot.off}
             onClick={() => {
@@ -63,11 +63,11 @@ function SideView({ side, className }: { side: Side; className: string }) {
   return (
     <li className={className}>
       {side.record ? (
-        <Link href={`/decision?id=${encodeURIComponent(side.record)}`} onClick={() => leave("board")}>
+        <Link className="box" href={`/decision?id=${encodeURIComponent(side.record)}`} onClick={() => leave("board")}>
           {inside}
         </Link>
       ) : (
-        <span>{inside}</span>
+        <span className="box">{inside}</span>
       )}
     </li>
   );

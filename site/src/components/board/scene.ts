@@ -492,7 +492,8 @@ function clashSlot(live: Live, clash: ConflictQuestion, card: Card, behind: bool
         ? `settled at ${clock(older.decided_at)}`
         : `from ${day(older.decided_at)}`;
     return {
-      title: older.title,
+      // The words it has in its place in the record, so it's found where it was.
+      title: there?.text ?? older.title,
       label: number ? `Number ${number}, ${when}` : when[0].toUpperCase() + when.slice(1),
       record: older.record,
       number,

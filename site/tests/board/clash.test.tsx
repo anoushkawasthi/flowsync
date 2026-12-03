@@ -87,7 +87,7 @@ test("the board shows both decisions side by side, and each one opens", () => {
   show(clashed());
   const pair = screen.getByRole("list", { name: "The two decisions" });
   const [older, newer] = within(pair).getAllByRole("listitem");
-  expect(older.textContent?.trim()).toBe("Number 1, settled at 15:00Polling for order updates");
+  expect(older.textContent?.trim()).toBe("Number 1, settled at 15:00The page asks every five seconds");
   expect(newer.textContent).toContain("Push order news over WebSocket");
   expect(within(older).getByRole("link").getAttribute("href")).toBe("/decision?id=decision-poll-for-orders");
   expect(screen.getByText(/settled as polling every five seconds/)).toBeTruthy();
