@@ -94,6 +94,13 @@ effort = "medium"
 most_tokens = 8000
 seconds = 60
 
+# Reads a Slack thread that the agent was tagged in: the decision to save, or an answer from the saved ones.
+[jobs.slack]
+model = "claude-sonnet-5-5"
+effort = "low"
+most_tokens = 2000
+seconds = 30
+
 # US dollars for a million tokens, from https://platform.claude.com/docs/en/about-claude/pricing.
 # A model that isn't here can't be used.
 [prices]

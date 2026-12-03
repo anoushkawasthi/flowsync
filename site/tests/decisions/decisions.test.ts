@@ -146,3 +146,11 @@ test("a condition reads on from its heading", () => {
   expect(holdsWhile("While there are fewer than 200 people at once.")).toBe("There are fewer than 200 people at once.");
   expect(holdsWhile("Only one canteen uses it.")).toBe("Only one canteen uses it.");
 });
+
+test("a decision from a Slack thread says so where its voice would be", () => {
+  const thread = "https://team.slack.com/archives/C01/p1";
+  expect(voiceOf(made("a", {}, { thread }))).toEqual({
+    why: "It was decided in a Slack thread, so there’s nothing to hear.",
+  });
+  expect(voiceOf(made("b"))).toEqual({ why: "It was typed and never said aloud, so there’s nothing to hear." });
+});
