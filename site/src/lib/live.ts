@@ -54,8 +54,6 @@ export interface Live {
   health: Health | null;
   /** Its voice is off. It stays so while it's thinking. */
   muted: boolean;
-  /** A microphone has been open in this meeting. */
-  hadSound: boolean;
   settled: Settled | null;
   /** When the newest answer came or was last heard. Null if that was before this page opened. */
   answeredAt: Ms | null;
@@ -84,7 +82,6 @@ export const EMPTY: Live = {
   agent: "not_listening",
   health: null,
   muted: false,
-  hadSound: false,
   settled: null,
   answeredAt: null,
   changes: {},
@@ -116,7 +113,6 @@ function fromSnapshot(live: Live, shown: Snapshot): Live {
     links: board.links,
     questions: final_questions,
     muted: shown.agent === "muted" || (same && live.muted && shown.agent !== "listening"),
-    hadSound: (same && live.hadSound) || shown.health.sound.state !== "off",
     settled: same ? live.settled : null,
     answeredAt: same ? live.answeredAt : null,
     changes: same ? live.changes : {},
@@ -186,7 +182,7 @@ export function take(live: Live, message: ToPage): Live {
     case "answer":
       return { ...next, answers: put(next.answers, message.answer), answeredAt: now };
     case "health":
-      return { ...next, health: message, hadSound: next.hadSound || message.sound.state !== "off" };
+      return { ...next, health: message };
     case "refused":
       return { ...next, refused: message };
   }
