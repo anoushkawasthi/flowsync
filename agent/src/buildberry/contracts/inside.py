@@ -74,6 +74,7 @@ class ClipCut(Pattern):
 
     decision: DecisionId
     clip: ClipId | None
+    clip_start: Ms | None = Field(default=None, description="Where in the meeting's sound the clip begins.")
     no_clip: Literal["no_sound", "failed", "deleted"] | None = Field(
         description="Why there's none. Set exactly when `clip` is null."
     )
