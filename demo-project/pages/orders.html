@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Orders · Order tracker</title>
+    <link rel="icon" href="/icon.svg">
+    <link rel="stylesheet" href="/style.css">
+    <script type="module" src="/orders.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>Order tracker</h1>
+      <button id="logout" class="quiet">Log out</button>
+    </header>
+    <main>
+      <form id="add" class="card">
+        <label>Customer <input name="customer" maxlength="100" autocomplete="off" required></label>
+        <label>What they ordered <input name="items" maxlength="500" autocomplete="off" required></label>
+        <button>Add order</button>
+      </form>
+      <p id="problem" class="problem" role="alert"></p>
+      <table class="card">
+        <thead>
+          <tr><th>Number</th><th>Customer</th><th>Ordered</th><th>Status</th><th>Next step</th></tr>
+        </thead>
+        <tbody id="orders"></tbody>
+      </table>
+      <p id="empty" hidden>No orders yet. Add the first one above.</p>
+    </main>
+  </body>
+</html>
