@@ -84,6 +84,15 @@ def test_the_names_are_spelled_out_only_in_the_brand_file() -> None:
     assert not spelled_out, "Take the name from contracts/brand.json, and say what the thing is in comments."
 
 
+def without_copied_names(path: Path) -> str:
+    """The extension's manifest can't read the brand file, so `npm run brand` copies the names into it."""
+    if path != REPO / "vscode" / "package.json":
+        return text_of(path)
+    manifest = json.loads(text_of(path))
+    del manifest["contributes"]["viewsWelcome"][0]["contents"]
+    return json.dumps(manifest)
+
+
 def test_renaming_the_agent_is_one_line() -> None:
     """Its name may change, so outside the brand file only the made-up talk in the samples may say it."""
     name = brand().agent.name
@@ -91,7 +100,8 @@ def test_renaming_the_agent_is_one_line() -> None:
     spelled_out = [
         str(path.relative_to(REPO))
         for path in files_of_the_new_parts()
-        if path not in said_by and re.search(rf"(?<![A-Za-z]){name}(?![a-z])", f"{path.name}\n{text_of(path)}")
+        if path not in said_by
+        and re.search(rf"(?<![A-Za-z]){name}(?![a-z])", f"{path.name}\n{without_copied_names(path)}")
     ]
     assert not spelled_out, "Take the agent's name from contracts/brand.json, in prompts and word lists too."
 
@@ -99,7 +109,8 @@ def test_renaming_the_agent_is_one_line() -> None:
 def says_the_old_name(text: str) -> bool:
     """The repo is still called that, so its address may say it."""
     old = "flow" + "sync"
-    return old in re.sub(rf"github\.com/[\w-]+/{old}", "", text, flags=re.I).lower()
+    address = rf"(github\.com/[\w-]+/|(?<![\w-])anoushkawasthi/){old}"
+    return old in re.sub(address, "", text, flags=re.I).lower()
 
 
 def test_only_the_address_of_the_repo_may_say_the_old_name() -> None:
