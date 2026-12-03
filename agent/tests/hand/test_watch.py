@@ -1,12 +1,22 @@
 """When the hand goes up, when it stays down, and what becomes of it."""
 
+from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING, Any
 
 import pytest
 
 from buildberry.contracts.decision import DecisionMoment, PrivateDecision
-from buildberry.contracts.events import AgentChanged, CallOnHand, DismissHand, EndMeeting, HandUp, SoundHealth
-from buildberry.contracts.inside import StepsProposed
+from buildberry.contracts.events import (
+    AgentChanged,
+    Answer,
+    AnswerGiven,
+    CallOnHand,
+    DismissHand,
+    EndMeeting,
+    HandUp,
+    SoundHealth,
+)
+from buildberry.contracts.inside import ClipCut, ForgetTalk, StepsProposed
 from buildberry.contracts.steps import AddCard, Author, CardChanges, ChangeCard
 
 from .conftest import PLAN, POSTGRES, SENTENCE, against, now, sessions_record, stands
@@ -15,6 +25,14 @@ if TYPE_CHECKING:
     from buildberry.contracts.events import AgentState
 
     from .conftest import OpenRoom, Room
+
+
+def about_redis() -> Answer:
+    text = "Redis ke liye ek server aur chalana padta."
+    return Answer(
+        id="answer-redis", question="Redis?", hand=None, text=text, records=(POSTGRES,), clip=None, voice="off", said=""
+    )
+
 
 NOTHING: dict[str, Any] = {"against": []}
 
@@ -240,10 +258,7 @@ async def test_a_tap_lets_it_say_its_sentence(room: "Room") -> None:
 
 
 async def test_its_answer_offers_the_voice_clip(room: "Room") -> None:
-    record = sessions_record()
-    assert record.private.moment is not None
-    moment = record.private.moment.model_copy(update={"clip": "clip-sessions", "no_clip": None})
-    await room.write(record.model_copy(update={"private": PrivateDecision(moment=moment)}))
+    await room.publish(ClipCut(decision=POSTGRES, clip="clip-sessions", no_clip=None))
     hand = await room.raise_hand()
     await room.publish(CallOnHand(request="tap", hand=hand.id))
     assert room.answers[0].clip == "clip-sessions"
@@ -262,6 +277,38 @@ async def test_it_goes_down_when_they_notice_by_themselves(room: "Room") -> None
     await room.hear("Arre ruko, Redis toh mana kiya tha.", 30)
     assert room.hand is None
     assert [saved.outcome for saved in room.saved] == ["settled"]
+
+
+async def test_an_answer_about_the_decision_comes_before_the_hand(room: "Room") -> None:
+    await room.plan_against_it()
+    await room.publish(AnswerGiven(at=17_000, answer=about_redis()))
+    await room.silence(20, 25, 30)
+    assert room.saved == []
+
+
+async def test_an_answer_about_the_decision_lowers_the_hand(room: "Room") -> None:
+    await room.raise_hand()
+    await room.publish(AnswerGiven(at=30_000, answer=about_redis()))
+    assert [saved.outcome for saved in room.saved] == ["settled"]
+    assert len(room.answers) == 1, "its own sentence isn't said as well"
+
+
+async def test_a_question_about_the_decision_isnt_a_second_reason(room: "Room") -> None:
+    await room.plan_against_it()
+    room.server.look = [now("noticed")]
+    await room.hear("{agent}, sessions ke liye Redis kyun reject kiya tha?", 17)
+    await room.silence(20, 25, 30)
+    assert not any("reject" in judged["said"] for judged in room.server.judged)
+    assert room.saved == []
+
+
+async def test_its_hands_are_forgotten_together_with_the_talk(room: "Room") -> None:
+    hand = await room.raise_hand()
+    await room.publish(DismissHand(request="tap", hand=hand.id))
+    await room.publish(ForgetTalk(before=datetime.now(UTC) - timedelta(days=1)))
+    assert len(room.saved) == 1
+    await room.publish(ForgetTalk(before=datetime.now(UTC) + timedelta(minutes=1)))
+    assert room.saved == []
 
 
 async def test_it_goes_up_once_for_a_decision(room: "Room") -> None:

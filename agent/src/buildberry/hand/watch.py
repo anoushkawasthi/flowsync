@@ -42,7 +42,7 @@ from ..contracts.events import (
     Speakers,
     StepMade,
 )
-from ..contracts.inside import AnswerPiece, MeetingEnded, MeetingStarted, RecordSaved, SoundReached
+from ..contracts.inside import AnswerPiece, ForgetTalk, MeetingEnded, MeetingStarted, RecordSaved, SoundReached
 from ..contracts.steps import Card
 from ..hub.state import State
 from ..hub.store import Store
@@ -50,7 +50,7 @@ from ..judge import judge_statement
 from ..notes.words import settled_lines
 from ..settings import Settings, SettingsError
 from .look import About, Looked, look
-from .saved import Outcome, SavedHand, save, saved_hands
+from .saved import Outcome, SavedHand, forget_hands, save, saved_hands
 
 log = logging.getLogger(__name__)
 
@@ -67,6 +67,7 @@ TAKEN: tuple[type[Pattern], ...] = (
     AgentChanged,
     AnswerGiven,
     HandDown,
+    ForgetTalk,
 )
 """What it has to be handed, in the order it was published."""
 
@@ -181,6 +182,8 @@ class Watch:
                 self._answered(message.answer)
             case HandDown():
                 self._down(message)
+            case ForgetTalk():
+                forget_hands(self._folder, message.before)
         self._go_on()
 
     @property

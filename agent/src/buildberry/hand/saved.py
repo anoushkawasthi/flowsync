@@ -1,9 +1,11 @@
 """What became of every hand: one file for each meeting, in the folder `hands` of the private data.
 
-A hand has a line when it goes up and another one when it's down. The later line counts.
+A hand has a line when it goes up and another one when it's down. The later line counts. The files are deleted together
+with the talk and the agent's answers.
 """
 
 import logging
+from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
@@ -40,3 +42,10 @@ def saved_hands(folder: Path, meeting: str) -> dict[str, SavedHand]:
             continue
         hands[hand.hand.id] = hand
     return hands
+
+
+def forget_hands(folder: Path, before: datetime) -> None:
+    """Delete the hands of meetings that had their last one before this."""
+    for path in folder.glob("*.jsonl"):
+        if path.stat().st_mtime < before.timestamp():
+            path.unlink(missing_ok=True)
