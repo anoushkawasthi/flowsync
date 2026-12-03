@@ -51,6 +51,7 @@ from buildberry.contracts.events import (
     Meeting,
     NameSpeaker,
     Snapshot,
+    SoundHealth,
 )
 from buildberry.contracts.inside import RecordSaved, SoundReached
 from buildberry.contracts.sound import (
@@ -300,8 +301,10 @@ class Room:
                 return
 
     async def _take(self, message: Pattern) -> None:
+        # The microphone runs in real time. On a busy machine it seems lost for a moment, and a part told so would wait
+        # for the news that it's back, which only comes once that part is done.
         for part, kinds in self._parts:
-            if isinstance(message, kinds):
+            if isinstance(message, kinds) and not isinstance(message, SoundHealth):
                 part.take(message)
                 for busy in (self._notes, self._watch, self._agent):
                     while busy.busy:
