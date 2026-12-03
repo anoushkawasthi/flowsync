@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{agent}’s browser · {product}</title>
+<link rel="icon" href="/web/buildberry.svg">
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<form id="login" hidden>
+  <img src="/web/buildberry.svg" alt="">
+  <h1>{agent}’s browser</h1>
+  <p>The password is on the server. <code>uv run buildberry room link</code> prints it.</p>
+  <label for="password">Password</label>
+  <input id="password" type="password" autocomplete="current-password" required>
+  <button class="btn y">Open</button>
+  <p class="wrong" role="alert"></p>
+</form>
+
+<main id="room" hidden>
+  <section id="view">
+    <div id="screen" aria-label="{agent}’s browser"></div>
+    <p id="lost" role="status">Connecting to {agent}’s browser…</p>
+  </section>
+
+  <aside>
+    <header role="status">
+      <h1 id="state">Opening</h1>
+      <p id="what"></p>
+    </header>
+
+    <dl>
+      <dt>The call</dt><dd><i class="level" id="call"></i></dd>
+      <dt>{agent}</dt><dd><i class="level" id="agent"></i></dd>
+    </dl>
+
+    <form id="type">
+      <label for="text">Type into the browser</label>
+      <div>
+        <input id="text" type="text" placeholder="The meeting’s link" autocomplete="off" autocapitalize="off">
+        <button class="btn">Enter</button>
+      </div>
+      <p>It goes where you last clicked. For a link, open a new tab first.</p>
+    </form>
+
+    <button id="test" class="btn">Play a test sound into the call</button>
+    <p class="wrong" id="problem" role="alert"></p>
+    <footer id="usage"></footer>
+  </aside>
+</main>
+<script type="module" src="/web/app.js"></script>
+</body>
+</html>

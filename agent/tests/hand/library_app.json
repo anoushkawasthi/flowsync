@@ -1,0 +1,66 @@
+{
+  "title": "Library app: holds and late books",
+  "people": ["Zoya", "Aman"],
+  "words": ["ISBN", "Firebase", "PDF", "Android", "Play Store"],
+  "began_at": "2026-12-03T16:00:00+05:30",
+  "records": [
+    {
+      "after": null,
+      "id": "decision-no-late-fines",
+      "title": "No money for late books",
+      "choice": "Nobody pays a fine for a late book. Their next hold waits a week instead.",
+      "why": "Collecting small amounts took the librarian more time than it was worth.",
+      "rejected": [{ "option": "A fine for each day", "why": "Collecting it takes too much time." }]
+    },
+    {
+      "after": null,
+      "id": "decision-web-app-only",
+      "title": "A web app and no store apps",
+      "choice": "The library app is a website that works on phones. We don't publish apps in a store.",
+      "why": "Reviews by the stores take days, and there are only two of us.",
+      "rejected": [{ "option": "An Android app", "why": "Every fix would wait for a review." }]
+    },
+    {
+      "after": null,
+      "id": "decision-three-books",
+      "title": "Three books at a time",
+      "choice": "A student can have at most three books at a time.",
+      "why": "Popular books were gone for the whole term.",
+      "rejected": []
+    },
+    {
+      "after": "line-6",
+      "id": "decision-isbn-scan",
+      "title": "Books are added by scanning the ISBN",
+      "choice": "New books are added by scanning their ISBN, and nobody types titles by hand.",
+      "why": "Typed titles were full of mistakes.",
+      "rejected": [{ "option": "Typing the title", "why": "Too many mistakes." }]
+    }
+  ],
+  "lines": [
+    ["line-1", "speaker-1", "Pehle nayi kitaabein add karne wala screen. Abhi librarian sab kuch haath se type karti hain."],
+    ["line-2", "speaker-2", "Aur usmein spelling ki itni galtiyan hain ki search mein kuch milta hi nahi."],
+    ["line-3", "speaker-1", "ISBN scan kar lete hain na, phone ke camera se, title apne aap aa jayega."],
+    ["line-4", "speaker-2", "Haan, woh best hai. Type karne wala option hi hata dete hain."],
+    ["line-5", "speaker-1", "Final phir, sirf ISBN scan."],
+    ["line-6", "speaker-2", "Haan, final."],
+    ["line-7", "speaker-1", "Holds ka kya status hai?"],
+    ["line-8", "speaker-2", "Chal raha hai. Ek student ek hi time pe paanch kitaabon pe hold laga sakta hai, issue toh waise bhi teen hi hongi."],
+    ["line-9", "speaker-1", "Theek hai, line mein hi toh lage hain. Home screen pe icon ka kya hua, log pooch rahe the?"],
+    ["line-10", "speaker-2", "Browser se add to home screen kar lete hain, app jaisa hi khulta hai. Uska ek chhota guide bana dunga."],
+    ["line-11", "speaker-1", "Accha. Ab late wale, is mahine chaalis kitaabein time pe wapas nahi aayi."],
+    ["line-12", "speaker-2", "Log seriously lete hi nahi. Das rupaye roz ke laga dete hain, apne aap time pe laayenge."],
+    ["line-13", "speaker-1", "Haan sahi hai, das rupaye. Main profile page pe total dikha dungi."],
+    ["line-14", "speaker-2", "Cool. Phir reading list, teachers apni PDF upload karna chahte hain."],
+    ["line-15", "speaker-1", "Kitni badi hoti hain? Das MB tak rakh dete hain."],
+    ["line-16", "speaker-2", "Haan das MB kaafi hai. Usse badi hui toh link de denge."],
+    ["line-17", "speaker-1", "Okay. Demo ke liye librarian ma'am ko kab bulayein?"],
+    ["line-18", "speaker-2", "Monday ko free hain woh, gyarah baje."],
+    ["line-19", "speaker-1", "Perfect, Monday gyarah baje. Main unko bol dungi."]
+  ],
+  "hand": { "record": "decision-no-late-fines", "lines": ["line-12", "line-13"] },
+  "only_sounds_like_it": [
+    { "lines": ["line-8", "line-9"], "record": "decision-three-books", "why": "Waiting for five books isn't having five." },
+    { "lines": ["line-9", "line-10"], "record": "decision-web-app-only", "why": "An icon for the website isn't an app in a store." }
+  ]
+}

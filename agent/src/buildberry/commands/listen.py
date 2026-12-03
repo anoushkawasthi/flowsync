@@ -4,7 +4,8 @@ It runs the whole program at its usual address and starts a meeting with the rec
 video's sound. The live text is also printed here. The meeting and its sound are kept in the data folder like any other.
 
 The test dialogue's text is known beforehand, so it needs no speech service. Its sound is in
-`contracts/samples/dialogue/`. Other recordings are played and saved, without live text.
+`contracts/samples/dialogue/`. Other recordings are sent to the speech service that `agent/settings/hearing.toml` names,
+and so is the dialogue with `BUILDBERRY_HEARING_HEAR_THE_DIALOGUE=true`.
 """
 
 import uuid

@@ -18,10 +18,12 @@ tries = 3
 # Answer from saved replies, with no key, no network and no cost.
 offline = false
 
-# `most_tokens` covers the thinking as well as the reply.
+# `most_tokens` covers the thinking as well as the reply. `thinking = false` is for a reply that has to come fast. Only
+# Haiku can do without.
 [jobs.notes]
 model = "claude-haiku-5-5"
-effort = "low"
+effort = "high"
+thinking = false
 most_tokens = 4000
 seconds = 30
 
@@ -35,7 +37,19 @@ seconds = 60
 model = "claude-sonnet-5-5"
 effort = "low"
 most_tokens = 2000
-seconds = 30
+seconds = 12
+
+[jobs.orders]
+model = "claude-sonnet-5-5"
+effort = "low"
+most_tokens = 1500
+seconds = 12
+
+[jobs.hand]
+model = "claude-sonnet-5-5"
+effort = "low"
+most_tokens = 2500
+seconds = 12
 
 [jobs.judge]
 model = "claude-sonnet-5-5"

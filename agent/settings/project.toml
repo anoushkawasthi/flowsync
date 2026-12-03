@@ -1,0 +1,10 @@
+# The project that the team's decisions belong to. Each final decision is saved in its repo, as a small file in
+# .buildberry/decisions/, and the file follows when the decision changes.
+
+# The repo's address, as `git clone` takes it: "https://github.com/owner/name.git" or "git@github.com:owner/name.git".
+# The server's own git login is used, so an address with a password or a token in it is refused.
+# While it's empty, nothing is saved in any repo.
+repo = ""
+
+# The branch the files are saved on. The login has to be allowed to push to it. It has to exist already.
+branch = "main"

@@ -62,6 +62,8 @@ async def test_without_both_real_quotes_it_isnt_a_conflict(change: dict[str, Any
     async with server(SPOKEN | change).claude() as claude:
         result = await judge_statement(claude, SAID, decisions(), before=["Session table slow hai."])
     assert (result.verdict, result.conflicts) == ("not_sure", ())
+    only_unsure = change == {"sure": False}
+    assert [one.decision for one in result.unsure] == ([SPOKEN["decision"]] if only_unsure else [])
 
 
 async def test_every_final_decision_is_sent_and_no_other() -> None:

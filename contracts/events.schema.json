@@ -1309,7 +1309,7 @@
           "description": "Null if the hearing service can't tell voices apart."
         },
         "text": {
-          "description": "What was heard, in the language and letters it was heard in.",
+          "description": "What was heard, always in English letters. Hindi is spelled the way people type it, such as `Haan, woh karna zaroori hai`.",
           "type": "string"
         },
         "start": {

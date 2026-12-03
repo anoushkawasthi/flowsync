@@ -3,7 +3,7 @@
 A short made-up meeting in Hindi-English between two people, with its right answers. It comes in two versions:
 
 - `corrected`: they nearly move the login sessions to Redis, then remember that they decided against it.
-- `not_corrected`: nobody remembers, and the talk moves on.
+- `not_corrected`: nobody remembers, and the talk moves on. The sound ends with half a minute of silence, so the agent has time to raise its hand.
 
 | File | What's in it |
 |---|---|

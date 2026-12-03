@@ -41,6 +41,8 @@ BETWEEN = (450, 850)
 """The shortest and longest silence between two lines."""
 FOR_AN_ANSWER = 6000
 """The silence after a line that calls the agent, so there's time for its answer."""
+FOR_THE_HAND = 30_000
+"""More silence at the end when the agent's hand should go up, so there's time for it and for calling on it."""
 
 VOICES = {"speaker-1": "hf_alpha", "speaker-2": "hm_omega"}
 SAY_IT_BY = "Kokoro-82M"
@@ -76,7 +78,9 @@ def _put_together(script: Dialogue, speak: Speak) -> tuple[Samples, dict[str, tu
         times[line.id] = (at, at + len(said) // SAMPLES_IN_MS)
         parts += [said, np.zeros(pause * SAMPLES_IN_MS, np.float32)]
         at = times[line.id][1] + pause
-    return np.concatenate([*parts, np.zeros(BEFORE * SAMPLES_IN_MS, np.float32)]), times
+    goes_up = any(against.hand == "up" for against in script.answers.against_a_decision)
+    after = BEFORE + (FOR_THE_HAND if goes_up else 0)
+    return np.concatenate([*parts, np.zeros(after * SAMPLES_IN_MS, np.float32)]), times
 
 
 def _only_the_voice(said: Samples) -> Samples:
@@ -110,7 +114,7 @@ def _remembering(speak: Speak) -> Speak:
     return remembering
 
 
-def _kokoro() -> Speak:
+def _kokoro(say: dict[str, dict[str, str]] | None = None) -> Speak:
     try:
         kokoro_onnx: Any = import_module("kokoro_onnx")
     except ModuleNotFoundError:
@@ -119,7 +123,7 @@ def _kokoro() -> Speak:
         ) from None
     model, voices = (_downloaded(name, checksum) for name, checksum in MODEL_FILES.items())
     kokoro = kokoro_onnx.Kokoro(str(model), str(voices))
-    to_say = _Pronunciation()
+    to_say = _Pronunciation(say)
 
     def speak(text: str, speaker: str) -> Samples:
         sounds = kokoro.tokenizer.phonemize(to_say(text), "hi")
@@ -133,8 +137,8 @@ def _kokoro() -> Speak:
 class _Pronunciation:
     """Writes Hindi words in Hindi letters, for a voice that would read them as English otherwise."""
 
-    def __init__(self) -> None:
-        say = TypeAdapter(dict[str, dict[str, str]]).validate_json((FOLDER / "say.json").read_bytes())
+    def __init__(self, say: dict[str, dict[str, str]] | None = None) -> None:
+        say = say or TypeAdapter(dict[str, dict[str, str]]).validate_json((FOLDER / "say.json").read_bytes())
         self._english = say["english"]
         self._hindi = {
             word: sanscript.transliterate(sounds, sanscript.ITRANS, sanscript.DEVANAGARI)

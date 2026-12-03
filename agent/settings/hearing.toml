@@ -1,0 +1,12 @@
+# How a meeting's sound becomes text. `src/buildberry/hearing/words.py` says what each name means.
+
+# "soniox" also tells voices apart, and "sarvam" doesn't. With "off", sound is saved and not turned into text.
+# Each needs its key in agent/.env: BUILDBERRY_SONIOX_KEY or BUILDBERRY_SARVAM_KEY.
+service = "soniox"
+
+# The text of the test dialogue is known, so nothing is sent anywhere when it's played. With true, the service hears it.
+hear_the_dialogue = false
+
+# Words to expect in every meeting, spelled as they should be shown. The names in contracts/brand.json, and the people
+# and words typed when a meeting starts, are added to them.
+words = ["Redis", "Postgres", "JWT"]

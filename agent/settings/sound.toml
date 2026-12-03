@@ -1,0 +1,16 @@
+# The ready check, which `buildberry ready` prints and pages read at /api/ready.
+
+# What isn't needed here, by the names that the check prints in brackets, with spaces between them: "sarvam-key address".
+# It's shown as off and doesn't make the check fail.
+switched_off = ""
+
+# An hour of a meeting's sound takes about 115 MB. Below this much free space the check fails.
+low_disk_mb = 2000
+
+# The meeting room: the agent's browser for Google Meet, which `buildberry room start` starts. Its private view listens
+# only on this machine, at this port.
+room_port = 8791
+
+# The address that people open the private view at, such as "https://name.example.ts.net:8443". Empty means that only
+# this machine can open it. `deploy/meet/README.md` says how to put https in front.
+room_page = ""

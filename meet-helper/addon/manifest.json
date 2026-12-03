@@ -1,0 +1,10 @@
+{
+  "manifest_version": 3,
+  "name": "Raised hand for Google Meet",
+  "version": "1.0",
+  "description": "Presses Google Meet's own hand button when the agent's hand goes up or down on the board.",
+  "permissions": ["nativeMessaging", "scripting"],
+  "host_permissions": ["https://meet.google.com/*"],
+  "background": { "service_worker": "worker.js" },
+  "content_scripts": [{ "matches": ["https://meet.google.com/*"], "js": ["meet.js", "page.js"] }]
+}
