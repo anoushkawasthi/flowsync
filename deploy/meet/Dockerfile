@@ -44,7 +44,7 @@ COPY design/look/fonts/familjen-grotesk.woff2 design/look/marks/buildberry.svg /
 COPY contracts/brand.json /opt/buildberry/contracts/brand.json
 COPY agent/src /opt/buildberry/agent/src
 
-# The add-on that raises Google Meet's hand. `addon.sh` says how Chrome gets it.
+# The add-on that joins calls and raises Google Meet's hand. `addon.sh` says how Chrome gets it.
 COPY meet-helper/addon /opt/addon
 COPY deploy/meet/addon.sh /tmp/
 RUN /tmp/addon.sh

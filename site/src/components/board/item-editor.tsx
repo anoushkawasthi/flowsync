@@ -1,12 +1,14 @@
 // What a person can do with one item, opened in its place in the record.
 
 import type { Card, CardChanges, CardId, LinkKind, StepAction, Suggestion } from "@buildberry/contracts";
+import Link from "next/link";
 import { type CSSProperties, type RefObject, useEffect, useRef, useState } from "react";
 import { Icon } from "@/components/shared/icon";
 import { PickName } from "@/components/shared/pick-name";
 import { useDismiss } from "@/components/shared/use-dismiss";
 import { shortId } from "@/lib/connection";
 import type { Live } from "@/lib/live";
+import { leave } from "@/lib/motion";
 import type { AskProgram } from "@/lib/use-live";
 import { day } from "@/lib/words";
 import { AGENT, nameOf, type Row } from "./scene";
@@ -59,6 +61,11 @@ export function ItemEditor({ live, row, rows, place, room, up, readOnly, ask, on
       </button>
       {!readOnly && there && row.suggestion && <Suggested suggestion={row.suggestion} ask={ask} />}
       {!readOnly && there && <Text card={card} onSave={(text) => change({ text })} />}
+      {card.record && (
+        <Link className="link" href={`/decision?id=${encodeURIComponent(card.record)}`} onClick={() => leave("board")}>
+          Open the decision
+        </Link>
+      )}
       {!readOnly && there && options.length > 0 && card.kind === "question" && (
         <section>
           <h3>Possible answers</h3>

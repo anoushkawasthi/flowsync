@@ -10,6 +10,7 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from buildberry.places import REPO
+from buildberry.sound.room import CallStatus, write
 
 VIEW = REPO / "deploy" / "meet" / "room" / "view.py"
 PASSWORD = "made-up-for-this-test"
@@ -85,3 +86,11 @@ async def test_its_health_is_for_the_program_too(client: Client) -> None:
     answer = await client.get("/health")
     assert answer.status == 503
     assert (await answer.json())["chrome"] is False
+
+
+async def test_it_says_at_once_how_far_the_browser_is_on_its_way(view: ModuleType, client: Client) -> None:
+    assert (await (await client.get("/health")).json())["call"] is None
+    for state in ("opening", "asking", "refused"):
+        now = CallStatus(joined=None, request="one", state=state)
+        write(view.CALL, now)
+        assert (await (await client.get("/health")).json())["call"] == now.model_dump()

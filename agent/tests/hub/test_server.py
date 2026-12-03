@@ -56,6 +56,12 @@ def connects(client: TestClient, headers: dict[str, str]) -> bool:
         return False
 
 
+def test_only_our_pages_and_an_extensions_put_a_page_into_a_frame(client: TestClient) -> None:
+    for address in ("/", "/board", "/api/meetings", "/no-such-page"):
+        rule = client.get(address).headers["content-security-policy"]
+        assert rule == "frame-ancestors 'self' chrome-extension:", address
+
+
 @pytest.mark.parametrize(
     ("host", "origin", "allowed"),
     [

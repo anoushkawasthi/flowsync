@@ -1,0 +1,64 @@
+{
+  "ask": {
+    "request": "0b6f3f1c-bring-1",
+    "call": "https://meet.google.com/abc-defg-hij",
+    "title": "Order service, weekly",
+    "people": ["Asha", "Rohan"],
+    "words": ["Postgres"],
+    "everyone_agreed": true
+  },
+  "states": [
+    { "way": null, "on": null },
+    {
+      "way": {
+        "request": "0b6f3f1c-bring-1",
+        "call": "https://meet.google.com/abc-defg-hij",
+        "state": "opening",
+        "problem": null,
+        "said": "",
+        "do": ""
+      },
+      "on": null
+    },
+    {
+      "way": {
+        "request": "0b6f3f1c-bring-1",
+        "call": "https://meet.google.com/abc-defg-hij",
+        "state": "asking",
+        "problem": null,
+        "said": "",
+        "do": ""
+      },
+      "on": null
+    },
+    {
+      "way": {
+        "request": "0b6f3f1c-bring-1",
+        "call": "https://meet.google.com/abc-defg-hij",
+        "state": "problem",
+        "problem": "not_let_in",
+        "said": "Nobody let Nova in.",
+        "do": "Try again, and press Admit when Meet asks you in your call."
+      },
+      "on": null
+    },
+    {
+      "way": {
+        "request": "0b6f3f1c-bring-2",
+        "call": "https://meet.google.com/abc-defg-hij",
+        "state": "in_call",
+        "problem": null,
+        "said": "",
+        "do": ""
+      },
+      "on": null
+    },
+    {
+      "way": null,
+      "on": {
+        "meeting": "meeting-2026-12-03-order-service-weekly",
+        "call": "https://meet.google.com/abc-defg-hij"
+      }
+    }
+  ]
+}

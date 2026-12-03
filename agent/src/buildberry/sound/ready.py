@@ -148,7 +148,7 @@ def _microphone(line: SoundLine, health: SoundHealth, hub: HubSettings) -> Servi
 def _connection(line: SoundLine, health: SoundHealth) -> ServiceHealth:
     match health.state:
         case "reconnecting" if line.from_call:
-            note = f"No sound arrives from the call. Start the room again with {_room_command('restart')}."
+            note = f"No sound arrives from the call. Start the room again with {room_command('restart')}."
             return _health("connection", "Sound connection", "down", note)
         case "reconnecting":
             note = "No sound arrives. Check the Wi-Fi and Tailscale of that computer, and that the page is still open."
@@ -161,7 +161,7 @@ def _connection(line: SoundLine, health: SoundHealth) -> ServiceHealth:
     return _health("connection", "Sound connection", "ok", "")
 
 
-def _room_command(do: str) -> str:
+def room_command(do: str) -> str:
     return f"`uv run buildberry room {do}`, in the folder {AGENT}"
 
 
@@ -179,15 +179,15 @@ def room(status: RoomStatus | None, settings: SoundSettings) -> list[ServiceHeal
     label = "Meeting room"
     off = (_health("call", "Sound of the call", "off", ""), _health("meet-hand", HAND, "off", ""))
     if status is None:
-        note = f"It isn't running. Only Google Meet needs it: start it with {_room_command('start')}."
+        note = f"It isn't running. Only Google Meet needs it: start it with {room_command('start')}."
         return [_health("room", label, "off", note), *off]
     if not status.works or status.bridge is None:
         missing = {"its browser": status.chrome, "its screen": status.screen, "its sound": status.bridge is not None}
         which = " and ".join(name for name, there in missing.items() if not there)
-        note = f"It runs without {which}. If that stays, start it again with {_room_command('restart')}."
+        note = f"It runs without {which}. If that stays, start it again with {room_command('restart')}."
         return [_health("room", label, "down", note), *off]
     if not status.bridge.program:
-        note = f"It can't reach {brand().product.name}. Start it again with {_room_command('restart')}."
+        note = f"It can't reach {brand().product.name}. Start it again with {room_command('restart')}."
         return [_health("room", label, "down", note), *off]
     call = _call(status, status.bridge, settings)
     return [_health("room", label, "ok", ""), call, _hand(status, settings) if call.state in ("ok", "slow") else off[1]]
@@ -199,7 +199,9 @@ def _call(status: RoomStatus, bridge: BridgeStatus, settings: SoundSettings) -> 
     if bridge.problem:
         return _health("call", label, "down", f"The call isn't heard. {bridge.problem}")
     if not status.speaker:
-        note = f"Its browser isn't in a call. Open {settings.room_address} and join the call there."
+        note = "Its browser isn't in a call. It joins when a meeting is started with the call's link."
+        if bridge.meeting:
+            note = f"Its browser isn't in the call. Open {settings.room_address} and join the call there."
         return _health("call", label, wrong, note)
     if not status.microphone:
         note = f"The call can't hear {brand().agent.name}. Open {settings.room_address} and allow the microphone there."
@@ -216,7 +218,7 @@ def _hand(status: RoomStatus, settings: SoundSettings) -> ServiceHealth:
     rest = f"{brand().agent.name}'s hand still shows on the board."
     if status.hand is None:
         note = f"The browser's add-on for it doesn't run. {rest} To bring it in, stop the room between two meetings, "
-        return _health("meet-hand", HAND, "slow", note + f"then start it with {_room_command('start')}.")
+        return _health("meet-hand", HAND, "slow", note + f"then start it with {room_command('start')}.")
     if not status.hand.button:
         note = f"Meet's button for it can't be found. {rest} Open {settings.room_address} and check that the call is "
         note += "joined, that the button is in the bar at the bottom, and that Meet is in English."
