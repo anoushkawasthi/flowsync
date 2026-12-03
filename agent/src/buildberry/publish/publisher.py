@@ -22,11 +22,12 @@ from ..bus import Bus
 from ..contracts.decision import DecisionRecord
 from ..contracts.events import ServiceHealth
 from ..hub.store import Store
+from ..notes.names import People
 from ..notes.words import people_in
 from ..places import data_folder
 from ..settings import SettingsError, load
 from .repo import ProjectSettings, Repo, RepoProblem
-from .shared import People, for_the_repo, ids_in, people_named
+from .shared import for_the_repo, ids_in, people_named
 
 log = logging.getLogger(__name__)
 

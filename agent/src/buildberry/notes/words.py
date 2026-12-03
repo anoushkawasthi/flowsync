@@ -3,7 +3,7 @@
 import json
 import re
 import unicodedata
-from collections.abc import Container, Iterable
+from collections.abc import Container
 from typing import Any
 
 from ..contracts.events import Line
@@ -12,10 +12,15 @@ from ..hub.state import State
 LONGEST_ID = 48
 
 
+def as_in_an_id(text: str) -> str:
+    """Its words in small letters, with hyphens between them."""
+    letters = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", letters).strip("-")
+
+
 def name_for(prefix: str, text: str, taken: Container[str]) -> str:
     """A new ID that says what it's about, such as `card-dark-mode`."""
-    letters = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
-    words = re.sub(r"[^a-z0-9]+", "-", letters).strip("-")
+    words = as_in_an_id(text)
     if len(words) > LONGEST_ID:
         words = words[:LONGEST_ID].rpartition("-")[0] or words[:LONGEST_ID]
     name = f"{prefix}-{words or 'untitled'}"
@@ -56,10 +61,3 @@ def people_in(state: State) -> set[str]:
 def says(name: str, text: str) -> bool:
     """Whether this name is in the text as a word of its own."""
     return re.search(rf"(?<!\w){re.escape(name)}(?!\w)", text, re.IGNORECASE) is not None
-
-
-def without_names(text: str, names: Iterable[str]) -> str:
-    """The text with people's names taken out."""
-    for name in sorted(names, key=len, reverse=True):
-        text = re.sub(rf"(?<!\w){re.escape(name)}(?!\w)", "a teammate", text, flags=re.IGNORECASE)
-    return text[:1].upper() + text[1:]

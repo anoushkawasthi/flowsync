@@ -1,0 +1,30 @@
+# Words that `names.py` has to tell from people's names.
+
+# What may stand before or after a name, or in place of one.
+not_names = """
+admin and backend client design designer developer dr engineer for from frontend guest intern lead manager miss mr mrs
+ms product prof professor sir speaker team tester the with
+"""
+
+# English words that are names too. "Dev" is one, because it's short for development.
+english = """
+amber angel april art ash august autumn baker banks basil bell berry best bill bishop black booth brook brooks brown
+bush carol case chance chase christian clay cliff cook cross crystal curry daisy dale dawn day dean deep dev drew
+early faith field fields fisher ford forest foster fox frank gates ginger glen gold grace grant gray green grey grove
+guy hall harmony hazel heather herb hill holly hope house hunt hunter iris ivy jack jade jasmine jewel jobs joy judge
+june king knight lance lane law leaf lily little long love major mark marsh mason max may melody mercy miles mint moon
+nick norm olive page park parks pat pearl penny pierce pike pool pope porter post potter power powers price prince
+queen rain raven ray read reed rice rich rob robin rod root rose ruby rush sage sandy scout self sharp shepherd short
+silver singer sky small snow spring star steel stone storm strong sue summer sunny swift temple turner victor violet
+wade walker wall ward water waters weaver wells west white will winter wise wolf wood woods wright young
+"""
+
+# Hindi words that are names too.
+hindi = """
+aakash aarti abhilasha ajay akanksha akash akhil aman amar anand anant ankur arti asha badal barkha basant bhakti
+chand chanda chandan chirag daya deepak dua gyan hari heera himmat hira imaan iman jagat jai jay jeet jeevan jyoti
+kala kalpana kamal karan karuna kavita khushi kiran kismat komal kripa lal lata madhu madhur mamta mangal manzil maya
+megha mitra moti naseeb nazar neel neela nirmal nisha noor pooja pragati prakash pratiksha prem puja pushpa raja rajat
+rani roshan roshni sagar sahil sandhya sapna saral shakti shanti shubh shyam sitara sneha som sona sooraj sukh sundar
+suraj tara uday ujala umeed ummeed unnati usha vandana varsha vasant vidya vijay vikas vinay vishwas
+"""
