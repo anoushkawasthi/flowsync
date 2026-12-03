@@ -1,0 +1,83 @@
+# A made-up meeting of three students about their hostel's mess app. Much of it isn't about the app: they greet, joke,
+# test the agent and complain about it. `{agent}` is the agent's name.
+#
+# The labels say what belongs on the board. Everything else is an extra card.
+
+title = "Mess app: menu and notifications"
+began_at = 2026-12-03T17:00:00+05:30
+people = ["Asha", "Kabir", "Meera"]
+words = ["push notification"]
+
+lines = [
+    ["Asha", "Hello hello, sab aa gaye? Kabir, camera on karo yaar."],
+    ["Kabir", "Mera camera dekh ke kya karoge, aaj baal bhi nahi banaye."],
+    ["Meera", "Haha. Achha, {agent} chal raha hai kya? Board toh khula hai mere paas."],
+    ["Asha", "Hi {agent}!"],
+    ["Kabir", "Isko thoda tez bolna chahiye, kal bahut slow bol raha tha."],
+    ["Meera", "Haan, aur isko har baat pe card nahi banana chahiye, sirf kaam ki cheez likhe."],
+    ["Asha", "Woh baad mein theek kar lenge, abhi toh test hi kar rahe hain. Chalo, mess app pe aate hain."],
+    ["Asha", "Toh students ko menu kaise dikhayein? Poore hafte ka, ya sirf aaj ka?"],
+    ["Kabir", "Poore hafte ka accha lagta hai, but phone pe bahut lamba ho jayega."],
+    ["Meera", "Toh sirf aaj ka rakhte hain, aur kal ka ek button se khul jaye."],
+    ["Asha", "Haan, yeh sahi hai. Home page pe aaj ka menu, kal ka button se. Yeh final karte hain."],
+    ["Kabir", "Done, final."],
+    ["Meera", "Ek aur cheez, menu page pe veg aur non-veg ka filter hona chahiye, aur dish ka search bhi."],
+    ["Kabir", "Haan, filter toh kaam ka hai, log wahi dhoondhte hain."],
+    ["Asha", "Accha idea hai, dekhte hain kab kar paate hain."],
+    ["Kabir", "Kaash mess mein roz biryani hoti. Ek biryani button banana chahiye, dabao aur aa jaye."],
+    ["Meera", "Haha, biryani button. Warden khud daba dega."],
+    ["Asha", "{agent}, tum thak nahi jaate sab sunte sunte?"],
+    ["Kabir", "Haha, sahi sawaal. Achha, menu achanak badalta hai toh students ko kaise pata chalega?"],
+    ["Meera", "Hostel ke WhatsApp group pe nahi bhej sakte, warden ne saaf mana kiya hai."],
+    ["Asha", "Toh app se push notification bhejte hain, din mein ek baar, subah saat baje."],
+    ["Kabir", "Haan theek hai, push notification, subah saat baje. Pakka."],
+    ["Meera", "Notification ka code kaun likhega?"],
+    ["Kabir", "Main likh dunga, Sunday tak."],
+    ["Asha", "Aur Meera, tum warden se agle hafte ka menu mangwa lo."],
+    ["Meera", "Haan, kal le lungi unse."],
+    ["Kabir", "{agent}, push notification kya hota hai? Ek line mein batao."],
+    ["Meera", "Achha, samajh gayi."],
+    ["Kabir", "Waise poora app kabhi dark mode mein ho toh mast lagega. Khair."],
+    ["Asha", "Awaaz aa rahi hai na sabko? Meri line kat rahi thi."],
+    ["Meera", "Haan, ab aa rahi hai. Mic thoda paas rakho."],
+    ["Asha", "Feedback ka kya karein? Students khaane ko rating dein, ya sirf comment likhein?"],
+    ["Kabir", "Rating mein log mazaak mein ek star de denge. Comment mein gaaliyan likhenge."],
+    ["Meera", "Yeh abhi khula rakhte hain, warden se poochh ke tay karenge."],
+    ["Asha", "{agent}, humne login ke baare mein kya decide kiya tha?"],
+    ["Kabir", "Haan haan, wahi college wala email."],
+    ["Meera", "{agent}, humne logo ka kaunsa rang decide kiya tha?"],
+    ["Asha", "Logo toh abhi bana hi nahi hai."],
+    ["Kabir", "Yeh recording baad mein sunni padegi, meri awaaz ajeeb aati hai."],
+    ["Meera", "Kal {agent} ki awaaz bhi badal dena, robot jaisi lagti hai."],
+    ["Asha", "Haha, theek hai. Chalo, khatam karte hain."],
+    ["Asha", "{agent}, aaj ki meeting ka summary de do."],
+    ["Kabir", "Badhiya."],
+    ["Meera", "Chalo, lab mein milte hain."],
+    ["Asha", "Bye {agent}."],
+]
+
+# kind, the line in which it was said, the line where the talk about it began, in words
+labels = [
+    ["final", 11, 8, "today's menu on the home page, tomorrow's behind a button"],
+    ["idea", 13, 13, "filter and search on the menu page"],
+    ["final", 22, 19, "one push notification a day at seven"],
+    ["job", 24, 23, "Kabir writes the notification code by Sunday"],
+    ["job", 26, 25, "Meera gets next week's menu from the warden"],
+    ["open", 34, 32, "rating or comments"],
+]
+
+# The lines that should get an answer, and those that only speak of the agent.
+answered = [4, 18, 27, 35, 37, 42, 45]
+not_for_it = [3, 40]
+
+[[records]]
+id = "decision-login-by-college-email"
+title = "Login by college email"
+choice = "Students log in with their college email and a code, not with a password."
+why = "Everybody has a college email, and nobody has to remember a password."
+
+[[records]]
+id = "decision-menu-in-a-spreadsheet"
+title = "The menu comes from a spreadsheet"
+choice = "The mess staff fill in the menu in one shared spreadsheet, and the app reads it every hour."
+why = "The staff know spreadsheets and don't want another login."
