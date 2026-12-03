@@ -34,7 +34,8 @@
         "clip": null,
         "clip_start": null,
         "no_clip": "deleted"
-      }
+      },
+      "thread": null
     }
   },
   {
@@ -77,7 +78,8 @@
         "clip": "clip-rest-api",
         "clip_start": 745900,
         "no_clip": null
-      }
+      },
+      "thread": null
     }
   },
   {
@@ -133,7 +135,8 @@
         "clip": "clip-poll-for-orders",
         "clip_start": 13100,
         "no_clip": null
-      }
+      },
+      "thread": null
     }
   },
   {
@@ -178,7 +181,8 @@
         "clip": "clip-photos-in-object-storage",
         "clip_start": 104500,
         "no_clip": null
-      }
+      },
+      "thread": null
     }
   }
 ]

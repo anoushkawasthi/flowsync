@@ -156,6 +156,10 @@ class PrivateDecision(Pattern):
         description="Who settled it, or null if it was tapped on a page that doesn't know who is using it.",
     )
     moment: DecisionMoment | None = Field(default=None, description="Null when it was typed and never said aloud.")
+    thread: str | None = Field(
+        default=None,
+        description="The address of the Slack thread it was decided in, from `chat.getPermalink`, or null.",
+    )
 
 
 class DecisionRecord(Pattern):

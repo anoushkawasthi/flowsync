@@ -163,6 +163,18 @@ export function voiceOf({ private: { moment } }: DecisionRecord): Voice {
   return { why: NO_CLIP[moment.no_clip ?? "failed"] };
 }
 
+/** The Slack thread it was decided in, if its address is an https one on slack.com. Anything else isn't a link. */
+export function threadOf({ private: { thread } }: DecisionRecord): string | null {
+  if (!thread) return null;
+  try {
+    const url = new URL(thread);
+    const slack = url.hostname === "slack.com" || url.hostname.endsWith(".slack.com");
+    return url.protocol === "https:" && slack && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
 export const isBeingCut = ({ private: { moment } }: DecisionRecord) => moment?.no_clip === "being_cut";
 
 /** One line of the talk. The exact words of the decision are `key`, with what else was said in that line around them. */

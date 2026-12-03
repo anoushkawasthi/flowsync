@@ -803,6 +803,10 @@ export interface PrivateDecision {
    * Null when it was typed and never said aloud.
    */
   moment: DecisionMoment | null;
+  /**
+   * The address of the Slack thread it was decided in, from `chat.getPermalink`, or null.
+   */
+  thread: string | null;
 }
 /**
  * Not now.

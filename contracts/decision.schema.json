@@ -219,7 +219,8 @@
           "default": {
             "owner": null,
             "confirmed_by": null,
-            "moment": null
+            "moment": null,
+            "thread": null
           }
         }
       },
@@ -320,12 +321,25 @@
           ],
           "default": null,
           "description": "Null when it was typed and never said aloud."
+        },
+        "thread": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The address of the Slack thread it was decided in, from `chat.getPermalink`, or null."
         }
       },
       "required": [
         "owner",
         "confirmed_by",
-        "moment"
+        "moment",
+        "thread"
       ],
       "title": "PrivateDecision",
       "type": "object"
