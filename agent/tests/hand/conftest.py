@@ -85,10 +85,12 @@ def now(answer: str) -> dict[str, str]:
     return {"why": "So it is.", "now": answer, "record_words": "", "said_words": "", "sentence": ""}
 
 
-def against(said_words: str = "Redis mein daal dete hain", decision: str = POSTGRES) -> dict[str, Any]:
+def against(
+    said_words: str = "Redis mein daal dete hain", decision: str = POSTGRES, sure: bool = True
+) -> dict[str, Any]:
     """What the judge replies to talk that goes against a decision."""
     conflict = {"decision": decision, "decision_words": "Redis", "said_words": said_words, "reason": "It's Redis."}
-    return {"against": [conflict | {"sure": True}]}
+    return {"against": [conflict | {"sure": sure}]}
 
 
 def sessions_record(**shared: Any) -> DecisionRecord:

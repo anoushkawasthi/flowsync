@@ -37,6 +37,25 @@ async def test_the_second_look_gets_what_was_said_since(room: "Room") -> None:
     assert [line["text"] for line in looked["since"]] == ["Theek hai, kar dunga.", "Aur deployment?"]
 
 
+async def test_what_the_judge_isnt_sure_of_gets_the_second_look(room: "Room") -> None:
+    room.server.judge = [against(sure=False), NOTHING]
+    await room.hear(PLAN, 10)
+    await room.silence(*range(13, 25, 3))
+    assert room.hand is not None
+
+
+async def test_a_proposal_and_the_yes_to_it_belong_together(room: "Room") -> None:
+    room.server.judge = [against("daal dein kya", sure=False), against("Kar dete hain"), NOTHING]
+    room.server.look = [stands(said_words="Kar dete hain")]
+    await room.hear("Sessions ko Redis mein daal dein kya?", 10)
+    await room.hear("Haan. Kar dete hain.", 15, "speaker-2")
+    await room.silence(*range(18, 27, 2))
+    assert room.hand is None, "ten seconds after the yes, not after the question"
+    await room.silence(28)
+    assert room.hand is not None
+    assert room.hand.lines == ("line-10", "line-15")
+
+
 async def test_it_waits_until_the_team_had_time_to_notice(room: "Room") -> None:
     await room.plan_against_it()
     await room.hear("Aur deployment?", 16)

@@ -1,7 +1,8 @@
 """Follows a meeting, and decides when the agent's hand goes up and down.
 
-1. Every few seconds the new talk goes to the judge, together with every final decision. A clear conflict is a reason
-   for a hand. So is a final decision without an owner, or an open question, that nobody has mentioned for minutes.
+1. Every few seconds the new talk goes to the judge, together with every final decision. What may go against one is a
+   reason to look closer. So is a final decision without an owner, or an open question, that nobody has mentioned for
+   minutes.
 2. After a conflict the team gets some seconds to notice by itself.
 3. Meanwhile, after two turns or a little time, Claude looks again, with what was said since. If that isn't clear, the
    hand stays down.
@@ -275,7 +276,7 @@ class Watch:
     def _counts(self, decision: str) -> bool:
         """Whether a conflict with this decision could still raise a hand. It does so once in a meeting at most."""
         raised = any(saved.hand.record == decision for saved in self._hands.values())
-        return self._records[decision].shared.status == "final" and not raised and decision not in self._conflicts
+        return self._records[decision].shared.status == "final" and not raised
 
     async def _judge(self, state: State, before: list[Line], new: list[Line]) -> None:
         said = " ".join(line.text for line in new)
@@ -290,14 +291,20 @@ class Watch:
                 self._judging = False
         if state is not self._state:
             return
-        for conflict in result.conflicts:
+        for conflict in (*result.conflicts, *result.unsure):
             lines = [line for line in new if find_quote(conflict.said_words, line.text)] or new
             record = self._records[conflict.decision]
             if not self._counts(conflict.decision) or self._was_decided_later(conflict.decision, lines[-1]):
                 continue
-            log.info("%s may go against %s", [line.id for line in lines], conflict.decision)
-            about = About("against_a_decision", tuple(state.lines[line.id] for line in lines), record)
-            self._conflicts[conflict.decision] = _Reason(about, lines[-1].end, lines[-1].end)
+            exchange = tuple(state.lines[line.id] for line in lines)
+            if known := self._conflicts.get(conflict.decision):
+                if known.looks:
+                    continue
+                # First somebody proposes it, and then somebody agrees.
+                exchange = (*known.about.said, *(line for line in exchange if line not in known.about.said))
+            log.info("%s may go against %s", [line.id for line in exchange], conflict.decision)
+            about = About("against_a_decision", exchange, record)
+            self._conflicts[conflict.decision] = _Reason(about, exchange[-1].end, exchange[-1].end)
 
     def _was_decided_later(self, decision: str, line: Line) -> bool:
         """Talk that led to a decision can't go against it."""
