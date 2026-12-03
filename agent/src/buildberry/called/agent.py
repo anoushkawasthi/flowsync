@@ -9,7 +9,7 @@ import time
 from collections.abc import Callable, Mapping
 from uuid import uuid4
 
-from ..answer import Answered, Asked, write_answer
+from ..answer import Answered, Asked, LookedUp, open_jobs, write_answer
 from ..bus import Bus
 from ..claude import Claude
 from ..contracts.base import Pattern
@@ -33,8 +33,10 @@ from ..contracts.inside import AnswerPiece, MeetingStarted, SoundReached
 from ..hand.called_on import about_the_hand
 from ..hub.state import State
 from ..hub.store import Store
+from ..notes.words import speaker_of
 from .calls import Call, CalledSettings, Calls
 from .conversation import ConversationBegan, ConversationOver
+from .greeting import greet
 from .name import agents_name, only_ruko, shape
 from .orders import NOT_CLEAR, Order, carry_out, read_order
 
@@ -171,6 +173,13 @@ class Agent:
         """What was said to it about its hand."""
         self._called_in: str | None = None
         """The line that began the conversation."""
+        self._greeted = 0
+        """How many have said hello to it."""
+        self._looked_up = LookedUp(self._settings.looked_up_minutes)
+        earlier = [meeting.id for meeting in self._store.meetings() if meeting.id != self._meeting]
+        before = (self._store.load(one) for one in reversed(earlier[: self._settings.meetings_before]))
+        self._jobs_before = open_jobs(state for state in before if state)
+        """The unfinished jobs of earlier meetings."""
         self._calls = Calls(self._settings, self._name)
         self._calls.skip(line.id for line in state.lines.values() if line.settled)
 
@@ -201,7 +210,7 @@ class Agent:
             self._called_soon.cancel()
             self._called_soon = None
         said = self._name.said(line.text)
-        if self._talking or said is None or said.kind == "stop" or self._calls.knows(line):
+        if self._talking or said is None or said.kind in ("bye", "stop") or self._calls.knows(line):
             return
         if line.settled or len(said.words.split()) > 1:
             self._is_called(line)
@@ -288,7 +297,8 @@ class Agent:
         return bool(known and call.lines and known[0].id == call.lines[0].id)
 
     def _ask(self, call: Call) -> None:
-        self._asked, self._was_meant, self._made_sure = call, None, None
+        if call.kind not in ("hello", "bye"):  # what follows a greeting in the next line is asked for the first time
+            self._asked, self._was_meant, self._made_sure = call, None, None
         self._waiting.put_nowait(call)
 
     def _think(self) -> None:
@@ -334,7 +344,7 @@ class Agent:
         started = time.monotonic()
         name = f"answer-{uuid4().hex[:12]}"
         asked = Asked(call.words, call.how, call.lines)
-        if call.how != "follow_up":  # that may well be meant for the others
+        if call.how != "follow_up" and call.kind not in ("hello", "bye"):  # the first may well be meant for the others
             self._think()
 
         def say(piece: str) -> None:
@@ -364,7 +374,10 @@ class Agent:
         )
         self._bus.publish(AnswerGiven(at=None, answer=answer))
         log.info("answered in %.1f s", time.monotonic() - started)
-        if not self._silenced:
+        if call.kind == "bye":
+            self._calls.answered(None, self._clock)
+            self._speaker = None
+        elif not self._silenced:
             self._speaker, self._asked_back = call.speaker, _asks_back(answered.text)
             self._calls.answered(call.speaker, self._clock, self._asked_back)
 
@@ -373,6 +386,11 @@ class Agent:
 
         Where the words don't tell, it's read as both at once, so that nobody waits for one after the other.
         """
+        if call.kind in ("hello", "bye"):
+            text = greet(call, self._name_of(call), self._greeted)
+            self._greeted += call.kind == "hello"
+            say(text)
+            return Answered("answer", text)
         before = self._settings.lines_before
         tries = ("order", "question") if call.kind == "order" else ("question", "order")
 
@@ -385,7 +403,16 @@ class Agent:
         order = read() if call.kind == "unfinished" else None
         for kind in tries:
             if kind == "question":
-                answered = await write_answer(self._claude, *self._look(), asked, before, say)
+                answered = await write_answer(
+                    self._claude,
+                    *self._look(),
+                    asked,
+                    before,
+                    say,
+                    lines_of_meeting=self._settings.lines_of_meeting,
+                    jobs_before=self._jobs_before,
+                    looked_up=self._looked_up,
+                )
                 if answered.kind == "answer":
                     return answered
                 if answered.kind == "not_for_me":
@@ -399,6 +426,11 @@ class Agent:
                     return None
         say(NOT_CLEAR)  # it's neither a question nor an order, and still said to the agent
         return Answered("answer", NOT_CLEAR)
+
+    def _name_of(self, call: Call) -> str | None:
+        """Who says it, by their first name, if that's known."""
+        name = speaker_of(call.lines[-1], self._store.latest()) if call.lines else None
+        return name.split()[0] if name else None
 
     def _look(self) -> tuple[State, Mapping[str, DecisionRecord]]:
         return self._store.latest(), self._store.records()

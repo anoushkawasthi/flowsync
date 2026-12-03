@@ -64,7 +64,7 @@ class TwoJobs(Server):
 
     async def _handle(self, request: httpx2.Request) -> httpx2.Response:
         asked = json.loads(request.content)
-        looks = asked["system"] == prompt(JOB, 1).text
+        looks = asked["system"][0]["text"] == prompt(JOB, 1).text
         data = json.loads(asked["messages"][0]["content"][-1]["text"])
         if looks or "said" in data:  # the rest is what somebody asked the agent
             (self.looked if looks else self.judged).append(data)

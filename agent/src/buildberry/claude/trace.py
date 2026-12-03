@@ -16,6 +16,7 @@ from ..places import data_folder
 from ..settings import Settings
 from .options import Tokens, Use
 from .quotes import Dropped
+from .tools import ToolUse
 
 log = logging.getLogger(__name__)
 
@@ -45,6 +46,7 @@ class Trace(Settings):
     outcome: Outcome
     problem: str = ""
     dropped: tuple[Dropped, ...] = ()
+    tools: tuple[ToolUse, ...] = Field(default=(), description="What this reply used or asked for.")
     first_ms: int | None = Field(description="From sending to the first piece of the reply.")
     ms: int
     tokens: Tokens

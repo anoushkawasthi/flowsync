@@ -38,6 +38,13 @@ async def test_each_card_points_to_exactly_the_lines_it_came_from(room: "Room") 
     )
 
 
+async def test_lines_that_were_read_before_give_no_new_card(room: "Room") -> None:
+    again = room.new("Send the reports every morning", "idea", ("line-1",), name="i")
+    await room.hear(1, "Reports roz subah bhejte hain.")
+    await room.hear(2, "Haan, dekhte hain.", {"new": [again]} | NOTHING_ELSE)
+    assert room.cards == {}
+
+
 NOTHING_ELSE: dict[str, Any] = {"heard": [], "decided": [], "changes": [], "withdraw": []}
 
 

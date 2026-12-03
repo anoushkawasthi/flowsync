@@ -11,6 +11,7 @@ from typing import Literal
 from ..hearing.letters import HINDI, EnglishLetters
 
 MOST_SENTENCES = 2
+MOST_IN_A_SUMMARY = 4
 NOT_DECIDED = "Iska koi record nahi mila, abhi decide nahi hua."
 """Said in place of an answer that rests on records that don't exist."""
 
@@ -18,13 +19,21 @@ _PIECE = re.compile(r".*?[,.;:!?…](?=\s)", re.S)
 _MARKS = re.compile(r"(?<!\w)[*_`#]{1,3}(?=\S)|(?<=\S)[*_`]{1,3}(?!\w)|^\s*[-•]\s+")
 """Signs that make text bold and the like. The one in `user_id` isn't such a sign."""
 
-type For = Literal["answer", "order", "not_for_me"]
+type For = Literal["answer", "order", "not_for_me", "look_up"]
+type Language = Literal["Hindi-English", "English"]
+
+_LOOK_UP = re.compile(r"look up in (Hindi-English|English): ?(\S.*)")
+_RESTS_ON = re.compile(r"(records|summary): ?(?:none|decision-[a-z0-9-]+(?:, ?decision-[a-z0-9-]+)*)")
 
 
 def spoken(text: str, words: Iterable[str] = ()) -> str:
     """The text as a voice can say it: without signs and Hindi script, and with the project's words spelled right."""
     text = re.sub(r"\s+", " ", _MARKS.sub("", text)).strip().strip('{}[]"').strip()
     return EnglishLetters(words)(text) if re.search(f"[{HINDI}]", text) else text
+
+
+def first_sentences(text: str, most: int) -> str:
+    return " ".join(re.split(r"(?<=[.!?…])\s+", text.strip())[:most])
 
 
 class Reply:
@@ -37,10 +46,13 @@ class Reply:
         self._first = ""
         self._waiting = ""
         self._sentences = 0
+        self._most = MOST_SENTENCES
         self.kind: For | None = None
         """Known once the first line has been read."""
         self.named: tuple[str, ...] = ()
         """Every record that the first line names, whether it exists or not."""
+        self.look_up: tuple[str, Language] | None = None
+        """What has to be looked up on the web, and the language to answer in."""
         self.text = ""
         """All that was given out so far."""
 
@@ -81,17 +93,24 @@ class Reply:
         if first in ("order", "not for me"):
             self.kind = "order" if first == "order" else "not_for_me"
             return
-        if not re.fullmatch(r"records: ?(?:none|decision-[a-z0-9-]+(?:, ?decision-[a-z0-9-]+)*)", first):
+        if asks := _LOOK_UP.fullmatch(first):
+            self.kind = "look_up"
+            self.look_up = (asks[2], "English" if asks[1] == "English" else "Hindi-English")
+            return
+        rests_on = _RESTS_ON.fullmatch(first)
+        if rests_on is None:
             raise ValueError(f"the first line says neither what it rests on nor anything else it may: {first[:80]}")
         self.kind = "answer"
+        if rests_on[1] == "summary":
+            self._most = MOST_IN_A_SUMMARY
         self.named = tuple(dict.fromkeys(re.findall(r"decision-[a-z0-9-]+", first)))
 
     def _give(self, piece: str) -> list[str]:
         if self.named and not self.records:
             piece = "" if self.text else NOT_DECIDED
-            self._sentences = MOST_SENTENCES - 1
+            self._sentences = self._most - 1
         piece = spoken(piece, self._words)
-        if not piece or self._sentences >= MOST_SENTENCES:
+        if not piece or self._sentences >= self._most:
             return []
         if re.search(r"[.!?…]$", piece):
             self._sentences += 1
