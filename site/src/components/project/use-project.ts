@@ -20,6 +20,7 @@ export interface Person {
 
 export const AT_MOST_MS = 3_000;
 const AGAIN_MS = 5_000;
+const QUIET_MS = 15_000;
 
 const changesOf = (live: Live) =>
   JSON.stringify([
@@ -53,7 +54,11 @@ function useAgain(live: Live, failed: boolean): number {
   useEffect(() => {
     const back = () => document.visibilityState === "visible" && setAgain((before) => before + 1);
     document.addEventListener("visibilitychange", back);
-    return () => document.removeEventListener("visibilitychange", back);
+    const timer = setInterval(back, QUIET_MS);
+    return () => {
+      document.removeEventListener("visibilitychange", back);
+      clearInterval(timer);
+    };
   }, []);
 
   useEffect(() => {

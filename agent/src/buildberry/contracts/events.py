@@ -228,12 +228,14 @@ type Feature = Annotated[
         "voice",
         "clips",
         "publish",
+        "screens",
     ],
     Field(
         description="Something this program can do now. `table`, `meet` and `recordings` are ways to start a "
         "meeting. `conflict_question`: it asks what to do when a new final decision goes against an older one. "
         "`ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. "
-        "`publish`: final decisions are saved to the project's repo."
+        "`publish`: final decisions are saved to the project's repo. `screens`: a card can have a picture of the "
+        "screen that was shared in a Google Meet call when it was said."
     ),
 ]
 
@@ -282,6 +284,31 @@ class ServerHealth(Pattern):
     )
     free_memory_mb: int = Field(ge=0)
     too_busy: bool = Field(description="True when it's too busy to hold a meeting.")
+
+
+type ScreenId = Annotated[
+    str,
+    Field(
+        pattern=r"^screen-[a-z0-9]+(-[a-z0-9]+)*$",
+        max_length=80,
+        description="Names one picture of a shared screen: `screen-`, then small letters, digits and single hyphens.",
+    ),
+]
+
+
+class Screen(Pattern):
+    """A picture of the screen somebody shared in a Google Meet call, saved because cards came of what was said then.
+
+    A page shows it from `/api/screens/<id>`. Nothing but the shared screen is in it.
+    """
+
+    id: ScreenId
+    at: Ms = Field(description="When it was on the screen first.")
+    width: int = Field(gt=0, description="In pixels.")
+    height: int = Field(gt=0, description="In pixels.")
+    cards: tuple[CardId, ...] = Field(
+        description="The cards it belongs to, oldest first. Empty once it's deleted, with the meeting's voices."
+    )
 
 
 # From the program to a page
@@ -432,6 +459,14 @@ class Health(ToPageEvent):
     server: ServerHealth
 
 
+class ScreenShown(ToPageEvent):
+    """A card got a picture of the shared screen. The same picture comes again when another card gets it too, and
+    once more with no cards when it's deleted."""
+
+    type: Literal["screen"] = "screen"
+    screen: Screen
+
+
 class Refused(ToPageEvent):
     """What this page asked for didn't happen. Only the page that asked gets it."""
 
@@ -458,6 +493,7 @@ type ToPage = Annotated[
     | HandDown
     | AnswerGiven
     | Health
+    | ScreenShown
     | Refused,
     Field(discriminator="type"),
 ]

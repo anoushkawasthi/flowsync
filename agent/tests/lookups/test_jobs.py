@@ -44,6 +44,30 @@ async def test_the_jobs_of_all_meetings() -> None:
     ]
 
 
+async def test_a_job_of_two_meetings_is_listed_once_as_it_is_in_the_newest() -> None:
+    save_meeting(
+        "meeting-new",
+        BEGAN,
+        AddCard(card="card-a", kind="job", text="Write the menu", owner="Asha", due=date(2026, 12, 4)),
+        AddCard(card="card-b", kind="job", text="Book the hall", owner="Asha"),
+        ChangeCard(card="card-b", changes=CardChanges(status="done")),
+    )
+    save_meeting(
+        "meeting-old",
+        BEGAN - timedelta(days=2),
+        AddCard(card="card-a", kind="job", text="Write the menu", owner="Asha", due=date(2026, 12, 1)),
+        AddCard(card="card-b", kind="job", text="Book the hall", owner="Asha"),
+        AddCard(card="card-c", kind="job", text="Write the menu", owner="Kabir"),
+    )
+    said = await run(JobsAsked())
+    assert said.startswith("Open jobs from 2 meetings: 2.")
+    assert [line for line in said.splitlines() if line.startswith("- ")] == [
+        '- Asha, due 2026-12-04, open: "Write the menu"',
+        '- Kabir, no due date, open: "Write the menu"',
+    ]
+    assert (await run(JobsAsked(who="Asha", open_only=False))).startswith("Asha's jobs: 2.")
+
+
 async def test_no_meeting_and_no_jobs() -> None:
     assert await run(JobsAsked()) == "No meeting is saved yet, so there are no jobs."
     save_meeting("meeting-empty", BEGAN, AddCard(card="card-a", kind="idea", text="Reuse the menu"))

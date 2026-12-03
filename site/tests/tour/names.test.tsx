@@ -15,7 +15,7 @@ vi.mock("@buildberry/contracts", async (load) => ({
   },
 }));
 
-test.each([true, false])("the names come from the brand file, moving: %s", (wide) => {
+test.each([true, false])("the names come from the brand file, moving: %s", async (wide) => {
   window.matchMedia = (media: string) =>
     ({
       media,
@@ -28,5 +28,8 @@ test.each([true, false])("the names come from the brand file, moving: %s", (wide
   for (const name of ["Plum keeps", "Pip listens", "Plum Review leaves", "Plum for Chrome", "table helper"]) {
     expect(text).toContain(name);
   }
-  expect(text).not.toMatch(/Nova|BuildBerry/);
+  const { brand } = await vi.importActual<typeof import("@buildberry/contracts")>("@buildberry/contracts");
+  for (const name of [brand.agent.name, brand.product.name]) {
+    expect(text).not.toContain(name);
+  }
 });

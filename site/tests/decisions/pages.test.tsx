@@ -282,3 +282,30 @@ test("words fill in with the voice when it's known where the clip begins, and al
   expect(faint()).toBeLessThan(all);
   await waitFor(() => expect(screen.getByRole("slider").getAttribute("aria-valuetext")).toMatch(/of 0:12$/));
 });
+
+test("a decision from Slack links to its thread in place of the voice", async () => {
+  const thread = "https://team.slack.com/archives/C01/p1764763200000100";
+  records = [...records, made("sessions", { title: "Sessions in Postgres" }, { thread })];
+  go("/decision?id=decision-sessions");
+  render(<DecisionPage />);
+  const link = await screen.findByRole("link", { name: "Open the thread" });
+  expect(link.getAttribute("href")).toBe(thread);
+  expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  expect(screen.getByRole("heading", { name: "Decided in Slack" })).toBeTruthy();
+  expect(screen.queryByText("Hear it being decided")).toBeNull();
+});
+
+test("a thread address that isn't https on slack.com is no link", async () => {
+  for (const [n, thread] of [
+    "http://team.slack.com/archives/C01/p1",
+    "https://slack.com.evil.example/archives/C01/p1",
+    "javascript:alert(1)",
+  ].entries()) {
+    cleanup();
+    records = [...Object.values(RECORDS), made(`odd-${n}`, { title: `Odd ${n}` }, { thread })];
+    go(`/decision?id=decision-odd-${n}`);
+    render(<DecisionPage />);
+    await screen.findByRole("heading", { name: `Odd ${n}` });
+    expect(screen.queryByRole("link", { name: "Open the thread" })).toBeNull();
+  }
+});

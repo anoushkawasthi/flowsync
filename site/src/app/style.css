@@ -333,6 +333,8 @@ button.node.dim { opacity: .25; }
   .up .slot .speech { font-size: 1.53125rem; }
   .talk { font-size: 1rem; }
   .live .rec { padding: 1rem; }
+  .rec header { flex-wrap: wrap; row-gap: 0; }
+  .rec .tools { flex-wrap: wrap; justify-content: flex-end; max-width: calc(100% + 0.625rem); }
   .rows .lit { margin: 0 -1rem; padding: 0 1rem; }
   .tool span { display: none; }
   .site { flex-direction: column; flex-wrap: nowrap; }

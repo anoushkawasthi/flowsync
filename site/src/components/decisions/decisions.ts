@@ -157,10 +157,23 @@ const NO_CLIP: Record<NonNullable<DecisionMoment["no_clip"]>, string> = {
 /** Either a clip to play, or why there's none. */
 export type Voice = { clip: string } | { why: string };
 
-export function voiceOf({ private: { moment } }: DecisionRecord): Voice {
+export function voiceOf({ private: { moment, thread } }: DecisionRecord): Voice {
+  if (!moment && thread) return { why: "It was decided in a Slack thread, so there’s nothing to hear." };
   if (!moment) return { why: "It was typed and never said aloud, so there’s nothing to hear." };
   if (moment.clip) return { clip: `/api/clips/${encodeURIComponent(moment.clip)}` };
   return { why: NO_CLIP[moment.no_clip ?? "failed"] };
+}
+
+/** The Slack thread it was decided in, if its address is an https one on slack.com. Anything else isn't a link. */
+export function threadOf({ private: { thread } }: DecisionRecord): string | null {
+  if (!thread) return null;
+  try {
+    const url = new URL(thread);
+    const slack = url.hostname === "slack.com" || url.hostname.endsWith(".slack.com");
+    return url.protocol === "https:" && slack && !url.username && !url.password ? url.href : null;
+  } catch {
+    return null;
+  }
 }
 
 export const isBeingCut = ({ private: { moment } }: DecisionRecord) => moment?.no_clip === "being_cut";

@@ -17,6 +17,7 @@
 | `RecordWritten` | Saves it, then publishes `RecordSaved` |
 | `ClipCut` | Notes it in the record, then publishes `RecordSaved`. `RecordWritten` never changes a clip |
 | `ForgetTalk` | Deletes what was said in old meetings. Their boards and decisions stay |
+| `ScreenShown` | Shows it. `screens/` keeps the pictures, so the meeting doesn't change |
 | `SoundHealth`, `ServiceHealth`, `Money` | Puts them together into `Health`, every second |
 | Any request of a page, such as `EndMeeting`, with a new request ID | The same as if a page had asked |
 

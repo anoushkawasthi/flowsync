@@ -21,10 +21,18 @@ export function BoardPage() {
     current || !live.ready ? null : `/api/meetings/${encodeURIComponent(wanted)}`,
     live.connected,
   );
-  const { connected, features } = live;
+  const { connected, features, screens } = live;
   const past = useMemo(
-    () => (value ? { ...saved(value), connected, features: features.filter((one) => one === "clips") } : EMPTY),
-    [value, connected, features],
+    () =>
+      value
+        ? {
+            ...saved(value),
+            connected,
+            features: features.filter((one) => one === "clips" || one === "screens"),
+            screens,
+          }
+        : EMPTY,
+    [value, connected, features, screens],
   );
 
   const toMeetings = () => {

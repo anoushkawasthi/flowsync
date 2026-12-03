@@ -1,7 +1,9 @@
 // The right side of the board: every item of this meeting in its numbered place.
 
+import type { CardId, Screen } from "@buildberry/contracts";
 import Link from "next/link";
 import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ScreenPicture } from "@/components/screens/screens";
 import { Mark } from "@/components/shared/bar";
 import { Icon } from "@/components/shared/icon";
 import { Words } from "@/components/shared/title";
@@ -17,6 +19,8 @@ import { Voices } from "./voices";
 interface Props {
   live: Live;
   scene: Scene;
+  /** Pictures of a shared screen, by card. */
+  screens: Record<CardId, Screen>;
   readOnly: boolean;
   open: number | null;
   /** The place that a link named. It's marked until `onMarked`. */
@@ -38,7 +42,7 @@ function roomFor(number: number): { room: number; up: boolean } {
 }
 
 export function Record(props: Props) {
-  const { live, scene, readOnly, open, marked, ask } = props;
+  const { live, scene, screens, readOnly, open, marked, ask } = props;
   const { onMarked, onOpen, onPage, onBack, onLeave, onVoicesDeleted } = props;
   const { meeting } = live;
   const close = useCallback(() => onOpen(null), [onOpen]);
@@ -77,6 +81,7 @@ export function Record(props: Props) {
             <Item
               key={number}
               row={row}
+              screen={screens[row.card.id] ?? null}
               behind={scene.agent.behind || readOnly}
               open={open === row.number}
               marked={marked === row.number}
@@ -137,6 +142,7 @@ export function Record(props: Props) {
 
 interface ItemProps {
   row: Row;
+  screen: Screen | null;
   behind: boolean;
   open: boolean;
   marked: boolean;
@@ -147,7 +153,7 @@ interface ItemProps {
   children: (place: RefObject<HTMLLIElement | null>) => ReactNode;
 }
 
-function Item({ row, behind, open, marked, ask, onMarked, onOpen, onBack, children }: ItemProps) {
+function Item({ row, screen, behind, open, marked, ask, onMarked, onOpen, onBack, children }: ItemProps) {
   const place = useRef<HTMLLIElement>(null);
   const { look, undo } = row;
   useLayoutEffect(() => {
@@ -174,6 +180,7 @@ function Item({ row, behind, open, marked, ask, onMarked, onOpen, onBack, childr
         <Words title={row.title} />
       </button>
       <span className="end">
+        {screen && <ScreenPicture key={screen.id} screen={screen} name={row.card.text} />}
         {undo !== null && !behind && (
           <button
             className="undo"

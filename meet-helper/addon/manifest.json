@@ -1,10 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "Join and raised hand for Google Meet",
-  "version": "1.1",
-  "description": "Joins the call that the agent is asked into, and presses Google Meet's own hand button when the agent's hand goes up or down.",
+  "name": "Join, raised hand and shared screen for Google Meet",
+  "version": "1.2",
+  "description": "Joins the call that the agent is asked into, presses Google Meet's own hand button when the agent's hand goes up or down, and takes pictures of a shared screen for the board's cards.",
   "permissions": ["nativeMessaging", "scripting"],
   "host_permissions": ["https://meet.google.com/*"],
   "background": { "service_worker": "worker.js" },
-  "content_scripts": [{ "matches": ["https://meet.google.com/*"], "js": ["meet.js", "page.js"] }]
+  "content_scripts": [{ "matches": ["https://meet.google.com/*"], "js": ["meet.js", "page.js", "screen.js", "shots.js"] }]
 }

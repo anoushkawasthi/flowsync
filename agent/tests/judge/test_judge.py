@@ -119,3 +119,33 @@ async def test_nothing_is_sent_when_there_is_nothing_to_compare() -> None:
         assert (await judge_statement(claude, SAID, unsettled)).verdict == "fine"
         assert (await judge_change(claude, sample().model_copy(update={"files": (picture,)}))).verdict == "not_sure"
     assert claude_server.asked == []
+
+
+def asked_models(claude_server: Server) -> list[str]:
+    return [asked["model"] for asked in claude_server.asked]
+
+
+async def test_an_empty_first_look_asks_nothing_more() -> None:
+    claude_server = server()
+    async with claude_server.claude() as claude:
+        assert (await judge_change(claude, sample())).verdict == "fine"
+    assert asked_models(claude_server) == ["claude-haiku-5-5"]
+
+
+@pytest.mark.parametrize(
+    "first",
+    [
+        json.dumps({"against": [CODE]}),
+        json.dumps({"against": [CODE | {"sure": False}]}),
+        json.dumps({"against": [CODE | {"code_words": "not there"}]}),
+        "{",
+    ],
+    ids=["listed", "unsure", "wrong quote", "broken"],
+)
+async def test_anything_but_an_empty_first_look_goes_on_to_the_judge(first: str) -> None:
+    claude_server = Server([Reply((first,)), Reply((json.dumps({"against": []}),))])
+    async with claude_server.claude() as claude:
+        assert (await judge_change(claude, sample())).verdict == "fine"  # the second reply counts alone
+    assert asked_models(claude_server) == ["claude-haiku-5-5", "claude-sonnet-5-5"]
+    looked, judged = claude_server.asked
+    assert looked["messages"] == judged["messages"] and looked["system"] == judged["system"]

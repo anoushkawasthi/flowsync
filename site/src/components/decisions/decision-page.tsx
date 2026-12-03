@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useMemo } from "react";
 import { recordTitle } from "@/components/board/scene";
+import { ScreensOf } from "@/components/screens/screens-of";
 import { Bar } from "@/components/shared/bar";
 import { Lost } from "@/components/shared/lost";
 import { Words } from "@/components/shared/title";
@@ -12,7 +13,7 @@ import { type Live, saved } from "@/lib/live";
 import { type AskProgram, useLive, useSaved } from "@/lib/use-live";
 import { clock, weekday } from "@/lib/words";
 import { Clip } from "./clip";
-import { idOf, meetingOf, type Said, secondsOf, talkOf } from "./decisions";
+import { idOf, meetingOf, type Said, secondsOf, talkOf, threadOf } from "./decisions";
 import { CANT_REACH } from "./decisions-page";
 import { Facts } from "./facts";
 import { Moves } from "./moves";
@@ -52,6 +53,7 @@ function Decision({ id, record, decisions, live, ask }: Props) {
   const talk = record ? talkOf(record, isCurrent ? live : past) : [];
   // Lines of the talk, or an owner on its card, can come without the record changing.
   const things = JSON.stringify([record, talk.length]);
+  const thread = record ? threadOf(record) : null;
 
   return (
     <Moves page={`decision ${id}`} className="site" ready={record !== undefined} things={things}>
@@ -81,11 +83,31 @@ function Decision({ id, record, decisions, live, ask }: Props) {
             <Clash record={record} all={records} />
             <section className="slot quiet">
               <i className="bg" />
-              <h2>{record.private.moment ? "Hear it being decided" : "How it was decided"}</h2>
-              <Clip record={record} connected={live.connected}>
-                {(at) => talk.length > 0 && <Talk record={record} talk={talk} at={at} />}
-              </Clip>
+              {thread ? (
+                <>
+                  <h2>Decided in Slack</h2>
+                  <p className="no-voice">
+                    It was written in a thread, not said aloud.{" "}
+                    <a className="link" href={thread} target="_blank" rel="noopener noreferrer">
+                      Open the thread
+                    </a>
+                  </p>
+                </>
+              ) : (
+                <>
+                  <h2>{record.private.moment ? "Hear it being decided" : "How it was decided"}</h2>
+                  <Clip record={record} connected={live.connected}>
+                    {(at) => talk.length > 0 && <Talk record={record} talk={talk} at={at} />}
+                  </Clip>
+                </>
+              )}
             </section>
+            <ScreensOf
+              record={record}
+              meeting={meeting?.id ?? null}
+              cards={isCurrent ? live.cards : (past?.cards ?? [])}
+              live={live}
+            />
             <After record={record} meeting={meeting?.id ?? null} />
           </>
         )}
