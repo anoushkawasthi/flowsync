@@ -48,6 +48,14 @@ most_tokens = 1000
 seconds = 10
 searches = 2
 
+# Says what was found out about the project, after the program has looked it up.
+[jobs.project]
+model = "claude-haiku-5-5"
+effort = "low"
+thinking = false
+most_tokens = 500
+seconds = 8
+
 [jobs.orders]
 model = "claude-sonnet-5-5"
 effort = "low"

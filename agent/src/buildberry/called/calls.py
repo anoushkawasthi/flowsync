@@ -30,7 +30,6 @@ class CalledSettings(Settings):
     stop_seconds: float = Field(ge=0)
     lines_before: int = Field(ge=0)
     lines_of_meeting: int = Field(ge=0)
-    meetings_before: int = Field(ge=0)
     looked_up_minutes: float = Field(ge=0)
 
 
@@ -212,7 +211,8 @@ class Calls:
     def _goes_on(self, begun: Call, line: Line) -> bool:
         after = line.start - begun.lines[-1].end
         # After its name alone, people may also have gone on talking to each other.
-        for_it = shape(line.text) is not None or tells_to_stop(line.text)
+        ends = split(in_sentences(line.text))[0] == "end"
+        for_it = ends or shape(line.text) is not None or tells_to_stop(line.text)
         if line.speaker != begun.speaker:
             return begun.kind == "bare" and after <= self._settings.pause_seconds * 1000 and for_it
         return after <= self._patience(begun) and (begun.kind != "bare" or for_it)
