@@ -3,6 +3,7 @@
 
 import { Component, createRef, type ReactNode } from "react";
 import * as motion from "@/lib/motion";
+import { isDoing } from "./mark";
 import { keyOf, type Scene } from "./scene";
 
 interface Props {
@@ -38,7 +39,13 @@ export class Moves extends Component<Props> {
 
 /** If two things happen together, the one that needs an answer moves, and the other is just there. */
 export function play(root: HTMLElement, from: Scene, to: Scene, was: motion.Before) {
-  if (from.agent.word !== to.agent.word) motion.agent(root, was, from.agent.face !== to.agent.face);
+  if (from.agent.word !== to.agent.word) {
+    const flows = isDoing(from.agent.face) && isDoing(to.agent.face);
+    motion.agent(root, was, {
+      face: !flows && from.agent.face !== to.agent.face,
+      under: from.agent.under !== to.agent.under,
+    });
+  }
 
   const [old, slot] = [from.slot, to.slot];
   const newSlot = slot?.id !== old?.id;

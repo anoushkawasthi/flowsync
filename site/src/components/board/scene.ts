@@ -207,7 +207,7 @@ function agentOf(live: Live): AgentLook {
   if (sound?.state === "reconnecting")
     return look("Reconnecting", "off", "Sound is kept for 60 seconds", "warning", true);
   if (sound?.state === "catching_up") {
-    return look("Catching up", "thinking", `Hearing the last ${spell(sound.behind)}`, null, true);
+    return look("Catching up", "off", `Hearing the last ${spell(sound.behind)}`, null, true);
   }
   if (live.agent === "not_listening") return look("Paused", "off", "Not listening, nothing is saved", "pause");
   if (live.agent === "speaking") return look("Speaking", "speaking");

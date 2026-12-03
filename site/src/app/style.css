@@ -78,7 +78,7 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .live { display: flex; flex-wrap: wrap; align-items: stretch; height: 100vh; min-height: 52rem; }
 .live .stage { flex: 999 1 38.75rem; min-width: 0; display: flex; flex-direction: column; padding: 1.875rem 1.5rem 1.625rem; }
 .live .rec { flex: 1 1 30rem; max-width: 35rem; min-width: 0; padding: 1.375rem 2rem 1rem; display: flex; flex-direction: column; }
-.agent { display: flex; align-items: center; gap: 1.125rem; padding: 0 1.5rem; }
+.agent { --mark: 6rem; display: flex; align-items: center; gap: 1.125rem; padding: 0 1.5rem; }
 .agent .state { font-size: 2.4375rem; font-weight: 700; line-height: 1; letter-spacing: -.02em; }
 .agent .who { font-size: 1rem; color: var(--soft); margin-top: 4px; line-height: 1.2; }
 .agent .acts { margin-left: auto; display: flex; gap: 0.5rem; }
@@ -132,15 +132,18 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .point .sum dd { font-size: 6.8125rem; font-weight: 700; line-height: .95; letter-spacing: -.04em; }
 .point .lost { margin-top: 1.75rem; font-size: 1.09375rem; color: var(--soft); }
 .disc { position: relative; flex: none; }
-.face { display: flex; align-items: center; justify-content: center; gap: .5rem; width: 4.75rem; height: 4.75rem; border-radius: 50%; background: var(--strong); color: #fff; font-size: 1.96875rem; }
-.face b { width: .5625rem; height: 2.5rem; border-radius: 1rem; background: currentColor; }
-.face b:first-child { height: 1.25rem; }
-.face b:last-child { height: 1.75rem; }
-.speaking b { height: 2.75rem; }
-.speaking b:first-child { height: 1.75rem; }
-.speaking b:last-child { height: 2.25rem; }
-.face.thinking b, .face.off b { height: .5625rem; }
-.face.hand, .face.speaking { background: var(--yellow); color: var(--on-yellow); }
+.face { display: flex; align-items: center; justify-content: center; gap: calc(var(--mark) * .105); width: var(--mark); height: var(--mark); border-radius: 50%; background: var(--strong); color: #fff; font-size: calc(var(--mark) * .414); }
+.face b { width: calc(var(--mark) * .118); height: calc(var(--mark) * .526); border-radius: 1rem; background: currentColor; }
+.face b:first-child { height: calc(var(--mark) * .263); }
+.face b:last-child { height: calc(var(--mark) * .368); }
+.face.off b { height: calc(var(--mark) * .118); }
+.face.hand { background: var(--yellow); color: var(--on-yellow); }
+.face.moving { display: block; background: none; border-radius: 0; overflow: visible; }
+.moving .body { fill: var(--strong); }
+.moving .around { fill: var(--strong-text); opacity: .16; }
+.moving .hole { fill: var(--paper); }
+.moving g { fill: var(--strong-text); }
+.moving .on { fill: #fff; }
 .face.off { background: var(--side-deep); color: var(--soft); }
 .disc .flag { position: absolute; right: -.3rem; bottom: -.3rem; width: 2rem; height: 2rem; border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; font-size: 0.84375rem; }
 
@@ -195,18 +198,7 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .side { --fill: var(--side); position: relative; z-index: 1; }
 .stage { position: relative; }
 .up .stage { z-index: 2; }
-/* the agent's own state is the only thing on the board that keeps moving */
-.listening b { animation: level 2.4s ease-in-out infinite alternate; }
-.thinking b { animation: think 1.2s ease-in-out infinite; }
-.speaking b { animation: level .42s ease-in-out infinite alternate; }
-.face b:nth-child(2) { animation-delay: -.7s; }
-.face b:nth-child(3) { animation-delay: -1.3s; }
-.thinking b:nth-child(2) { animation-delay: .16s; }
-.thinking b:nth-child(3) { animation-delay: .32s; }
-@keyframes level { from { transform: scaleY(1); } to { transform: scaleY(.6); } }
-@keyframes think { 0%, 60%, 100% { transform: none; } 30% { transform: translateY(-.5rem); } }
 @media (prefers-reduced-motion: reduce) {
-  .face b { animation: none; }
   .btn, .tool, .speech span { transition: none; }
 }
 
@@ -234,7 +226,7 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
   .point .sum dd { font-size: 3.40625rem; }
   .live .stage { flex-basis: 100%; padding: 1rem 0.75rem; }
   .agent, .point, .talk { padding-left: 0.5rem; padding-right: 0.5rem; }
-  .agent { flex-wrap: wrap; gap: 0.75rem; }
+  .agent { --mark: 4.75rem; flex-wrap: wrap; gap: 0.75rem; }
   .agent .state { font-size: 1.6875rem; }
   .agent .acts { margin: 0; width: 100%; }
   .agent .acts .btn { flex: 1; }

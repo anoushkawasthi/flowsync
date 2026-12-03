@@ -28,7 +28,7 @@ npm run dev
 
 ## Sound at the table
 
-*Everyone agreed, start* opens the page's microphone and then starts the meeting. The microphone stays open when the page goes on to the board, which shows how loud it is. The browser only allows a microphone at an `https` address or on `localhost`.
+*Everyone agreed, start* opens the page's microphone and then starts the meeting. The microphone stays open when the page goes on to the board, where the bars of the agent's mark move with it. The browser only allows a microphone at an `https` address or on `localhost`.
 
 When something is wrong, the board says it under the agent's name:
 
@@ -40,7 +40,19 @@ When something is wrong, the board says it under the agent's name:
 | No page has it, as after a reload | *Use this one* opens it |
 | The browser doesn't let the page make sound | A press anywhere on the page allows it |
 
-A meeting in Google Meet doesn't use the page's microphone. The place is on Start while the meeting room works, and `deploy/meet/README.md` describes that room.
+A meeting in Google Meet doesn't use the page's microphone. The place is on Start while the meeting room works. A button there opens the agent's browser in that room, where somebody puts in the call's link and presses *Join* before the meeting starts. `deploy/meet/README.md` describes the room.
+
+## The agent's mark
+
+It shows what the agent does, so nobody has to read the word beside it:
+
+| State | What it looks like |
+|---|---|
+| Listening | An open ring. The bars in it follow the microphone |
+| Thinking | The ring is gone, and five balls go round in its place |
+| Speaking | A wide, filled shape with rings around it. Its bars beat with each word that's heard |
+
+One turns into the other in a single move. With *reduce motion* on, each state is a still picture. A raised hand, muted, paused and reconnecting are still too.
 
 ## How it's built
 
@@ -50,6 +62,7 @@ A meeting in Google Meet doesn't use the page's microphone. The place is on Star
 | `src/lib/connection.ts` | The line to the program. It opens again by itself and then gets everything there is to show |
 | `src/lib/sound/table.ts`, `src/lib/use-sound.tsx` | The microphone and speaker of a meeting at the table, one for all pages |
 | `src/components/board/scene.ts` | What the board shows, worked out from that. No drawing |
+| `src/components/board/mark.tsx` | The agent's mark while it listens, thinks and speaks |
 | `src/components/board/moves.tsx`, `src/lib/motion.ts` | What moves when one scene becomes the next |
 | `src/app/style.css` | The look from `design/look/`. `controls.css` has what the pages need beyond it |
 
