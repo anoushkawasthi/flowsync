@@ -3,5 +3,6 @@
   "agent": { "name": "Nova", "label": "meeting agent" },
   "site": { "name": "BuildBerry Board", "label": "decision site" },
   "pr_check": { "name": "BuildBerry Review", "label": "pull request check" },
-  "extension": { "name": "BuildBerry for VS Code", "label": "VS Code extension" }
+  "extension": { "name": "BuildBerry for VS Code", "label": "VS Code extension" },
+  "chrome_extension": { "name": "BuildBerry for Chrome", "label": "Chrome extension" }
 }

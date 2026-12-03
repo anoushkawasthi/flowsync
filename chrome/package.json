@@ -1,0 +1,23 @@
+{
+  "name": "buildberry-chrome",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "brand": "node scripts/brand.mjs",
+    "lint": "node scripts/brand.mjs --check && biome check",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node scripts/build.mjs",
+    "package": "npm run brand && node scripts/build.mjs --zip"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "^2.6.9",
+    "@buildberry/contracts": "file:../contracts",
+    "@types/chrome": "^0.3.9",
+    "@types/node": "^22.20.7",
+    "esbuild": "^0.28.2",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
+  }
+}

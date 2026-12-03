@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main>
+    <img class="mark" src="icons/mark.svg" alt="">
+    <h1>Settings</h1>
+    <form novalidate>
+      <label for="address">Address of the board</label>
+      <div class="row">
+        <input id="address" type="url" inputmode="url" autocomplete="url" spellcheck="false"
+          placeholder="https://board.example.com" aria-describedby="hint status">
+        <button class="btn" type="submit">Save</button>
+      </div>
+      <p id="hint" class="hint">Use https. Only an address on this computer, such as http://localhost:8790, can use http.</p>
+      <p id="status" role="status"></p>
+    </form>
+  </main>
+  <script src="options.js"></script>
+</body>
+</html>
