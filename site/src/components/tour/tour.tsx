@@ -74,15 +74,31 @@ export function Tour() {
         </Link>
       </header>
       <section className="lead">
-        <h1>{brand.product.name} keeps what your team decides.</h1>
-        <p>
-          {brand.agent.name} listens to a meeting, writes down each decision, and brings it back when somebody goes
-          against it. Scroll to follow one decision.
-        </p>
+        <div className="intro">
+          <p className="eyebrow">
+            <span className="dot" aria-hidden="true" />
+            {brand.agent.name}, the {brand.agent.label}
+          </p>
+          <h1>
+            {brand.product.name} keeps <em>what your team decides.</em>
+          </h1>
+          <p className="sub">
+            {brand.agent.name} listens to a meeting, writes down each decision, and brings it back when somebody goes
+            against it. Scroll to follow one decision.
+          </p>
+        </div>
+        <div className="actions">
+          <Link className="btn y" href="/">
+            Start a meeting
+          </Link>
+          <a className="btn" href="#story">
+            Follow one decision
+          </a>
+        </div>
       </section>
-      <div className="story">
+      <div className="story" id="story">
         <ol ref={story}>
-          {SCENES.map((scene) => (
+          {SCENES.map((scene, index) => (
             <li
               key={scene.id}
               data-scene={scene.id}
@@ -91,6 +107,10 @@ export function Tour() {
               style={{ "--track": `${scene.track}vh` } as CSSProperties}
             >
               <div className="words">
+                <p className="count" aria-hidden="true">
+                  {String(index + 1).padStart(2, "0")}
+                  <span> / {String(SCENES.length).padStart(2, "0")}</span>
+                </p>
                 <h2>{scene.title}</h2>
                 <p>{scene.words}</p>
                 <ul className="said">
