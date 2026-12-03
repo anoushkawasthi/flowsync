@@ -125,6 +125,35 @@ type FinalChoice = Annotated[
 ]
 
 
+class OlderDecision(Pattern):
+    """A final decision that a newer one doesn't go together with."""
+
+    record: DecisionId = Field(description="Its record. A card on the board that stands for it has the same one.")
+    title: Text
+    decided_at: When = Field(description="When the team decided it.")
+    reason: Text = Field(description="Why the two don't go together, in one or two sentences.")
+
+
+class ConflictQuestion(Pattern):
+    """Somebody made a decision final that goes against an older one, so the board asks what to do."""
+
+    id: QuestionId
+    card: CardId = Field(description="The decision that was just made final.")
+    against: tuple[OlderDecision, ...] = Field(
+        min_length=1, description="The older decisions it goes against. One answer is for all of them."
+    )
+
+
+type ConflictChoice = Annotated[
+    Literal["replace", "keep_both", "cancel"],
+    Field(
+        description="`replace`: the new decision takes the place of the older ones. `keep_both`: all of them stay "
+        "final, and their records name each other. `cancel`: the new card goes back to what it was before it was "
+        "made final."
+    ),
+]
+
+
 type HandReason = Annotated[
     Literal["against_a_decision", "no_owner", "left_open"],
     Field(
@@ -188,10 +217,22 @@ type AgentState = Annotated[
 
 
 type Feature = Annotated[
-    Literal["table", "meet", "recordings", "final_question", "ask", "hand", "voice", "clips", "publish"],
+    Literal[
+        "table",
+        "meet",
+        "recordings",
+        "final_question",
+        "conflict_question",
+        "ask",
+        "hand",
+        "voice",
+        "clips",
+        "publish",
+    ],
     Field(
         description="Something this program can do now. `table`, `meet` and `recordings` are ways to start a "
-        "meeting. `ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. "
+        "meeting. `conflict_question`: it asks what to do when a new final decision goes against an older one. "
+        "`ask`: it can be asked things. `voice`: it can speak. `clips`: decisions can be heard. "
         "`publish`: final decisions are saved to the project's repo."
     ),
 ]
@@ -269,6 +310,7 @@ class Snapshot(ToPageEvent):
     gaps: tuple[Gap, ...]
     suggestions: tuple[Suggestion, ...] = Field(description="The open ones.")
     final_questions: tuple[FinalQuestion, ...] = Field(description="The open ones.")
+    conflict_questions: tuple[ConflictQuestion, ...] = Field(default=(), description="The open ones.")
     hand: Hand | None = Field(description="The raised hand, or null if it's down.")
     answers: tuple[Answer, ...] = Field(description="All of this meeting's, oldest first.")
     agent: AgentState
@@ -336,6 +378,26 @@ class FinalQuestionAnswered(ToPageEvent):
     )
 
 
+class ConflictQuestionAsked(ToPageEvent):
+    """The board asks "replace, keep both, or cancel?".
+
+    The same question comes again when one of the older decisions no longer counts, and when its answer was undone.
+    """
+
+    type: Literal["conflict_question"] = "conflict_question"
+    question: ConflictQuestion
+
+
+class ConflictQuestionAnswered(ToPageEvent):
+    """A conflict question is closed. What the answer does to the cards and links comes as `step`s."""
+
+    type: Literal["conflict_answer"] = "conflict_answer"
+    question: QuestionId
+    answer: ConflictChoice | None = Field(
+        description="Null if it closed without an answer, such as when the new card was withdrawn."
+    )
+
+
 class HandUp(ToPageEvent):
     """The agent raised its hand."""
 
@@ -390,6 +452,8 @@ type ToPage = Annotated[
     | AgentChanged
     | FinalQuestionAsked
     | FinalQuestionAnswered
+    | ConflictQuestionAsked
+    | ConflictQuestionAnswered
     | HandUp
     | HandDown
     | AnswerGiven
@@ -517,6 +581,15 @@ class AnswerFinal(FromPageEvent):
     answer: FinalChoice
 
 
+class AnswerConflict(FromPageEvent):
+    """Answer "replace, keep both, or cancel?". Undoing any step of the answer undoes the whole answer."""
+
+    type: Literal["answer_conflict"] = "answer_conflict"
+    by: str | None = Field(default=None, description="Who is answering, or null if the page doesn't know.")
+    question: QuestionId
+    answer: ConflictChoice
+
+
 class CallOnHand(FromPageEvent):
     """Let the agent say what its hand is up for."""
 
@@ -543,6 +616,7 @@ type FromPage = Annotated[
     | Ask
     | StopSpeaking
     | AnswerFinal
+    | AnswerConflict
     | CallOnHand
     | DismissHand,
     Field(discriminator="type"),

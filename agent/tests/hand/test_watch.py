@@ -213,9 +213,11 @@ async def test_it_doesnt_go_up_for_something_long_past(room: "Room") -> None:
     assert room.hand is None
 
 
-async def test_it_stays_down_when_the_decision_is_replaced_meanwhile(room: "Room") -> None:
+@pytest.mark.parametrize("values", [{"status": "withdrawn"}, {"status": "replaced", "replaced_by": "decision-redis"}])
+async def test_it_stays_down_when_the_decision_no_longer_counts(room: "Room", values: dict[str, str]) -> None:
     await room.plan_against_it()
-    await room.write(sessions_record(status="withdrawn"))
+    await room.write(sessions_record(id="decision-redis", title="Redis", choice="Sessions are in Redis."))
+    await room.write(sessions_record(**values))
     await room.silence(20, 25)
     assert room.hand is None
 

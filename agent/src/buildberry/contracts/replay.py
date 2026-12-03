@@ -83,6 +83,13 @@ class Replay:
         copy._steps, copy._edits = list(self._steps), list(self._edits)
         return copy
 
+    def last_step_on(self, target: str, fields: Set[str]) -> int | None:
+        """The number of the last step that changed one of these fields of a card or link, or None if none did."""
+        for number in range(len(self._edits), 0, -1):
+            if any(edit.target == target and edit.field in fields for edit in self._edits[number - 1]):
+                return number
+        return None
+
     def check(self, action: StepAction, author: Author, records: Mapping[str, SharedDecision]) -> None:
         """Raise `StepRefused` if this author may not do this now.
 
