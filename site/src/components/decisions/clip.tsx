@@ -7,6 +7,9 @@ import { voiceOf } from "./decisions";
 
 const time = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, "0")}`;
 
+/** Seconds that a key moves the voice by. The bar's own steps are too small to notice. */
+const STEPS: Record<string, number> = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 };
+
 const BROKEN = "The voice can’t be opened right now. The words are kept.";
 
 interface Props {
@@ -111,6 +114,12 @@ function Player({ src, children }: { src: string; children?: Props["children"] }
             value={at}
             disabled={!length}
             onChange={(event) => seek(Number(event.target.value))}
+            onKeyDown={(event) => {
+              const by = STEPS[event.key];
+              if (!by) return;
+              event.preventDefault();
+              seek(Math.min(length, Math.max(0, at + by)));
+            }}
           />
         </div>
         <span className="time" style={length ? undefined : { visibility: "hidden" }}>

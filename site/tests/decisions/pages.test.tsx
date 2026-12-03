@@ -246,6 +246,21 @@ test("a clip that can't be opened has no player either", async () => {
   expect(screen.queryByRole("button", { name: "Play the clip" })).toBeNull();
 });
 
+test("the arrow keys move the voice, and stop at its ends", async () => {
+  await open("rest-api");
+  const audio = document.querySelector("audio") as HTMLAudioElement;
+  Object.defineProperty(audio, "duration", { configurable: true, value: 2 });
+  fireEvent.loadedMetadata(audio);
+  const bar = screen.getByRole("slider");
+  const at = () => bar.getAttribute("aria-valuetext");
+  fireEvent.keyDown(bar, { key: "ArrowLeft" });
+  expect(at()).toBe("0:00 of 0:02");
+  fireEvent.keyDown(bar, { key: "ArrowRight" });
+  expect(at()).toBe("0:01 of 0:02");
+  for (let press = 0; press < 3; press++) fireEvent.keyDown(bar, { key: "ArrowRight" });
+  expect(at()).toBe("0:02 of 0:02");
+});
+
 test("words fill in with the voice when it's known where the clip begins, and all stay when it isn't", async () => {
   const { start, end } = RECORDS["decision-rest-api"].private.moment as DecisionMoment;
   const faint = () => document.querySelectorAll(".later").length;
