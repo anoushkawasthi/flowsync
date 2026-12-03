@@ -183,6 +183,7 @@ class _Conversation(Conversation):
                 self._part(words, settled=place < complete)
                 for place, group in enumerate(groups)
                 if (words := [token for token in group if token.text not in _ENDS])
+                and any(letter.isalnum() for token in words for letter in token.text)  # a mark alone isn't talk
             ]
         )
         del self._final[: sum(len(group) for group in groups[:complete])]

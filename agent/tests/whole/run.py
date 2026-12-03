@@ -40,6 +40,8 @@ from .meeting import SOUND, TIMES, RightCard, SpokenLine, WholeMeeting, the_meet
 
 PORT = int(os.environ.get("BUILDBERRY_HUB_PORT", "20400"))
 PIECE = MICROPHONE_RATE * PIECE_MS // 1000
+ECHO, ECHO_SECONDS = 0.1, 0.06
+"""How much of the agent's voice gets back into the microphone, and how much later. A browser takes out most of it."""
 THINKS_SECONDS = 3.0
 """How long a person takes to answer "Final?"."""
 NO_ANSWER_SECONDS = 15.0
@@ -103,7 +105,7 @@ class _Playing:
     def heard_ms(self, now: float) -> int:
         if self.began is None:
             return 0
-        return min(round((now - self.began) * 1000), len(self.samples) * 1000 // (VOICE_RATE * 2))
+        return min(max(round((now - self.began) * 1000), 0), len(self.samples) * 1000 // (VOICE_RATE * 2))
 
 
 class Room:
@@ -224,11 +226,23 @@ class Room:
                 if at >= len(saying):
                     saying = None
                     done.set()
+            piece += self._echo()
             self._people.append(piece)
             with suppress(Exception):
                 await socket.send(pack_piece(number, piece.tobytes()))
             number += 1
             await asyncio.sleep(max(self.began + number * PIECE_MS / 1000 - time.monotonic(), 0))
+
+    def _echo(self) -> Samples:
+        """20 ms of what came out of the speaker just before."""
+        echo = np.zeros(PIECE, np.int16)
+        if self._playing and self._playing.began is not None:
+            start = round((time.monotonic() - ECHO_SECONDS - self._playing.began) * VOICE_RATE)
+            if start >= 0:
+                heard = np.frombuffer(bytes(self._playing.samples[start * 2 : start * 2 + VOICE_BYTES]), np.int16)
+                heard = np.delete(heard, np.s_[2::3])[:PIECE]  # 24,000 to 16,000
+                echo[: len(heard)] = heard * ECHO
+        return echo
 
     async def listen(self, socket: ClientConnection) -> None:
         async for message in socket:
@@ -253,6 +267,8 @@ class Room:
                         await self._report(socket, self._playing, "stopped")
                 case "sound_closed":
                     self.log("sound_closed", because=said["because"])
+                    if not self.over.is_set() and said["because"] != "meeting_ended":
+                        raise SystemExit(f"the program closed the sound: {said['message']}")
 
     async def play(self, socket: ClientConnection) -> None:
         while True:

@@ -1,7 +1,8 @@
 """Follows the lines of a meeting and finds what's said to the agent, also when it takes more than one line.
 
 A speech service begins a new line at every pause. So the name can stand alone, with the question in the line after it
-or in the one before, and an order can go on after a pause. It's always the same person who goes on.
+or in the one before, and an order can go on after a pause. It's always the same person who goes on. Only its name alone
+can seem to be somebody else's, because a service often mistakes the voice of a single word.
 
 It decides from the lines and their times alone. `called` carries out what it finds, and the notes ask one of their own
 which words to leave to it, so both always come to the same result.
@@ -47,7 +48,7 @@ class Call:
 
     @property
     def speaker(self) -> str | None:
-        return self.lines[-1].speaker if self.lines else None
+        return max(self.lines, key=lambda line: len(line.text)).speaker if self.lines else None
 
 
 @dataclass(frozen=True)
@@ -100,6 +101,17 @@ class Calls:
         """An answer to this person is over, so they can ask again without the name."""
         self._follow_up = (speaker, at) if speaker else None
 
+    def question_before(self, line: Line) -> Call | None:
+        """What a line asks that is only the name, also if it may still change: what was said just before it."""
+        said, before = self._name.said(line.text), self._last
+        if line.id in self._seen or before is None or said is None or said.kind != "bare" or said.rest:
+            return None
+        if line.start > before.end + self._settings.pause_seconds * 1000:
+            return None
+        *_, words = in_sentences(before.text)
+        asked = shape(words)
+        return Call(asked, words, "name", (before, line)) if asked else None
+
     def reach(self, at: Ms) -> Call | None:
         """What was begun and that nobody went on with."""
         begun = self._open
@@ -120,10 +132,10 @@ class Calls:
             self._growing = line
         if not line.settled or line.id in self._seen:
             return Heard(None, line.text)
+        said, asked = self._name.said(line.text), self.question_before(line)
         self._seen.add(line.id)
-        said = self._name.said(line.text)
         # What was said to it already isn't asked once more when its name comes again.
-        before, self._last = self._last, None if said else line
+        self._last = None if said else line
         pressed, begun = self._pressed, self._open
         if said is None and pressed is not None and line.start >= pressed:
             self._pressed = None
@@ -138,11 +150,9 @@ class Calls:
                 return Heard(Call("question", line.text, "follow_up", (line,)), line.text)
             return Heard(None, line.text)
         self._pressed = None
-        if said.kind == "bare" and before and not said.rest and self._just_before(before, line):
-            *_, words = in_sentences(before.text)
-            if asked := shape(words):
-                self._open = None
-                return Heard(Call(asked, words, "name", (before, line)), "")
+        if asked:
+            self._open = None
+            return Heard(asked, "")
         return self._found(said, line, "name")
 
     def _found(self, said: Said, line: Line, how: How) -> Heard:
@@ -155,8 +165,12 @@ class Calls:
         return kind, words, " ".join(rest)
 
     def _goes_on(self, begun: Call, line: Line) -> bool:
-        end = begun.lines[-1].end
-        if line.speaker != begun.speaker or line.start > end + self._patience(begun):
+        after = line.start - begun.lines[-1].end
+        if line.speaker != begun.speaker:
+            return (
+                begun.kind == "bare" and after <= self._settings.pause_seconds * 1000 and shape(line.text) is not None
+            )
+        if after > self._patience(begun):
             return False
         # After its name alone, people may also have gone on talking to each other.
         return begun.kind != "bare" or shape(line.text) is not None
@@ -164,9 +178,6 @@ class Calls:
     def _patience(self, begun: Call) -> float:
         settings = self._settings
         return 1000 * (settings.question_seconds if begun.kind == "bare" else settings.pause_seconds)
-
-    def _just_before(self, before: Line, line: Line) -> bool:
-        return before.speaker == line.speaker and line.start <= before.end + self._settings.pause_seconds * 1000
 
     def _asks_again(self, line: Line) -> bool:
         if self._follow_up is None or shape(line.text) != "question":
