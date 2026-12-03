@@ -64,9 +64,12 @@ def people_of(saved: Saved) -> list[Person]:
         key=lambda job: (job.meeting.began_at, job.card.added_at, job.id),
         reverse=True,
     )
-    groups: dict[str, list[Job]] = {}
+    newest: dict[tuple[str, str], Job] = {}
     for job in newest_first:
-        groups.setdefault(tidy(job.card.owner or "").casefold(), []).append(job)
+        newest.setdefault((tidy(job.card.text).casefold(), tidy(job.card.owner or "").casefold()), job)
+    groups: dict[str, list[Job]] = {}
+    for (_, owner), job in newest.items():
+        groups.setdefault(owner, []).append(job)
     return [
         Person(name=tidy(group[0].card.owner or "") or None, jobs=[_shown(job) for job in _in_order(group)])
         for _, group in sorted(groups.items(), key=lambda item: (not item[0], item[0]))
