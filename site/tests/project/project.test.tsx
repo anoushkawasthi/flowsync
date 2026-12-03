@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { DecisionRecord } from "@buildberry/contracts";
+import type { Card, DecisionRecord } from "@buildberry/contracts";
 import { act, render, screen, within } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ProjectPage } from "@/components/project/project-page";
@@ -132,6 +132,42 @@ test("jobs show without any decision", async () => {
   render(<ProjectPage />);
   await screen.findByText("Pay the rent");
   expect(await screen.findByText("Nothing is final yet.")).toBeTruthy();
+});
+
+test("a job that changes in the meeting changes here too, at most every few seconds", async () => {
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  const { rerender } = render(<ProjectPage />);
+  await screen.findByText("Pay the rent");
+  await act(() => vi.advanceTimersByTimeAsync(3_100));
+  const reads = asked.mock.calls.filter(([path]) => path === "/api/project/jobs").length;
+
+  const card = (changes: Partial<Card>): Live => ({
+    ...live,
+    cards: [...live.cards, { ...live.cards[0], id: "card-new", kind: "job", status: "open", record: null, ...changes }],
+  });
+  people = [{ ...PEOPLE[0], jobs: [{ ...PEOPLE[0].jobs[0], done: true }, PEOPLE[0].jobs[1]] }, ...PEOPLE.slice(1)];
+  live = card({ text: "Pay the rent" });
+  rerender(<ProjectPage />);
+  live = card({ text: "Pay the rent", status: "done" });
+  rerender(<ProjectPage />);
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  expect(asked.mock.calls.filter(([path]) => path === "/api/project/jobs").length).toBe(reads + 1);
+  expect(await personOf("Asha").findByText("1 done job")).toBeTruthy();
+
+  live = card({ text: "Pay the rent today", status: "done" });
+  rerender(<ProjectPage />);
+  await act(() => vi.advanceTimersByTimeAsync(1_000));
+  expect(asked.mock.calls.filter(([path]) => path === "/api/project/jobs").length).toBe(reads + 1);
+  await act(() => vi.advanceTimersByTimeAsync(2_100));
+  expect(asked.mock.calls.filter(([path]) => path === "/api/project/jobs").length).toBe(reads + 2);
+});
+
+test("it reads again when the page comes back into view", async () => {
+  render(<ProjectPage />);
+  await screen.findByText("Pay the rent");
+  people = [{ name: "Asha", jobs: [job("card-z", "Call the printer")] }];
+  await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+  expect(await screen.findByText("Call the printer")).toBeTruthy();
 });
 
 test("when the program can't be reached, it says so and tries again", async () => {

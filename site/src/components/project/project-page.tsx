@@ -17,7 +17,7 @@ const NEWEST = 5;
 
 export function ProjectPage() {
   const { live } = useLive();
-  const { people, records, failed } = useProject();
+  const { people, records, failed } = useProject(live);
   const newest = useMemo(
     () =>
       shownOf(records ?? [])
