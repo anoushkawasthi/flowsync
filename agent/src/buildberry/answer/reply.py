@@ -6,6 +6,7 @@ be taken back. Then come the words, in pieces that end where a voice would pause
 
 import re
 from collections.abc import Container, Iterable
+from dataclasses import dataclass
 from typing import Literal
 
 from ..hearing.letters import HINDI, EnglishLetters
@@ -21,9 +22,22 @@ _MARKS = re.compile(r"(?<!\w)[*_`#]{1,3}(?=\S)|(?<=\S)[*_`]{1,3}(?!\w)|^\s*[-•
 
 type For = Literal["answer", "order", "not_for_me", "look_up"]
 type Language = Literal["Hindi-English", "English"]
+type Where = Literal["look up", "progress", "jobs"]
 
-_LOOK_UP = re.compile(r"look up in (Hindi-English|English): ?(\S.*)")
+_LOOK_UP = re.compile(r"(look up|progress|jobs) in (Hindi-English|English): ?(\S.*)")
 _RESTS_ON = re.compile(r"(records|summary): ?(?:none|decision-[a-z0-9-]+(?:, ?decision-[a-z0-9-]+)*)")
+
+
+@dataclass(frozen=True)
+class ToLookUp:
+    """What the answer needs first."""
+
+    where: Where
+    """On the web, in the project, or among everybody's jobs."""
+    what: str
+    """The question for the web, the days of progress to look back, or whose jobs."""
+    language: Language
+    """What to answer in."""
 
 
 def spoken(text: str, words: Iterable[str] = ()) -> str:
@@ -51,8 +65,7 @@ class Reply:
         """Known once the first line has been read."""
         self.named: tuple[str, ...] = ()
         """Every record that the first line names, whether it exists or not."""
-        self.look_up: tuple[str, Language] | None = None
-        """What has to be looked up on the web, and the language to answer in."""
+        self.look_up: ToLookUp | None = None
         self.text = ""
         """All that was given out so far."""
 
@@ -95,7 +108,8 @@ class Reply:
             return
         if asks := _LOOK_UP.fullmatch(first):
             self.kind = "look_up"
-            self.look_up = (asks[2], "English" if asks[1] == "English" else "Hindi-English")
+            where: Where = "progress" if asks[1] == "progress" else "jobs" if asks[1] == "jobs" else "look up"
+            self.look_up = ToLookUp(where, asks[3], "English" if asks[2] == "English" else "Hindi-English")
             return
         rests_on = _RESTS_ON.fullmatch(first)
         if rests_on is None:

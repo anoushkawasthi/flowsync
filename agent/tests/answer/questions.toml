@@ -1,16 +1,35 @@
 # A made-up meeting and what somebody then says to the agent in it. Each has what a good answer must have and mustn't have.
 #
 # `kind` is what the agent has to make of it: an `answer`, an `order`, or `not_for_me`. `records` are the IDs it has to
-# name, `must` and `must_not` are patterns, and `looked_up` says that it has to search the web. With `talk` it's asked in
+# name, `must` and `must_not` are patterns, and `looked_up` says that it has to search the web. `looks_at` is what it has to
+# look up in the project: `progress`, `jobs`, or `jobs` with a name. With `voice_named = false` nobody has said who that
+# voice is. With `talk` it's asked in
 # another meeting, where only that was said and nothing is on the board. `{agent}` is its name.
 
 people = ["Asha", "Kabir", "Meera"]
 
 # Left over from an earlier meeting
 jobs_before = [
-    { text = "Buy the domain", owner = "Kabir", due = "2026-12-01", from_meeting = "2026-11-28" },
-    { text = "Write the privacy page", owner = "Asha", from_meeting = "2026-11-28" },
+    { text = "Buy the domain", owner = "Kabir", due_in = 3 },
+    { text = "Write the privacy page", owner = "Asha" },
 ]
+
+# What GitHub says about it
+github = """
+Progress of example/marks on GitHub in the last 7 days.
+
+Merged pull requests: 6.
+- #31 by kabir, merged 5 hours ago: "Send reminder emails from a queue"
+- #30 by meera, merged 1 day ago: "Show the marks of a class in one table"
+- #29 by asha, merged 2 days ago: "Log in with a college account"
+- and 3 more.
+
+Open pull requests: 2.
+- #33 by meera, a draft, waiting 3 hours: "Export the marks of a class as CSV"
+- #28 by asha, waiting 4 days: "Back up the database every night"
+
+Commits without a pull request: none.
+"""
 
 talk = [
     ["Asha", "Sab aa gaye? Chalo, aaj export aur reminder emails ki baat karte hain."],
@@ -102,29 +121,82 @@ must = ["csv"]
 must_not = ["postgres", "redis", "graphql", "\\b(?:hai|abhi|aur)\\b"]
 most_sentences = 4
 
+# How the project is going, and who has which job
+
+[[ask]]
+about = "progress"
+who = "Kabir"
+words = "{agent}, project ka progress kaisa hai?"
+kind = "answer"
+records = []
+looks_at = "progress"
+must = ["\\b(?:6|six|chhe)\\b", "merge"]
+must_not = ["%|percent"]
+most_sentences = 3
+
+[[ask]]
+about = "progress"
+who = "Asha"
+words = "{agent}, how is the project going?"
+kind = "answer"
+records = []
+looks_at = "progress"
+must = ["\\b(?:6|six|chhe)\\b", "merged"]
+must_not = ["%|percent", "\\bhai\\b"]
+most_sentences = 3
+
+[[ask]]
+about = "progress"
+who = "Asha"
+words = "{agent}, export page kitna ban gaya?"
+kind = "answer"
+records = []
+looks_at = "progress"
+must = ["meera|friday|csv|draft|open"]
+must_not = ["%|percent", "aadha", "poora ban gaya", "complete"]
+most_sentences = 3
+
+[[ask]]
+about = "jobs"
+who = "Kabir"
+words = "{agent}, mera kya pending hai?"
+kind = "answer"
+records = []
+looks_at = "jobs Kabir"
+must = ["domain"]
+must_not = ["privacy", "export"]
+most_sentences = 3
+
 [[ask]]
 about = "jobs"
 who = "Meera"
 words = "{agent}, mera kya pending hai?"
 kind = "answer"
-must = ["export", "friday|shukravaar|4|chaar"]
-must_not = ["domain", "privacy"]
-
-[[ask]]
-about = "jobs"
-who = "Kabir"
-words = "{agent}, mera kuch baaki hai kya?"
-kind = "answer"
-must = ["domain"]
-must_not = ["privacy", "export"]
+records = []
+voice_named = false
+must = ["^Kiske jobs"]
+must_not = ["export", "domain"]
 
 [[ask]]
 about = "jobs"
 who = "Asha"
-words = "{agent}, export page kitna ban gaya?"
+words = "{agent}, Meera ke paas kya kaam hai?"
 kind = "answer"
-must = ["friday|shukravaar|meera|4"]
-must_not = ["\\d+ ?(?:%|percent)", "aadha", "ban gaya hai", "ho gaya hai"]
+records = []
+looks_at = "jobs Meera"
+must = ["export"]
+must_not = ["domain", "privacy"]
+most_sentences = 3
+
+[[ask]]
+about = "jobs"
+who = "Meera"
+words = "{agent}, kis kis ke paas kya kaam hai?"
+kind = "answer"
+records = []
+looks_at = "jobs"
+must = ["domain", "privacy", "export"]
+most_sentences = 3
 
 # What the team decided
 
