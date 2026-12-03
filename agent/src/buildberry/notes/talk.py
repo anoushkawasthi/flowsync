@@ -42,6 +42,7 @@ class _Heard(BaseModel):
     words: str
     says: str
     gives: Literal["question", "option", "idea", "job", "reason", "change", "nothing"]
+    card: str | None
     settles: str | None
 
 
@@ -185,11 +186,14 @@ class _Reader:
         self._steps: list[StepsProposed] = []
         self._settled: set[str] = set()
         """The cards that were settled, as Claude names them."""
+        self._needed: set[str] = set()
+        """What new cards from the new lines are about. An old line may only now turn out to be a question."""
         self._closed: str | None = None
         """The question that this reply says is answered, if it's only one."""
 
     def read(self, reply: Reply) -> Batch:
         self._settled = {decided.card for decided in reply.decided}
+        self._needed = {new.about for new in reply.new if new.about and self._new.intersection(new.lines)}
         answered = {change.card for change in reply.changes if change.done and self._is_open_question(change.card)}
         self._closed = answered.pop() if len(answered) == 1 else None
         order: tuple[NewKind, ...] = ("question", "option", "idea", "job", "reason")
@@ -216,6 +220,10 @@ class _Reader:
     def _add(self, new: _New) -> None:
         text = new.text.strip()
         if not text:
+            return
+        old = self._lines.keys() - self._new
+        if new.name not in self._needed and old.intersection(new.lines) and not self._new.intersection(new.lines):
+            log.info("left out a card that only rests on lines that were read before: %s", text)
             return
         owner = self._person(new.owner) if new.kind != "reason" else None
         kind: NewKind = "idea" if new.kind == "job" and self._is_a_choice(new.name, owner) else new.kind

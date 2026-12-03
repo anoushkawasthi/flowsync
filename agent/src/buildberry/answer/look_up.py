@@ -106,12 +106,14 @@ async def _search(claude: Claude, state: State, question: str, language: Languag
     words = state.meeting.words
 
     def check(text: str, checker: Checker) -> str | None:
-        first, _, rest = text.strip().partition("\n")
-        if first.strip(" .`").lower() == "not found":
+        if text.strip(" .`\n").lower() == "not found":
             return None
-        source = _SOURCE.fullmatch(first.strip(" `"))
+        lines = text.strip().splitlines()
+        sources = (_SOURCE.fullmatch(line.strip(" `")) for line in lines)
+        at, source = next(((at, source) for at, source in enumerate(sources) if source), (0, None))
         if source is None:
-            raise ValueError(f"the first line doesn't say where it's from: {first[:80]}")
+            raise ValueError(f"no line says where it's from: {text[:80]}")
+        rest = "\n".join(lines[at + 1 :])  # what stands before it is Claude weighing the pages
         if not checker.site(source[1]):
             return None
         return first_sentences(spoken(_ADDRESS.sub("", rest), words), MOST_SENTENCES) or None

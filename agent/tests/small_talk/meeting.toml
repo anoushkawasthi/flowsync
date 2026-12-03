@@ -21,8 +21,8 @@ lines = [
     ["Meera", "Toh sirf aaj ka rakhte hain, aur kal ka ek button se khul jaye."],
     ["Asha", "Haan, yeh sahi hai. Home page pe aaj ka menu, kal ka button se. Yeh final karte hain."],
     ["Kabir", "Done, final."],
-    ["Meera", "Ek aur cheez, menu page pe veg aur non-veg ka filter hona chahiye, aur dish ka search bhi."],
-    ["Kabir", "Haan, filter toh kaam ka hai, log wahi dhoondhte hain."],
+    ["Meera", "Ek aur cheez, menu page pe har dish ki allergy wali jaankari honi chahiye, aur calories bhi."],
+    ["Kabir", "Haan, allergy wali toh kaam ki hai, do logon ko peanut se problem hai."],
     ["Asha", "Accha idea hai, dekhte hain kab kar paate hain."],
     ["Kabir", "Kaash mess mein roz biryani hoti. Ek biryani button banana chahiye, dabao aur aa jaye."],
     ["Meera", "Haha, biryani button. Warden khud daba dega."],
@@ -31,8 +31,8 @@ lines = [
     ["Meera", "Hostel ke WhatsApp group pe nahi bhej sakte, warden ne saaf mana kiya hai."],
     ["Asha", "Toh app se push notification bhejte hain, din mein ek baar, subah saat baje."],
     ["Kabir", "Haan theek hai, push notification, subah saat baje. Pakka."],
-    ["Meera", "Notification ka code kaun likhega?"],
-    ["Kabir", "Main likh dunga, Sunday tak."],
+    ["Meera", "Yeh notification wala hissa kaun banayega?"],
+    ["Kabir", "Main bana deta hoon, Sunday raat tak."],
     ["Asha", "Aur Meera, tum warden se agle hafte ka menu mangwa lo."],
     ["Meera", "Haan, kal le lungi unse."],
     ["Kabir", "{agent}, push notification kya hota hai? Ek line mein batao."],
@@ -59,9 +59,9 @@ lines = [
 # kind, the line in which it was said, the line where the talk about it began, in words
 labels = [
     ["final", 11, 8, "today's menu on the home page, tomorrow's behind a button"],
-    ["idea", 13, 13, "filter and search on the menu page"],
+    ["idea", 13, 13, "allergies and calories on the menu page"],
     ["final", 22, 19, "one push notification a day at seven"],
-    ["job", 24, 23, "Kabir writes the notification code by Sunday"],
+    ["job", 24, 23, "Kabir builds the notifications by Sunday"],
     ["job", 26, 25, "Meera gets next week's menu from the warden"],
     ["open", 34, 32, "rating or comments"],
 ]

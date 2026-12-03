@@ -116,6 +116,11 @@ async def test_a_fact_that_may_have_changed_is_looked_up(room: "Room") -> None:
     assert search.tools[0].input == "vite latest version" and search.tools[0].output == PAGE
 
 
+async def test_what_stands_before_the_source_isnt_said(room: "Room") -> None:
+    said = await ask_for_vite(room, searched(f"The pages disagree.\nsource: vite.dev\n{FOUND}"))
+    assert said == f"{ONE_SECOND['Hindi-English']} {FOUND}"
+
+
 async def test_only_the_question_goes_out(room: "Room") -> None:
     await ask_for_vite(room, searched(f"source: vite.dev\n{FOUND}"))
     asked = room.server.asked[1]
