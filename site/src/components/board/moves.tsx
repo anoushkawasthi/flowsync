@@ -50,7 +50,9 @@ export function play(root: HTMLElement, from: Scene, to: Scene, was: motion.Befo
   const [old, slot] = [from.slot, to.slot];
   const newSlot = slot?.id !== old?.id;
   const samePoint = from.point.id === to.point.id && from.point.kind === to.point.kind;
-  const answered = newSlot && slot?.kind === "settled" && old?.kind === "question";
+  const answered =
+    newSlot &&
+    ((slot?.kind === "settled" && old?.kind === "question") || (slot?.kind === "clashed" && old?.kind === "clash"));
 
   record(root, from, to, answered ? slot.number : null);
 
@@ -73,11 +75,14 @@ export function play(root: HTMLElement, from: Scene, to: Scene, was: motion.Befo
     return;
   }
   if (!newSlot) {
-    if (slot.kind === "question" && old?.kind === "question" && slot.off !== old.off) motion.quiet(root, was);
+    const offChanged =
+      (slot.kind === "question" || slot.kind === "clash") && old?.kind === slot.kind && slot.off !== old.off;
+    if (offChanged) motion.quiet(root, was);
     return;
   }
   if (old) motion.quiet(root, was);
   if (slot.kind === "hand") return motion.hand(root);
+  if (slot.kind === "clash") return motion.clash(root, samePoint ? 0 : 420);
   // The title is read first when both are new.
   motion.ask(root, samePoint ? 0 : 420);
 }

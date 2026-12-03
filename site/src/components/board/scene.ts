@@ -9,6 +9,8 @@ import {
   brand,
   type Card,
   type CardId,
+  type ConflictChoice,
+  type ConflictQuestion,
   type DecisionId,
   type DecisionRecord,
   type FinalQuestion,
@@ -62,10 +64,23 @@ export type Point =
   | { kind: "asked"; id: string; text: string }
   | { kind: "sum"; id: string; final: number; ideas: number; open: number; lost: string[] };
 
+/** One of the two decisions of a clash, as it's shown beside the other. */
+export interface Side {
+  title: string;
+  /** Where it is and when it was decided. */
+  label: string;
+  /** Its record, to open it. Null until a new decision has one. */
+  record: DecisionId | null;
+  /** Its place in the record of this meeting, or 0. */
+  number: number;
+}
+
 export type Slot =
   | { kind: "ask"; id: string; aloud: boolean }
   | { kind: "question"; id: string; question: FinalQuestion; rule: string; off: boolean }
+  | { kind: "clash"; id: string; question: ConflictQuestion; rule: string; was: Side[]; now: Side; off: boolean }
   | { kind: "settled"; id: string; number: number; text: string; undo: number | null }
+  | { kind: "clashed"; id: string; number: number; text: string; undo: number | null }
   | { kind: "hand"; id: string; hand: Hand; rule: string; title: Title }
   | { kind: "answer"; id: string; answer: Answer; rule: string; speaking: boolean; from: string | null };
 
@@ -246,6 +261,8 @@ function rowOf(live: Live, card: Card, number: number): Row {
   };
   const say = (look: Row["look"], tag: string, gone = false): Row => ({ ...row, look, tag, gone });
   if (waiting) return say("wait", "Final?");
+  const clash = clashOf(live);
+  if (clash && ids.includes(clash.card)) return say("wait", "Clash");
   if (row.suggestion) return say("wait", "Change?");
   if (!counts(card)) return say("off", "Taken off", true);
   switch (shown.kind) {
@@ -260,6 +277,10 @@ function rowOf(live: Live, card: Card, number: number): Row {
       return row;
   }
 }
+
+/** The clash the board asks about now, if this program asks about clashes. */
+const clashOf = (live: Live): ConflictQuestion | null =>
+  live.features.includes("conflict_question") ? (live.clashes.at(-1) ?? null) : null;
 
 function aboutOne({ action }: Suggestion, ids: CardId[]): boolean {
   if (action.op === "change") return ids.includes(action.card);
@@ -318,7 +339,15 @@ export function sceneOf(live: Live, here: Here = NOWHERE): Scene {
     live.questions.findLast((one) => over || !movedOn(one)) ??
     null;
   const asked = question && byId(live, question.card);
-  const { settled } = live;
+  const clash = clashOf(live);
+  const clashCard = clash && byId(live, clash.card);
+  const { settled, clashed } = live;
+  const clashedCard = clashed && byId(live, clashed.question.card);
+  const clashedStays =
+    clashed &&
+    clashedCard &&
+    (settled === null || settled.at <= clashed.at) &&
+    (over ? clashed.at >= (meeting.length ?? 0) : last === null || last.added_at <= clashed.at);
   const settledCard = settled && byId(live, settled.card);
   // After the meeting, only what was settled after it still shows.
   const settledStays =
@@ -400,6 +429,9 @@ export function sceneOf(live: Live, here: Here = NOWHERE): Scene {
     slot = answerSlot(answer, true);
   } else if (live.agent === "thinking" && !over && !agent.behind && (here.typed !== null || live.lines.length > 0)) {
     point = { kind: "asked", id: "thinking", text: here.typed ?? live.lines.at(-1)?.text ?? "" };
+  } else if (clash && clashCard) {
+    point = over ? usual() : item(clashCard, false);
+    slot = clashSlot(live, clash, clashCard, agent.behind);
   } else if (question && asked) {
     point = over ? usual() : item(asked, false);
     slot = askQuestion(question, asked);
@@ -410,6 +442,15 @@ export function sceneOf(live: Live, here: Here = NOWHERE): Scene {
         ? item(last, false)
         : usual();
     slot = answerSlot(answer, false);
+  } else if (clashed && clashedCard && clashedStays) {
+    point = over ? usual() : item(clashedCard, false);
+    slot = {
+      kind: "clashed",
+      id: `clashed-${clashed.question.id}`,
+      number: numberOf(clashedCard),
+      text: CLASHED[clashed.choice],
+      undo: clashed.step,
+    };
   } else if (settled && settledCard && settledStays) {
     point = over ? usual() : item(settledCard, false);
     slot = {
@@ -423,11 +464,52 @@ export function sceneOf(live: Live, here: Here = NOWHERE): Scene {
     point = usual();
   }
 
-  const litNumber = slot?.kind === "hand" ? litRow(live, slot.hand, rows) : null;
+  const litNumber =
+    slot?.kind === "hand"
+      ? litRow(live, slot.hand, rows)
+      : slot?.kind === "clash"
+        ? (slot.was[0]?.number ?? null)
+        : null;
   for (const row of rows) row.lit = row.number === litNumber;
   const pages = Math.max(1, Math.ceil(rows.length / PLACES));
   const page = Math.min(pages - 1, litNumber ? Math.floor((litNumber - 1) / PLACES) : (here.page ?? pages - 1));
   return { agent, point, slot, talk: over ? [] : talkOf(live), rows, page, pages };
+}
+
+const CLASHED: Record<ConflictChoice, string> = {
+  replace: "Replaced. The new one counts.",
+  keep_both: "Both kept, and linked.",
+  cancel: "Cancelled. It’s an idea again.",
+};
+
+function clashSlot(live: Live, clash: ConflictQuestion, card: Card, behind: boolean): Slot {
+  const began = live.meeting?.began_at;
+  const was = clash.against.map((older): Side => {
+    const there = live.cards.find((one) => one.record === older.record && one.id !== card.id && counts(one));
+    const number = there ? numberOfCard(live, there.id) : 0;
+    const when =
+      began && day(older.decided_at) === day(began)
+        ? `settled at ${clock(older.decided_at)}`
+        : `from ${day(older.decided_at)}`;
+    return {
+      // The words it has in its place in the record, so it's found where it was.
+      title: there?.text ?? older.title,
+      label: number ? `Number ${number}, ${when}` : when[0].toUpperCase() + when.slice(1),
+      record: older.record,
+      number,
+    };
+  });
+  const number = numberOfCard(live, card.id);
+  return {
+    kind: "clash",
+    id: clash.id,
+    question: clash,
+    rule:
+      clash.against.length === 1 ? clash.against[0].reason : `Goes against ${count(was.length, "earlier decision")}`,
+    was,
+    now: { title: card.text, label: number ? `Number ${number}, now` : "Now", record: card.record, number },
+    off: behind,
+  };
 }
 
 function settledWords(choice: "final" | "idea" | "not_a_decision", card: Card): string {
@@ -493,7 +575,12 @@ export const keyOf = ({ agent, point, slot, rows, page }: Scene): string =>
   JSON.stringify([
     agent.word,
     point,
-    slot && [slot.kind, slot.id, slot.kind === "answer" && slot.speaking, slot.kind === "question" && slot.off],
+    slot && [
+      slot.kind,
+      slot.id,
+      slot.kind === "answer" && slot.speaking,
+      (slot.kind === "question" || slot.kind === "clash") && slot.off,
+    ],
     rows.map((row) => [row.title, row.gone, row.lit]),
     page,
   ]);

@@ -73,7 +73,7 @@ export function Board({ live, readOnly = false, card = null, ask, onLeave }: Pro
   const unmark = useCallback(() => setMarked(null), []);
 
   const { slot } = scene;
-  const up = slot?.kind === "hand" || slot?.kind === "answer";
+  const up = slot?.kind === "hand" || slot?.kind === "answer" || slot?.kind === "clash";
   return (
     <Moves scene={scene} className={`live${up ? " up" : ""}`}>
       <main className="stage">
@@ -85,7 +85,7 @@ export function Board({ live, readOnly = false, card = null, ask, onLeave }: Pro
           </p>
         )}
         <PointView point={scene.point} />
-        {slot && (!readOnly || slot.kind !== "question") && (
+        {slot && (!readOnly || (slot.kind !== "question" && slot.kind !== "clash")) && (
           <SlotView
             slot={slot}
             live={live}
