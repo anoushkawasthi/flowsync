@@ -222,8 +222,8 @@ def _record(
             update={"moment": before.private.moment or moment, "confirmed_by": settled.by, "owner": card.owner}
         )
         return DecisionRecord(shared=before.shared.model_copy(update=shared), private=private)
-    if moment is None and settled.lines:
-        moment = _moment(state.lines[settled.lines[-1]], None, state)
+    if moment is None and settled.lines and (line := state.lines.get(settled.lines[-1])):  # old talk is deleted
+        moment = _moment(line, None, state)
     return DecisionRecord(
         shared=SharedDecision(
             id=name_for("decision", shared["title"], records),

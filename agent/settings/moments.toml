@@ -1,0 +1,13 @@
+# Hearing the moment a decision was made, and how long the rest is kept.
+
+# A clip goes from just before the deciding words to just after them, with the lines before them that lead there.
+shortest_seconds = 10
+longest_seconds = 40
+lines_before = 2
+# How much sooner it starts, and how much later it ends, than the words do.
+around_seconds = 0.7
+
+# Days after the end of a meeting. Its clips, its board and its decisions are kept. 0 deletes nothing.
+keep_sound_days = 7
+# What was said, and what Claude was sent.
+keep_text_days = 30

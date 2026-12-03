@@ -96,9 +96,35 @@ def site(tmp_path_factory: pytest.TempPathFactory) -> Path:
             for (const track of now ? [] : tracks) track.dispatchEvent(new Event("ended"));
             navigator.mediaDevices.dispatchEvent(new Event("devicechange"));
           }};
+          // What the microphone gives is noted before the site's code has it, to compare it with what was saved.
+          window.given = [];
+          const note = `registerProcessor("note", class extends AudioWorkletProcessor {{
+            process([input]) {{
+              if (input[0]) this.port.postMessage(input[0].slice());
+              return true;
+            }}
+          }});`;
+          const noteAddress = URL.createObjectURL(new Blob([note], {{ type: "text/javascript" }}));
+          const addModule = AudioWorklet.prototype.addModule;
+          AudioWorklet.prototype.addModule = async function (address) {{
+            await addModule.call(this, noteAddress);
+            await addModule.call(this, address);
+          }};
+          window.givenAsText = () => {{
+            const samples = given.flatMap((some) => Array.from(some, (one) => Math.round(one * 32767)));
+            const bytes = new Uint8Array(Int16Array.from(samples).buffer);
+            let text = "";
+            for (let i = 0; i < bytes.length; i += 8192) text += String.fromCharCode(...bytes.subarray(i, i + 8192));
+            return btoa(text);
+          }};
           // What goes to the speaker can be looked at on the way.
           const connect = AudioNode.prototype.connect;
           AudioNode.prototype.connect = function (to, ...more) {{
+            if (this instanceof MediaStreamAudioSourceNode) {{
+              const noting = new AudioWorkletNode(this.context, "note", {{ channelCount: 1, numberOfOutputs: 0 }});
+              noting.port.onmessage = ({{ data }}) => given.push(data);
+              connect.call(this, noting);
+            }}
             if (to === this.context.destination && this.context.sampleRate === 24000) {{
               window.ear = new AnalyserNode(this.context, {{ fftSize: 2048 }});
               connect.call(this, window.ear);

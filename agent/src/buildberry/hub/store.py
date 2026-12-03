@@ -68,6 +68,7 @@ class Store:
         self._file = sqlite3.connect(self._folder / "hub.sqlite3", isolation_level=None)
         self._file.execute("PRAGMA journal_mode = WAL")
         self._file.execute("PRAGMA synchronous = NORMAL")
+        self._file.execute("PRAGMA secure_delete = ON")  # what's deleted is overwritten, and not only left out
         self._file.executescript(TABLES)
 
     def claim(self) -> None:
@@ -181,6 +182,10 @@ class Store:
             "INSERT INTO records (id, record) VALUES (?, ?) ON CONFLICT (id) DO UPDATE SET record = excluded.record",
             [record.shared.id, record.model_dump_json()],
         )
+
+    def clear_out(self) -> None:
+        """Take what was deleted out of the files too. SQLite would do it some time later."""
+        self._file.execute("PRAGMA wal_checkpoint(TRUNCATE)").fetchall()
 
     def remember(self, request: str, refused: Refused | None = None) -> None:
         """Note that a request was dealt with."""
