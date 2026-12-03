@@ -75,13 +75,13 @@ def down(checks: Iterable[ServiceHealth]) -> dict[str, str]:
 
 async def test_all_is_well(services: Services, line: SoundLine) -> None:
     speak(line, b"\x00\x20" * (MICROPHONE_BYTES // 2))
-    parts = [ServiceHealth(name=name, label=name, state="ok", note="") for name in ("claude", "hearing")]
+    parts = [ServiceHealth(name=name, label=name, state="ok", note="") for name in ("claude", "hearing", "publish")]
     checks = await check(line, GOOD, parts, services.client())
     assert is_ready(checks)
     assert {one.state for one in checks} == {"ok"}
     assert [one.name for one in checks] == [
         *("microphone", "connection", "address", "claude-key", "sarvam-key", "soniox-key", "hearing"),
-        *("money", "claude", "load", "memory", "disk"),
+        *("publish", "money", "claude", "load", "memory", "disk"),
     ]
     headers = {request.url.host: request.headers for request in services.asked}
     assert headers["api.anthropic.com"]["x-api-key"] == "made-up-claude-key"
@@ -115,7 +115,7 @@ async def test_what_is_switched_off_doesnt_make_it_fail(
     checks = await check(line, GOOD, (), services.client())
     assert is_ready(checks)
     off = {one.name for one in checks if one.state == "off"}
-    assert off == {"microphone", "connection", "hearing", "sarvam-key", "address"}
+    assert off == {"microphone", "connection", "hearing", "publish", "sarvam-key", "address"}
     assert "api.sarvam.ai" not in {request.url.host for request in services.asked}
 
 
