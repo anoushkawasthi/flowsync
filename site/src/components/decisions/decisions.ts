@@ -157,7 +157,8 @@ const NO_CLIP: Record<NonNullable<DecisionMoment["no_clip"]>, string> = {
 /** Either a clip to play, or why there's none. */
 export type Voice = { clip: string } | { why: string };
 
-export function voiceOf({ private: { moment } }: DecisionRecord): Voice {
+export function voiceOf({ private: { moment, thread } }: DecisionRecord): Voice {
+  if (!moment && thread) return { why: "It was decided in a Slack thread, so there’s nothing to hear." };
   if (!moment) return { why: "It was typed and never said aloud, so there’s nothing to hear." };
   if (moment.clip) return { clip: `/api/clips/${encodeURIComponent(moment.clip)}` };
   return { why: NO_CLIP[moment.no_clip ?? "failed"] };
