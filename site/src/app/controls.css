@@ -1141,14 +1141,6 @@
   }
 }
 
-/* Beside the side column, the box with the start button keeps to the page's edges, like the lines and the checks
-   above it, so it doesn't run up against the side column. */
-@media (min-width: 938px) {
-  .site:not(.meet) .start .agree {
-    margin-inline: 0;
-  }
-}
-
 /* On the Start page beside the side column, the start box is at the foot of the page and the side column's link to the
    tour at the foot of the side column, so both columns end on one line, however long the page is. */
 @media (min-width: 938px) {
