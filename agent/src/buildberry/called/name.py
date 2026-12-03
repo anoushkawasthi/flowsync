@@ -65,11 +65,15 @@ _QUESTION = re.compile(
 )
 _DO = r"(?:kar|karo|karna|kardo|kar do|kar lo|kar lena|kar dena|karlo|kijiye|lo|lena|do|dena)"
 _NOTE = rf"(?:note|record)(?: (?:{_DO}|this|that|it|down))+|note that|likh {_DO}|likho|yaad rakh(?:o|na|lo)|remember"
+_DOC = r"(?:planning|plan) (?:docs?|document|file)"
+_PUT = rf"(?:daal|dal|likh|rakh|jod|(?:add|save|note|put) kar) ?{_DO}|daalo|dalo|rakho|jodo"
+_PLAN = rf"{_DOC} (?:mein|me|main|mai|pe|par)\b.{{0,40}}\b(?:{_PUT})|(?:put|add|save|write|drop)\b.{{1,60}}\b{_DOC}"
+"""It's told to put something into the planning doc."""
 _ORDER = re.compile(
     rf"\b(?:{_NOTE}|undo|revert|wapas|hata {_DO}|hatao|(?:add|change|replace|update|assign|mark|set) (?:{_DO}|\w+ as)"
     r"|final (?:hai|karo|kar|kardo|rakho|maano)|(?:is|that's|thats|it's|mark it) final|make (?:\w+ ){1,6}final"
     r"|finali[sz]e"
-    r"|(?:sirf|only|just|bas) (?:ek |an? )?idea|idea (?:hi )?(?:hai|rakho)|owner)\b",
+    rf"|(?:sirf|only|just|bas) (?:ek |an? )?idea|idea (?:hi )?(?:hai|rakho)|owner|{_PLAN})\b",
     re.I,
 )
 _ONLY_NOTE = re.compile(rf"^\W*(?:please |zara |ek cheez )*(?:{_NOTE})(?: ki| please| na)*\W*$", re.I)
