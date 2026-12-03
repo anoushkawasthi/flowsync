@@ -1,5 +1,6 @@
 """The meeting in `meeting.json`, with its right answers. `README.md` says what's in it."""
 
+from datetime import datetime, timedelta
 from functools import cache
 from pathlib import Path
 from typing import Literal
@@ -7,6 +8,8 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict
 
 from buildberry.brand import brand
+from buildberry.contracts.decision import DecisionRecord, PrivateDecision, RejectedOption, SharedDecision
+from buildberry.contracts.events import FinalChoice
 
 HERE = Path(__file__).parent
 SOUND = HERE / "meeting.ogg"
@@ -107,3 +110,33 @@ def the_meeting() -> WholeMeeting:
     """It, with the agent's name filled in."""
     text = (HERE / "meeting.json").read_text(encoding="utf-8")
     return WholeMeeting.model_validate_json(text.replace("{agent}", brand().agent.name))
+
+
+def earlier_records(meeting: WholeMeeting, today: datetime) -> list[DecisionRecord]:
+    """What was decided three weeks before."""
+    return [
+        DecisionRecord(
+            shared=SharedDecision(
+                id=one.id,
+                title=one.title,
+                choice=one.choice,
+                why=one.why,
+                rejected=tuple(RejectedOption(option=other.option, why=other.why) for other in one.rejected),
+                status="final",
+                decided_at=today - timedelta(days=21),
+                meeting_id="meeting-earlier",
+            ),
+            private=PrivateDecision(moment=None),
+        )
+        for one in meeting.earlier
+    ]
+
+
+def right_answer(text: str, meeting: WholeMeeting) -> tuple[FinalChoice, RightCard | None]:
+    """What a person taps when the board asks this, and which card of the right answers it's about."""
+    said = text.lower()
+    if not all(word in said for word in ("phone", "number")):
+        for card in meeting.answers.cards:
+            if card.kind in ("decision", "idea") and any(word in said for word in card.words):
+                return ("final" if card.kind == "decision" else "idea"), card
+    return "not_a_decision", None

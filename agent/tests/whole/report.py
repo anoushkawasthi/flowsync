@@ -72,7 +72,7 @@ def cards(held: Held, meeting: WholeMeeting) -> Iterator[tuple[str, str, str]]:
         if len(of_kind) > 1:
             wrong.append(f"also: {_list(of_kind[1:])}")
         due = f", due {one['due']}" if one["due"] else ""
-        yield f"{right.kind}: {right.text}", one["text"] + due, "; ".join(wrong) or "ok"
+        yield f"{right.kind}: {right.text}", one["text"] + due, "; ".join(wrong) or "has its words"
     for one in held.cards:
         if one["id"] not in taken and one["kind"] in ("decision", "idea", "question", "job"):
             yield "nothing", f"{one['kind']} ({one['status']}): {one['text']}", "extra"

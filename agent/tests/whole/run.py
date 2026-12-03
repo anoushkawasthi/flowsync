@@ -21,7 +21,7 @@ import time
 import wave
 from contextlib import closing, suppress
 from dataclasses import dataclass, field
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime
 from functools import partial
 from pathlib import Path
 from typing import Any
@@ -32,11 +32,10 @@ import numpy as np
 from numpy.typing import NDArray
 from websockets.asyncio.client import ClientConnection, connect
 
-from buildberry.contracts.decision import DecisionRecord, PrivateDecision, RejectedOption, SharedDecision
 from buildberry.contracts.sound import MICROPHONE_RATE, PIECE_MS, VOICE_BYTES, VOICE_RATE, pack_piece, unpack_piece
 from buildberry.hub.store import Store
 
-from .meeting import SOUND, TIMES, RightCard, SpokenLine, WholeMeeting, the_meeting
+from .meeting import SOUND, TIMES, SpokenLine, WholeMeeting, earlier_records, right_answer, the_meeting
 
 PORT = int(os.environ.get("BUILDBERRY_HUB_PORT", "20400"))
 PIECE = MICROPHONE_RATE * PIECE_MS // 1000
@@ -51,26 +50,6 @@ WAITED_AT_THE_END = 12.0
 type Samples = NDArray[np.int16]
 
 
-def earlier_records(meeting: WholeMeeting) -> list[DecisionRecord]:
-    """What was decided three weeks ago."""
-    return [
-        DecisionRecord(
-            shared=SharedDecision(
-                id=one.id,
-                title=one.title,
-                choice=one.choice,
-                why=one.why,
-                rejected=tuple(RejectedOption(option=other.option, why=other.why) for other in one.rejected),
-                status="final",
-                decided_at=datetime.now(UTC) - timedelta(days=21),
-                meeting_id="meeting-earlier",
-            ),
-            private=PrivateDecision(moment=None),
-        )
-        for one in meeting.earlier
-    ]
-
-
 def spoken_lines() -> dict[str, Samples]:
     """The sound of each line, as a microphone gives it."""
     with av.open(str(SOUND)) as file:
@@ -80,17 +59,6 @@ def spoken_lines() -> dict[str, Samples]:
     times: dict[str, tuple[int, int]] = json.loads(TIMES.read_text(encoding="utf-8"))
     ms = MICROPHONE_RATE // 1000
     return {name: whole[start * ms : end * ms] for name, (start, end) in times.items()}
-
-
-def right_answer(text: str, meeting: WholeMeeting) -> tuple[str, RightCard | None]:
-    """What a person taps when the board asks this, and which card of the right answers it's about."""
-    said = text.lower()
-    for card in meeting.answers.cards:
-        if card.kind in ("decision", "idea") and any(word in said for word in card.words):
-            if "number" in said and card.kind == "decision" and "phone" in said:
-                break
-            return ("final" if card.kind == "decision" else "idea"), card
-    return "not_a_decision", None
 
 
 @dataclass
@@ -401,7 +369,7 @@ def prepare(folder: Path, meeting: WholeMeeting) -> dict[str, str]:
     }
     os.environ["BUILDBERRY_DATA"] = str(data)
     with closing(Store()) as store, store.in_one_piece():
-        for record in earlier_records(meeting):
+        for record in earlier_records(meeting, datetime.now(UTC)):
             store.save_record(record)
     return environment
 
