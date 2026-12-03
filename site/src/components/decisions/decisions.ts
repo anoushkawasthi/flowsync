@@ -251,8 +251,7 @@ export const fileName = (pattern: string) => pattern.replace(/\/\*\*?$/, "");
 
 /** When each word is said in the clip, in seconds. Null when it isn't known where in the meeting the clip begins. */
 export function secondsOf({ private: { moment } }: DecisionRecord, start: number, end: number, words: number) {
-  // Records from before clips had a start don't have the field.
-  const from = (moment as (DecisionMoment & { clip_start?: number | null }) | null)?.clip_start ?? null;
+  const from = moment?.clip_start ?? null;
   if (from === null) return null;
   return Array.from({ length: words }, (_, i) => (start - from + ((end - start) * i) / words) / 1000);
 }

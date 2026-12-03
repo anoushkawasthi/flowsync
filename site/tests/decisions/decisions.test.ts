@@ -30,6 +30,7 @@ const moment = (changes: Partial<DecisionMoment>): DecisionMoment => ({
   start: 10_000,
   end: 12_000,
   clip: null,
+  clip_start: null,
   no_clip: null,
   ...changes,
 });
@@ -129,7 +130,7 @@ test("without the meeting there are still the exact words", () => {
 });
 
 test("words are timed from where the clip begins, if that's known", () => {
-  const own = { moment: { ...moment({ clip: "clip-a" }), clip_start: 8_000 } };
+  const own = { moment: moment({ clip: "clip-a", clip_start: 8_000 }) };
   expect(secondsOf(made("a", {}, own), 10_000, 12_000, 4)).toEqual([2, 2.5, 3, 3.5]);
   expect(secondsOf(made("a", {}, { moment: moment({ clip: "clip-a" }) }), 10_000, 12_000, 4)).toBeNull();
 });

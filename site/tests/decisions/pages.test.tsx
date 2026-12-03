@@ -207,9 +207,10 @@ test("the voice plays with one press, and stops with the next", async () => {
   expect(sound.pause).toHaveBeenCalled();
 });
 
-const withVoice = (changes: Partial<DecisionMoment> & { clip_start?: number | null }) => {
+const withVoice = (changes: Partial<DecisionMoment>) => {
   const record = RECORDS["decision-rest-api"];
-  const moment = { ...(record.private.moment as DecisionMoment), clip: null, no_clip: null, ...changes };
+  const none = { clip: null, clip_start: null, no_clip: null };
+  const moment = { ...(record.private.moment as DecisionMoment), ...none, ...changes };
   records = [{ ...record, private: { ...record.private, moment } }];
 };
 
