@@ -1,8 +1,8 @@
 #!/opt/python/bin/python3
-"""Tells the add-on in the agent's browser whether the program's hand is up, and writes down what the add-on says.
+"""Tells the add-on in the agent's browser whether the program's hand is up and which call the program wants it in.
 
-Chrome starts it while a page of Google Meet is open, and only the add-on can talk to it: over its input and output,
-where each message is JSON behind its length in four bytes. `meet-helper/` has the add-on.
+It also writes down what the add-on says about both. Chrome starts it, and only the add-on can talk to it: over its
+input and output, where each message is JSON behind its length in four bytes. `meet-helper/` has the add-on.
 """
 
 import asyncio
@@ -10,21 +10,27 @@ import json
 import os
 import struct
 import sys
+import time
 from collections.abc import Callable
 from contextlib import suppress
 from pathlib import Path
 from typing import Any
+from urllib.request import ProxyHandler, build_opener
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 from websockets.asyncio.client import connect
 from websockets.exceptions import WebSocketException
 
-from buildberry.sound.room import HandStatus, write
+from buildberry.contracts.call import CallState
+from buildberry.sound.room import CallStatus, HandStatus, write
 
 RETRY_SECONDS = 0.5
 AWAY_SECONDS = 5.0
-"""After this long without the program, nobody could call on its hand, so it's taken down."""
+"""After this long without the program, nobody could call on its hand, so it's taken down. No call is wanted either."""
 STATUS_SECONDS = 1.0
+CALL_SECONDS = 0.5
+
+type Wish = dict[str, str]
 
 
 class Board:
@@ -77,19 +83,72 @@ async def follow(program: str, say: Callable[[bool], None]) -> None:
         await asyncio.sleep(RETRY_SECONDS)
 
 
-def send(up: bool) -> None:
-    message = json.dumps({"up": up}).encode()
-    sys.stdout.buffer.write(struct.pack("=I", len(message)) + message)
-    sys.stdout.buffer.flush()
+def wanted(state: bytes) -> Wish | None:
+    """The call that the agent is on its way into, from what the program says at `/api/call`."""
+    way = CallState.model_validate_json(state).way
+    return {"request": way.request, "call": way.call} if way and way.state != "problem" else None
 
 
-async def listen(status_file: Path) -> None:
-    """Write down every second what the add-on said last. It ends when Chrome closes the line."""
-    status = HandStatus(button=False, works=True)
+async def ask(program: str, say: Callable[[Wish | None], None]) -> None:
+    """Say which call the program wants, again and again, until it's cancelled."""
+    address = program.rstrip("/") + "/api/call"
+    http = build_opener(ProxyHandler({}))
+
+    def read() -> bytes:
+        with http.open(address, timeout=AWAY_SECONDS) as answer:
+            body: bytes = answer.read()
+            return body
+
+    there = time.monotonic()
+    while True:
+        try:
+            say(wanted(await asyncio.to_thread(read)))
+            there = time.monotonic()
+        except (OSError, ValidationError):
+            if time.monotonic() - there > AWAY_SECONDS:
+                say(None)
+        await asyncio.sleep(CALL_SECONDS)
+
+
+class AddOn:
+    """The add-on at the other end. It's told everything again when one thing has changed."""
+
+    def __init__(self) -> None:
+        self._up: bool | None = None
+        self._call: Wish | None = None
+
+    def hand(self, up: bool) -> None:
+        self._up = up
+        self._send()
+
+    def call(self, wish: Wish | None) -> None:
+        if wish != self._call:
+            self._call = wish
+            self._send()
+
+    def _send(self) -> None:
+        if self._up is None:  # nothing has come from the program yet
+            return
+        message = json.dumps({"up": self._up, "call": self._call}).encode()
+        sys.stdout.buffer.write(struct.pack("=I", len(message)) + message)
+        sys.stdout.buffer.flush()
+
+
+class Said(HandStatus):
+    call: CallStatus
+
+
+async def listen(hand_file: Path, call_file: Path) -> None:
+    """Write down what the add-on said last, at once and then every second. It ends when Chrome closes the line."""
+    said: dict[Path, BaseModel] = {hand_file: HandStatus(button=False, works=True), call_file: CallStatus()}
+
+    def write_down() -> None:
+        for file, status in said.items():
+            write(file, status)
 
     async def keep_writing() -> None:
         while True:
-            write(status_file, status)
+            write_down()
             await asyncio.sleep(STATUS_SECONDS)
 
     reader = asyncio.StreamReader()
@@ -101,15 +160,19 @@ async def listen(status_file: Path) -> None:
                 (length,) = struct.unpack("=I", await reader.readexactly(4))
                 message = await reader.readexactly(length)
                 with suppress(ValidationError):
-                    status = HandStatus.model_validate_json(message)
+                    now = Said.model_validate_json(message)
+                    said[hand_file], said[call_file] = HandStatus(button=now.button, works=now.works), now.call
+                    write_down()
     finally:
         writing.cancel()
 
 
 async def main() -> None:
-    listening = asyncio.create_task(listen(Path(os.environ["XDG_RUNTIME_DIR"]) / "hand.json"))
-    following = asyncio.create_task(follow(os.environ["ROOM_PROGRAM"], send))
-    done, rest = await asyncio.wait((listening, following), return_when=asyncio.FIRST_COMPLETED)
+    run, program, add_on = Path(os.environ["XDG_RUNTIME_DIR"]), os.environ["ROOM_PROGRAM"], AddOn()
+    listening = asyncio.create_task(listen(run / "hand.json", run / "call.json"))
+    following = asyncio.create_task(follow(program, add_on.hand))
+    asking = asyncio.create_task(ask(program, add_on.call))
+    done, rest = await asyncio.wait((listening, following, asking), return_when=asyncio.FIRST_COMPLETED)
     for task in rest:
         task.cancel()
     for task in done:

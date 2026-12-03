@@ -199,7 +199,9 @@ def _call(status: RoomStatus, bridge: BridgeStatus, settings: SoundSettings) -> 
     if bridge.problem:
         return _health("call", label, "down", f"The call isn't heard. {bridge.problem}")
     if not status.speaker:
-        note = f"Its browser isn't in a call. Open {settings.room_address} and join the call there."
+        note = "Its browser isn't in a call. It joins when a meeting is started with the call's link."
+        if bridge.meeting:
+            note = f"Its browser isn't in the call. Open {settings.room_address} and join the call there."
         return _health("call", label, wrong, note)
     if not status.microphone:
         note = f"The call can't hear {brand().agent.name}. Open {settings.room_address} and allow the microphone there."

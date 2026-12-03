@@ -100,6 +100,7 @@ export type CallProblem =
   | "refused"
   | "not_let_in"
   | "wrong_link"
+  | "no_way_in"
   | "other_meeting"
   | "not_started";
 export type WayState = "opening" | "asking" | "in_call" | "problem";

@@ -23,7 +23,15 @@ type CallLink = Annotated[
 type WayState = Literal["opening", "asking", "in_call", "problem"]
 
 type CallProblem = Literal[
-    "no_room", "no_browser", "signed_out", "refused", "not_let_in", "wrong_link", "other_meeting", "not_started"
+    "no_room",
+    "no_browser",
+    "signed_out",
+    "refused",
+    "not_let_in",
+    "wrong_link",
+    "no_way_in",
+    "other_meeting",
+    "not_started",
 ]
 
 

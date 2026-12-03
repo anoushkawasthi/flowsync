@@ -42,7 +42,7 @@ def room(monkeypatch: pytest.MonkeyPatch) -> Room:
     room = Room()
     monkeypatch.setattr(call, "ask_room", room.ask)
     monkeypatch.setattr(ready, "ask_room", room.ask)
-    for name in ("LOOK_SECONDS", "GONE_SECONDS", "SILENT_SECONDS", "START_SECONDS"):
+    for name in ("LOOK_SECONDS", "GONE_SECONDS", "SILENT_SECONDS", "OPENING_SECONDS", "START_SECONDS"):
         monkeypatch.setattr(call, name, getattr(call, name) / 50)
     return room
 
@@ -138,6 +138,19 @@ def test_a_room_that_says_nothing_about_the_call(client: TestClient, room: Room)
     bring(client)
     assert until(client, way("problem"))["way"]["problem"] == "no_browser"
     assert meetings(client) == []
+
+
+def test_a_page_of_meet_that_the_browser_does_not_know(client: TestClient, room: Room) -> None:
+    bring(client)
+    room.says(request="one", state="opening")
+    assert until(client, way("problem"))["way"]["problem"] == "no_way_in"
+
+
+def test_waiting_to_be_let_in_takes_as_long_as_it_takes(client: TestClient, room: Room) -> None:
+    bring(client)
+    room.says(request="one", state="asking")
+    time.sleep(1.5)
+    assert client.get("/api/call").json()["way"]["state"] == "asking"
 
 
 def test_stopping_it_on_the_way(client: TestClient, room: Room) -> None:

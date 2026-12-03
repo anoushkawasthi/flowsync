@@ -33,6 +33,8 @@ GONE_SECONDS = 3.0
 """After this long without its room, the agent isn't coming."""
 SILENT_SECONDS = 20.0
 """The room is there, but its browser has said nothing about the call for this long."""
+OPENING_SECONDS = 60.0
+"""A call is open long before this. Its page shows something that the browser's add-on doesn't know."""
 START_SECONDS = 5.0
 
 
@@ -49,7 +51,7 @@ def what_to_do(problem: CallProblem) -> tuple[str, str]:
         case "no_browser":
             return (
                 f"{agent}’s browser doesn’t answer.",
-                f"Start it again with {room_command('restart')}, then try again.",
+                f"Stop the room with {room_command('stop')}, start it with {room_command('start')}, then try again.",
             )
         case "signed_out":
             return f"{agent}’s browser isn’t signed in to Google.", "Open it, sign in there, then try again."
@@ -59,6 +61,8 @@ def what_to_do(problem: CallProblem) -> tuple[str, str]:
             return f"Nobody let {agent} in.", "Try again, and press Admit when Meet asks you in your call."
         case "wrong_link":
             return "Meet doesn’t know this call.", "Copy the link from your call and try again."
+        case "no_way_in":
+            return f"{agent} can’t find the button to join.", f"Open {agent}’s browser and join the call there."
         case "other_meeting":
             return "Another meeting began.", "Only one can be on at a time. End it first, then try again."
         case "not_started":
@@ -132,7 +136,7 @@ class Caller:
                             self._fail("no_browser")
 
     async def _follow(self, wish: BringIn, client: httpx2.AsyncClient) -> None:
-        there = heard = time.monotonic()
+        began = there = heard = time.monotonic()
         while True:
             status = await ask_room(load("sound", SoundSettings), client)
             if self._wish is not wish:
@@ -148,8 +152,11 @@ class Caller:
                 return self._fail("no_browser" if status else "no_room")
             if now - heard > SILENT_SECONDS:
                 return self._fail("no_browser")
-            if self._way and self._way.state == "in_call":
+            assert self._way
+            if self._way.state == "in_call":
                 return await self._start(wish)
+            if self._way.state == "opening" and now - began > OPENING_SECONDS:
+                return self._fail("no_way_in")
             await asyncio.sleep(LOOK_SECONDS)
 
     def _hear(self, state: WayStep) -> bool:
