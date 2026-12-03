@@ -8,7 +8,7 @@ its pattern and its IDs and quotes against the real records (`quotes.py`), and a
 
 The job says which model does it and how, in `agent/settings/claude.toml`. The prompt is a file. What people said or
 wrote is never part of the prompt: it goes in as `stable` and `data`. `stable` is the part that's the same in the next
-call, and Claude remembers it for five minutes at a lower price.
+call. Claude remembers it and the prompt for five minutes, and then reads them faster and at a lower price.
 
 `stream` is the same for a reply that's used while it comes in, such as one that's spoken:
 
@@ -17,14 +17,17 @@ call, and Claude remembers it for five minutes at a lower price.
             ...
     stream.answer
 
-When there's no usable reply, both raise one of the errors in `errors.py`.
+`ask_with_tools` is for a reply that needs something the input doesn't have. Claude can then search the web, or use
+functions of this program (`tools.py`).
+
+When there's no usable reply, they all raise one of the errors in `errors.py`.
 """
 
 import asyncio
 import json
 import logging
 import time
-from collections.abc import AsyncGenerator, AsyncIterator, Callable
+from collections.abc import AsyncGenerator, AsyncIterator, Callable, Sequence
 from contextlib import aclosing, asynccontextmanager, suppress
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
@@ -38,12 +41,13 @@ from anthropic.types import Message
 from pydantic import BaseModel, ValidationError
 
 from ..settings import key, load
-from . import offline, trace
+from . import offline, tools, trace
 from .errors import BadReply, CallFailed, ClaudeError, CounterBroken, LimitReached, NoSavedReply
 from .limit import Teller, counter
 from .options import ClaudeSettings, Job, Tokens
 from .prompts import Prompt
 from .quotes import Checker
+from .tools import Round, Tool, ToolUse
 from .trace import Outcome, Trace
 
 log = logging.getLogger(__name__)
@@ -72,6 +76,25 @@ class Answer[R]:
 
     value: R
     trace: Trace
+    tools: tuple[ToolUse, ...] = ()
+    """All that was used for it, in every round."""
+
+
+@dataclass(frozen=True)
+class _Tools:
+    """What one sending of a call may use."""
+
+    mine: dict[str, Tool[Any]]
+    rounds: tuple[Round, ...]
+    """What was used before this."""
+    last: bool
+    """It has to reply now."""
+    until: float
+    """When all of it has to be done."""
+
+    @property
+    def used(self) -> tuple[ToolUse, ...]:
+        return tuple(use for one in self.rounds for use in one.uses)
 
 
 @dataclass
@@ -99,6 +122,18 @@ class _Try:
     outcome: Outcome = "interrupted"
     problem: str = ""
     checker: Checker = field(default_factory=Checker)
+    tools: _Tools | None = None
+    round: Round | None = None
+    """It didn't reply yet, but asked for these tools."""
+
+    @property
+    def used(self) -> tuple[ToolUse, ...]:
+        """What this try used, without the rounds before it."""
+        if self.saved is not None:
+            return self.saved.tools
+        if self.tools is None or self.message is None:
+            return ()
+        return (*tools.searches(self.message), *(self.round.uses if self.round else ()))
 
     def failed(self, outcome: Outcome, problem: str) -> None:
         self.outcome, self.problem = outcome, problem
@@ -114,6 +149,12 @@ class _Try:
         if self.saved is not None:
             return self.saved.stop
         return self.message.stop_reason if self.message else None
+
+    @property
+    def searches(self) -> int:
+        """How many were made, as Claude counted them."""
+        used = self.message.usage.server_tool_use if self.message else None
+        return used.web_search_requests if used else 0
 
     @property
     def tokens(self) -> Tokens:
@@ -136,6 +177,7 @@ class Stream[R]:
     def __init__(self) -> None:
         self._texts: AsyncGenerator[str]
         self._answer: Answer[R] | None = None
+        self._round: Round | None = None
 
     def __aiter__(self) -> AsyncIterator[str]:
         return self._texts
@@ -219,6 +261,35 @@ class Claude:
         async with aclosing(stream._texts):
             yield stream
 
+    async def ask_with_tools[R](
+        self,
+        job: str,
+        prompt: Prompt,
+        data: str,
+        *,
+        stable: str = "",
+        tools: Sequence[Tool[Any]] = (),
+        check: Callable[[str, Checker], R],
+    ) -> Answer[R]:
+        """Ask for a reply in plain text, for which Claude may search the web or use these tools, as often as the job
+        allows. It comes in one piece: what Claude writes before it uses something isn't part of it.
+
+        `check` works as in `ask`. The answer says what was used, and whether anything came of it.
+        """
+        how = self._how(job)
+        until = time.monotonic() + how.seconds
+        mine = {tool.name: tool for tool in tools}
+        rounds: tuple[Round, ...] = ()
+        while True:
+            now = _Tools(mine, rounds, last=len(rounds) >= how.rounds, until=until)
+            stream = self._open(job, prompt, data, stable, None, str, check, now)
+            async with aclosing(stream._texts):
+                async for _ in stream:
+                    pass
+            if stream._round is None:
+                return stream.answer
+            rounds += (stream._round,)
+
     def _open[T, R](
         self,
         job: str,
@@ -228,18 +299,23 @@ class Claude:
         pattern: dict[str, Any] | None,
         parse: Callable[[str], T],
         check: Callable[[T, Checker], R],
+        with_tools: _Tools | None = None,
     ) -> Stream[R]:
         stream = Stream[R]()
 
         async def texts() -> AsyncGenerator[str]:
             for number in range(1, self.settings.tries + 1):
-                now = _Try(job, self._how(job), prompt, stable, data, number)
+                now = _Try(job, self._how(job), prompt, stable, data, number, tools=with_tools)
                 try:
                     async with aclosing(self._send(now, pattern)) as pieces:
                         async for text in pieces:
                             now.first = now.first or time.monotonic()
                             now.output += text
                             yield text
+                    if with_tools is not None and not with_tools.last and now.stop == "tool_use":
+                        stream._round = now.round = await _use(now, with_tools)
+                        now.outcome = "ok"
+                        return
                     value = self._read(now, parse, check)
                 except _NETWORK as error:
                     now.failed("failed", _describe(error))
@@ -254,7 +330,8 @@ class Claude:
                         now.failed("failed", f"{type(error).__name__}: {error}")
                     raise
                 else:
-                    stream._answer = Answer(value, self._finish(now))
+                    used = (*(with_tools.used if with_tools else ()), *now.used)
+                    stream._answer = Answer(value, self._finish(now), used)
                     return
                 finally:
                     if stream._answer is None:
@@ -290,7 +367,7 @@ class Claude:
         client = self._client()
         request = _request(now, pattern)
         self._reserve(now, request)
-        left = now.how.seconds
+        left = now.how.seconds if now.tools is None else now.tools.until - time.monotonic()
         opened = client.messages.stream(**request)
         async with asyncio.timeout(left):
             stream = await opened.__aenter__()
@@ -306,10 +383,12 @@ class Claude:
                     break
                 if event.type == "message_start" or now.message is not None:
                     now.message = stream.current_message_snapshot
-                if event.type == "text":
+                if event.type == "text" and now.tools is None:
                     yield event.text
         if now.stop is None:
             raise _BrokeOff("the reply broke off")
+        if now.tools is not None and now.message is not None and (text := tools.after_the_tools(now.message)):
+            yield text
 
     def _client(self) -> anthropic.AsyncAnthropic:
         if self._anthropic is None:
@@ -329,7 +408,13 @@ class Claude:
         price = self.settings.prices.models[now.how.model]
         # A token stands for at least one byte, so there can't be more tokens than bytes.
         most_input = len(json.dumps(request, ensure_ascii=False).encode()) + ADDED_TOKENS
-        now.most_usd = price.cost(Tokens(cache_write=most_input, output=now.how.most_tokens))
+        if count := now.how.searches if now.tools else 0:
+            # Claude reads everything again after each search, with what was found so far.
+            search = self.settings.prices.search
+            found = search.most_tokens * count * (count + 1) // 2
+            most_input = (count + 1) * (most_input + now.how.most_tokens) + found
+            now.most_usd = search.usd * count
+        now.most_usd += price.cost(Tokens(cache_write=most_input, output=now.how.most_tokens))
         try:
             now.reservation = self.counter.reserve(now.job, now.how.model, now.most_usd)
         except LimitReached as error:
@@ -350,6 +435,8 @@ class Claude:
         except ValidationError as error:
             now.failed("bad_pattern", str(error))
             raise BadReply(f"Claude's reply doesn't fit its pattern ({now.job}).") from error
+        used = (*(now.tools.used if now.tools else ()), *now.used)
+        now.checker.pages = tuple(page for use in used if use.tool == tools.WEB_SEARCH for page in use.output.split())
         try:
             value = check(parsed, now.checker)
         except Exception as error:
@@ -385,6 +472,7 @@ class Claude:
             outcome=now.outcome,
             problem=now.problem,
             dropped=tuple(now.checker.dropped),
+            tools=now.used,
             first_ms=None if now.first is None else round((now.first - now.started) * 1000),
             ms=round((ended - now.started) * 1000),
             tokens=now.tokens,
@@ -400,7 +488,7 @@ class Claude:
             log.warning("%s: %s, trace %s", now.job, now.outcome, written.id)
         if now.checker.dropped:
             log.warning("%s: %d IDs or quotes don't exist, trace %s", now.job, len(now.checker.dropped), written.id)
-        if self._save and not self.settings.offline and now.outcome == "ok":
+        if self._save and not self.settings.offline and now.outcome == "ok" and now.round is None:
             self._replies.save(now.job, _to_save(now))
         if self._on_trace is not None:
             self._on_trace(written)
@@ -417,7 +505,9 @@ class Claude:
             log.error("%s: there's no price for %s, so the most is counted", now.job, now.message.model)
             return now.most_usd, False
         if now.stop is not None:
-            return price.cost(now.tokens), True
+            return price.cost(now.tokens) + now.searches * self.settings.prices.search.usd, True
+        if now.tools is not None and now.how.searches:
+            return now.most_usd, False  # what it found so far isn't in the count yet
         return min(now.most_usd, price.cost(now.tokens.model_copy(update={"output": now.how.most_tokens}))), False
 
 
@@ -429,14 +519,38 @@ def _request(now: _Try, pattern: dict[str, Any] | None) -> dict[str, Any]:
     output: dict[str, Any] = {"effort": now.how.effort}
     if pattern is not None:
         output["format"] = {"type": "json_schema", "schema": pattern}
+    messages: list[dict[str, Any]] = [{"role": "user", "content": content}]
+    with_tools: dict[str, Any] = {}
+    if now.tools is not None:
+        messages += [message for one in now.tools.rounds for message in one.as_sent()]
+        offered = [tool.as_sent() for tool in now.tools.mine.values()]
+        if now.how.searches:
+            offered.append(tools.web_search(now.how.searches))
+        if offered:
+            with_tools["tools"] = offered
+        if now.tools.mine and now.tools.last:
+            with_tools["tool_choice"] = {"type": "none"}
     return {
         **({} if now.how.thinking else {"thinking": {"type": "disabled"}}),
         "model": now.how.model,
         "max_tokens": now.how.most_tokens,
-        "system": now.prompt.text,
-        "messages": [{"role": "user", "content": content}],
+        "system": [{"type": "text", "text": now.prompt.text, "cache_control": {"type": "ephemeral"}}],
+        "messages": messages,
         "output_config": output,
+        **with_tools,
     }
+
+
+async def _use(now: _Try, with_tools: _Tools) -> Round:
+    """Use what Claude asks for, all at once. What was asked before is answered as it was then."""
+    assert now.message is not None
+    asked = tools.calls(now.message)
+    left = with_tools.until - time.monotonic()
+    known = {(use.tool, use.input): use for use in with_tools.used}
+    new = {(call.name, call.as_text): call for call in asked if (call.name, call.as_text) not in known}
+    uses = await asyncio.gather(*(tools.use(call, with_tools.mine, left) for call in new.values()))
+    known |= zip(new, uses, strict=True)
+    return Round(tools.content(now.message), asked, tuple(known[call.name, call.as_text] for call in asked))
 
 
 def _to_save(now: _Try) -> offline.SavedReply:
@@ -448,6 +562,7 @@ def _to_save(now: _Try) -> offline.SavedReply:
         stop=now.stop,
         text=now.output,
         tokens=now.tokens,
+        tools=(*(now.tools.used if now.tools else ()), *now.used),
     )
 
 

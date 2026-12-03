@@ -17,8 +17,11 @@ from typing import Literal
 from ..brand import brand
 from ..hearing.letters import HINDI, EnglishLetters
 
-type Kind = Literal["question", "order", "unfinished", "bare", "stop"]
-"""`unfinished`: something was said to it, and it's neither a question nor an order yet. `bare`: only its name."""
+type Kind = Literal["question", "order", "unfinished", "bare", "hello", "bye", "stop"]
+"""`unfinished`: something was said to it, and it's neither a question nor an order yet. `bare`: only its name.
+
+After a `hello` often comes more, like after its name alone.
+"""
 
 
 @dataclass(frozen=True)
@@ -32,8 +35,10 @@ class Said:
     """The rest of the line, which isn't for it."""
 
 
+_HELLOS = "hi|hii|hello|helo|namaste|namaskar|good (?:morning|afternoon|evening)"
 _OPENERS = (
-    "hey|he|hi|hello|oye|ok|okay|arre|are|acha|accha|achha|haan|han|yes|yaar|so|toh|to|aur|and|but|also|suno|sun|hmm|"
+    f"hey|he|{_HELLOS}|oye|"
+    "ok|okay|arre|are|acha|accha|achha|haan|han|yes|yaar|so|toh|to|aur|and|but|also|suno|sun|hmm|"
     "theek hai|thik hai|please|waise|chalo|chal|nahi|bas|ek minute|ek second|ek baat|one second|quick question|"
     "ek (?:sawaal|question)(?: hai)?"
 )
@@ -41,6 +46,13 @@ _OPENERS = (
 
 _YES = re.compile(r"\b(?:haan|han|yes|theek hai|thik hai|ok|okay|chalo)\b", re.I)
 """The openers that may agree to what was said before."""
+_HELLO = re.compile(rf"^\W*(?:{_HELLOS})(?:\W+(?:{_HELLOS}|there))*\W*$", re.I)
+"""Nothing else was said. "Hey" isn't one: it calls the agent."""
+_BYE = re.compile(
+    r"^\W*(?:(?:ok|okay|chalo|theek hai|thanks?(?: you)?|acha|achha)\W+)*"
+    r"(?:good ?bye|bye|by[ -]by|alvida|tata)(?:[ ,-]+(?:bye?|everyone|all|guys))*\W*$",
+    re.I,
+)
 _ONLY_OPENERS = re.compile(rf"^(?:(?:{_OPENERS})\b[\s,]*)*$", re.I)
 _CALLS_OUT = re.compile(r"\b(?:hey|he|hi|hello|oye|suno)[\s,]*$", re.I)
 
@@ -74,7 +86,7 @@ _RUKO_ALONE = re.compile(
 
 _THANKS = re.compile(
     r"^\W*(?:(?:thanks?(?: you)?|thank you|shukriya|dhanyavaad|good(?: one| job)?|great|nice|perfect|awesome|"
-    r"sahi(?: hai)?|theek hai|okay|ok|got it|wah|sorry|bye)\W*)+$",
+    r"sahi(?: hai)?|theek hai|okay|ok|got it|wah|sorry)\W*)+$",
     re.I,
 )
 _ABOUT_IT_NEXT = re.compile(
@@ -122,7 +134,7 @@ class Name:
     def stops(self, text: str) -> Literal["now", "if_nothing_follows"] | None:
         """Whether this ends an answer that's being spoken. The line may still go on."""
         said = self.said(text)
-        if said and said.kind != "bare":
+        if said and said.kind not in ("bare", "hello"):
             return "now"
         return "if_nothing_follows" if said or only_ruko(text) else None
 
@@ -144,6 +156,8 @@ def _meant(earlier: list[str], before: str, after: str, later: list[str]) -> Sai
     said_after = after.strip(" ,:;!?.…–—-")
     if not said_after:
         said_before = before.strip(" ,")
+        if _BYE.match(said_before):
+            return Said("bye", said_before, _join(*earlier, *later))
         if _ONLY_OPENERS.match(before):
             return _after_the_name(earlier, before, [after, *later])
         stop = _STOP.match(said_before)
@@ -172,8 +186,14 @@ def _after_the_name(earlier: list[str], before: str, sentences: list[str]) -> Sa
         # "Postgres kyun? <name>?"
         if earlier and shape(earlier[-1]):
             return Said(shape(earlier[-1]) or "question", earlier[-1], _join(*earlier[:-1]))
+        if _HELLO.match(before):
+            return Said("hello", before.strip(" ,"), _join(*earlier))
         return Said("bare", "", _join(*rest))
     sentences[0] = sentences[0].lstrip(" ,:;!?.…–—-")
+    if len(sentences) == 1 and _HELLO.match(sentences[0]):
+        return Said("hello", sentences[0].strip(" ,.!"), _join(*rest))
+    if _BYE.match(sentences[0]) or re.match(r"^by\W*$", sentences[0], re.I):  # "by" is what's often heard for "bye"
+        return Said("bye", sentences[0].strip(" ,.!"), _join(*rest, *sentences[1:]))
     if stop := _STOP.match(sentences[0]):
         following = sentences[0][stop.end() :].lstrip(" ,.!;")
         if not shape(following):

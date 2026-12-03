@@ -16,11 +16,26 @@
 <div id="people" role="list"></div>
 <div id="bar"></div>
 <script>
-// What's the same as in Meet: a waiting page without the button, a button whose label says what a press would do, a
-// label that changes a moment after the press, and a hand that's down again after joining anew. `meet` is for the test.
+// What's the same as in Meet: a page before the call with "Join now" or "Ask to join", what it says while somebody waits
+// there or is kept out, a button for the hand whose label says what a press would do, a label that changes a moment after
+// the press, and a hand that's down again after joining anew. `meet` is for the test. `entry` is how one gets in: "free",
+// "ask", "guest" for somebody who isn't signed in, "wrong" for a call that isn't there, "deaf" for a button that does
+// nothing, or "new" for a page nobody knows.
 (() => {
   const [bar, people, tile] = ["bar", "people", "tile"].map((id) => document.getElementById(id));
   const meet = { joined: false, up: false, presses: 0, deaf: false, pressedForOthers: false, change: () => {} };
+  const says = {
+    asking: "Asking to be let in… You’ll join the call when someone lets you in",
+    denied: "You can’t join this call. Someone in the call denied your request to join",
+    nobody: "You can’t join this call. No one responded to your request to join the call",
+    wrong: "Check your meeting code. Make sure you entered the correct meeting code in the URL",
+    new: "A page that nobody has seen before",
+  };
+  meet.entry = window.entry ?? "free";
+  meet.deaf = meet.entry === "deaf";
+  meet.joinPresses = 0;
+  /** What's shown before the call: the door with its button, or one of `says`. */
+  meet.before = says[meet.entry] ? meet.entry : "door";
   let label = "", person = false;
 
   const forOthers = () => { meet.pressedForOthers = true; };
@@ -36,8 +51,22 @@
       where.append(button);
       return button;
     };
-    if (!meet.joined) {
-      add("Join now", "Join now", meet.join);
+    tile.textContent = "The agent";
+    if (!meet.joined && meet.before !== "door") {
+      tile.textContent = says[meet.before];
+    } else if (!meet.joined) {
+      const asks = meet.entry !== "free";
+      const button = add("", "videocam", () => {
+        meet.joinPresses += 1;
+        if (!meet.deaf) setTimeout(() => { if (asks) meet.wait("asking"); else meet.join(); }, 150);
+        meet.change();
+      });
+      button.removeAttribute("aria-label");
+      button.insertAdjacentHTML("beforeend", `<span><span>${asks ? "Ask to join" : "Join now"}</span></span>`);
+      if (meet.entry === "guest") {
+        button.disabled = true;
+        bar.insertAdjacentHTML("afterbegin", `<input aria-label="Your name">`);
+      }
     } else {
       add("Turn off microphone (ctrl + d)", "mic", () => {});
       add("Lower all hands", "all", forOthers, people);
@@ -58,6 +87,10 @@
   }
   meet.join = () => { meet.joined = true; show(); };
   meet.leave = () => { meet.joined = meet.up = false; show(); };
+  /** @param {"door" | "asking" | "denied" | "nobody" | "wrong"} what */
+  meet.wait = (what) => { meet.before = what; show(); };
+  meet.deny = () => meet.wait("denied");
+  meet.nobody = () => meet.wait("nobody");
   meet.personPresses = () => { person = true; label.click(); person = false; };
   /** As if Google had changed its page. */
   meet.rename = () => { label.setAttribute("aria-label", "Ask to speak"); };

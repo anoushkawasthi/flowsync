@@ -26,6 +26,16 @@ def event(kind: str, **content: Any) -> bytes:
 
 
 @dataclass
+class Searched:
+    """One search of the web that the server makes, and the addresses it finds."""
+
+    words: str
+    pages: tuple[str, ...] = ("https://example.com/news",)
+    error: str | None = None
+    seconds: float = 0.0
+
+
+@dataclass
 class Reply:
     """One reply of the server, as the events it would send."""
 
@@ -39,6 +49,11 @@ class Reply:
     error: str | None = None
     pause: float = 0.0
     """Seconds before each piece."""
+    before: str = ""
+    """What it writes before it searches."""
+    searched: tuple[Searched, ...] = ()
+    wants: tuple[tuple[str, dict[str, Any]], ...] = ()
+    """The tools it asks for at the end, with their input. `stop` is "tool_use" then."""
 
     async def events(self, model: str) -> AsyncIterator[bytes]:
         usage = {
@@ -61,19 +76,64 @@ class Reply:
         thinking = {"type": "thinking", "thinking": "", "signature": ""}
         yield event("content_block_start", index=0, content_block=thinking)
         yield event("content_block_stop", index=0)
-        yield event("content_block_start", index=1, content_block={"type": "text", "text": ""})
+        index = 1
+        if self.before:
+            yield event("content_block_start", index=index, content_block={"type": "text", "text": ""})
+            yield event("content_block_delta", index=index, delta={"type": "text_delta", "text": self.before})
+            yield event("content_block_stop", index=index)
+            index += 1
+        for number, one in enumerate(self.searched):
+            use = {"type": "server_tool_use", "id": f"srvtoolu_{number}", "name": "web_search", "input": {}}
+            for part in _asks(index, use, {"query": one.words}):
+                yield part
+            await asyncio.sleep(one.seconds)
+            found: Any = [
+                {
+                    "type": "web_search_result",
+                    "url": page,
+                    "title": "A page",
+                    "encrypted_content": "x",
+                    "page_age": None,
+                }
+                for page in one.pages
+            ]
+            if one.error:
+                found = {"type": "web_search_tool_result_error", "error_code": one.error}
+            result = {"type": "web_search_tool_result", "tool_use_id": use["id"], "content": found}
+            yield event("content_block_start", index=index + 1, content_block=result)
+            yield event("content_block_stop", index=index + 1)
+            index += 2
+        yield event("content_block_start", index=index, content_block={"type": "text", "text": ""})
         for piece in self.pieces:
             await asyncio.sleep(self.pause)
-            yield event("content_block_delta", index=1, delta={"type": "text_delta", "text": piece})
+            yield event("content_block_delta", index=index, delta={"type": "text_delta", "text": piece})
         if self.error:
             yield event("error", error={"type": self.error, "message": "made up"})
             return
         if self.stop is None:
             return
-        yield event("content_block_stop", index=1)
+        yield event("content_block_stop", index=index)
+        for number, (name, given) in enumerate(self.wants):
+            index += 1
+            for part in _asks(index, {"type": "tool_use", "id": f"toolu_{number}", "name": name, "input": {}}, given):
+                yield part
         delta = {"stop_reason": self.stop, "stop_sequence": None}
-        yield event("message_delta", delta=delta, usage={"output_tokens": self.output})
+        used: dict[str, Any] = {"output_tokens": self.output}
+        if self.searched:
+            made = sum(one.error is None for one in self.searched)
+            used["server_tool_use"] = {"web_search_requests": made, "web_fetch_requests": 0}
+        yield event("message_delta", delta=delta, usage=used)
         yield event("message_stop")
+
+
+def _asks(index: int, use: dict[str, Any], given: dict[str, Any]) -> tuple[bytes, ...]:
+    """The events with which Claude asks for a tool."""
+    delta = {"type": "input_json_delta", "partial_json": json.dumps(given)}
+    return (
+        event("content_block_start", index=index, content_block=use),
+        event("content_block_delta", index=index, delta=delta),
+        event("content_block_stop", index=index),
+    )
 
 
 class Body(httpx2.AsyncByteStream):

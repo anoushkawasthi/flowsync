@@ -3,6 +3,7 @@
 
 import { Component, createRef, type ReactNode } from "react";
 import * as motion from "@/lib/motion";
+import { isDoing } from "./mark";
 import { keyOf, type Scene } from "./scene";
 
 interface Props {
@@ -38,12 +39,20 @@ export class Moves extends Component<Props> {
 
 /** If two things happen together, the one that needs an answer moves, and the other is just there. */
 export function play(root: HTMLElement, from: Scene, to: Scene, was: motion.Before) {
-  if (from.agent.word !== to.agent.word) motion.agent(root, was, from.agent.face !== to.agent.face);
+  if (from.agent.word !== to.agent.word) {
+    const flows = isDoing(from.agent.face) && isDoing(to.agent.face);
+    motion.agent(root, was, {
+      face: !flows && from.agent.face !== to.agent.face,
+      under: from.agent.under !== to.agent.under,
+    });
+  }
 
   const [old, slot] = [from.slot, to.slot];
   const newSlot = slot?.id !== old?.id;
   const samePoint = from.point.id === to.point.id && from.point.kind === to.point.kind;
-  const answered = newSlot && slot?.kind === "settled" && old?.kind === "question";
+  const answered =
+    newSlot &&
+    ((slot?.kind === "settled" && old?.kind === "question") || (slot?.kind === "clashed" && old?.kind === "clash"));
 
   record(root, from, to, answered ? slot.number : null);
 
@@ -66,11 +75,14 @@ export function play(root: HTMLElement, from: Scene, to: Scene, was: motion.Befo
     return;
   }
   if (!newSlot) {
-    if (slot.kind === "question" && old?.kind === "question" && slot.off !== old.off) motion.quiet(root, was);
+    const offChanged =
+      (slot.kind === "question" || slot.kind === "clash") && old?.kind === slot.kind && slot.off !== old.off;
+    if (offChanged) motion.quiet(root, was);
     return;
   }
   if (old) motion.quiet(root, was);
   if (slot.kind === "hand") return motion.hand(root);
+  if (slot.kind === "clash") return motion.clash(root, samePoint ? 0 : 420);
   // The title is read first when both are new.
   motion.ask(root, samePoint ? 0 : 420);
 }

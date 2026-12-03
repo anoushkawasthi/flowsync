@@ -29,7 +29,10 @@ def _summary(traces: list[Trace]) -> str:
     dropped = Counter(lost.kind for one in traces for lost in one.dropped)
     parts = [f"{len(traces)} calls", f"{outcomes['ok']} good"]
     parts += [f"{outcomes[outcome]} {words}" for outcome, words in PROBLEMS.items() if outcomes[outcome]]
-    parts += [f"{dropped[kind]} {kind}s that don't exist" for kind in ("id", "quote") if dropped[kind]]
+    parts += [f"{dropped[kind]} {kind}s that don't exist" for kind in ("id", "quote", "site") if dropped[kind]]
+    tried = Counter(use.tool for one in traces for use in one.tools)
+    failed = Counter(use.tool for one in traces for use in one.tools if use.problem)
+    parts += [f"{failed[tool]} of {tried[tool]} uses of {tool} failed" for tool in sorted(failed)]
     if times := [one.ms for one in traces if one.outcome == "ok"]:
         parts.append(f"half under {median(times) / 1000:.1f} s")
     parts.append(f"${sum(one.usd for one in traces):.4f}")
@@ -57,8 +60,9 @@ def run(
     for group, traces in sorted(groups.items()):
         print(f"{' · '.join(group)}: {_summary(traces)}")
         for one in traces:
-            if problems and (one.outcome != "ok" or one.dropped):
-                lost = "; ".join(f"{lost.kind} {lost.value!r}" for lost in one.dropped)
+            failed = [f"{use.tool} {use.input!r}: {use.problem}" for use in one.tools if use.problem]
+            if problems and (one.outcome != "ok" or one.dropped or failed):
+                lost = "; ".join([*(f"{lost.kind} {lost.value!r}" for lost in one.dropped), *failed])
                 print(f"  {one.id} {one.at:%Y-%m-%d %H:%M} {PROBLEMS.get(one.outcome, 'ok')} {one.problem or lost}")
 
     print("\nMoney")

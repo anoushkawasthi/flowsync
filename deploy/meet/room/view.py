@@ -23,13 +23,14 @@ from aiohttp import WSMsgType, web
 from pydantic import BaseModel, ValidationError
 
 from buildberry.brand import brand
-from buildberry.sound.room import BridgeStatus, HandStatus, RoomStatus
+from buildberry.sound.room import BridgeStatus, CallStatus, HandStatus, RoomStatus
 
 HERE = Path(__file__).parent
 RUN = Path(os.environ["XDG_RUNTIME_DIR"])
 SCREEN = RUN / "screen"
 BRIDGE = RUN / "bridge.json"
 HAND = RUN / "hand.json"
+CALL = RUN / "call.json"
 CGROUP = Path("/sys/fs/cgroup")
 PASSWORD = Path(os.environ.get("ROOM_PASSWORD_FILE", "/run/password")).read_text().strip()
 COOKIE = "meeting_room"
@@ -137,6 +138,10 @@ class Room:
             hand=self._last_word(HAND, HandStatus),
         )
 
+    def call(self) -> CallStatus | None:
+        """How far the browser is on its way into a call, as of now: people wait for it."""
+        return self._last_word(CALL, CallStatus)
+
     @staticmethod
     def _last_word[Status: BaseModel](file: Path, kind: type[Status]) -> Status | None:
         """What was written down there, if that's still going on."""
@@ -182,7 +187,12 @@ class Room:
         if status.bridge.problem:
             return "Not heard", status.bridge.problem
         if not status.speaker:
-            return "Not in a call", "Open the meeting's link in the browser and click Join."
+            way = room.call()
+            if way and way.state == "asking":
+                return "Asking to join", f"Somebody in the call has to let {agent} in."
+            if way and way.state:
+                return "Opening a call", f"{agent} joins by itself when the meeting is started from its call."
+            return "Not in a call", "Start the meeting with the call's link on the board, or join here by hand."
         if not status.microphone:
             return "No microphone", f"People can't hear {agent}. Allow the microphone in the browser."
         if not status.bridge.meeting:
@@ -219,8 +229,9 @@ async def index(_: web.Request) -> web.Response:
 
 @routes.get("/health")
 async def health(_: web.Request) -> web.Response:
+    status = room.status.model_copy(update={"call": room.call()})
     return web.Response(
-        text=room.status.model_dump_json(), content_type="application/json", status=200 if room.status.works else 503
+        text=status.model_dump_json(), content_type="application/json", status=200 if status.works else 503
     )
 
 

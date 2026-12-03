@@ -1,13 +1,15 @@
 // The ready check: what a meeting needs, checked by itself. A line only asks for something if it's wrong.
 
-import { brand, type Health } from "@buildberry/contracts";
+import { brand, type Health, type MeetingMode, type ServiceHealth } from "@buildberry/contracts";
 import { type RefObject, useState } from "react";
 import { Icon } from "@/components/shared/icon";
+import { Note } from "@/components/shared/note";
 import { chime } from "@/lib/chime";
 import type { Live } from "@/lib/live";
+import { useSaved } from "@/lib/use-live";
 import type { MicrophoneState } from "./microphone";
 
-type Check = { state: "ok" | "wait" | "fix"; text: string };
+type Check = { state: "ok" | "wait" | "fix"; text: string; label?: string };
 
 export function microphoneCheck(state: MicrophoneState): Check {
   switch (state) {
@@ -45,62 +47,116 @@ export function serverCheck(health: Health | null): Check {
     : { state: "ok", text: "Server has room for a meeting" };
 }
 
-/** The services that don't work, in the program's own words. */
-export const serviceChecks = (health: Health | null): Check[] =>
-  (health?.services ?? [])
-    .filter((one) => one.state === "down")
-    .map((one) => ({ state: "fix", text: one.note || `${one.label} doesn’t work right now` }));
+/** What's only about a call, what the lines above say already, and what's made when the meeting starts. */
+const CALL = ["room", "call"];
+const ELSEWHERE = [...CALL, "meet-hand", "program", "microphone", "connection", "load", "memory"];
+
+/** The page's address only matters for its microphone, and a call doesn't use that. */
+const isMissing = ({ name, state }: ServiceHealth, place: MeetingMode) =>
+  state === "down" && !ELSEWHERE.includes(name) && !(place === "meet" && name === "address");
+
+/**
+ * What a meeting needs besides: the ready check that was asked for, with what's newer from the live connection. Only
+ * what doesn't work is said, but a call always shows its room, and its sound once the agent's browser is in one.
+ */
+export function serviceChecks(place: MeetingMode, asked: ServiceHealth[], health: Health | null): Check[] {
+  const all = new Map([...asked, ...(health?.services ?? [])].map((one) => [one.name, one]));
+  const inCall = (one: ServiceHealth) => one.name !== "call" || one.state !== "off";
+  const call = place === "meet" ? CALL.flatMap((name) => all.get(name) ?? []).filter(inCall) : [];
+  const down = [...all.values()].filter((one) => isMissing(one, place));
+  return [...call, ...down].map(({ label, state, note }) => ({
+    state: state === "ok" ? "ok" : note || state !== "off" ? "fix" : "wait",
+    label,
+    text: note || (state === "ok" ? "" : state === "off" ? "Not there yet" : "Doesn’t work right now"),
+  }));
+}
 
 function Line({ check }: { check: Check }) {
   return (
     <li className={check.state === "ok" ? undefined : check.state}>
       <Icon name={check.state === "fix" ? "warning" : "check"} />
-      {check.text}
+      {check.label ? (
+        <span>
+          <b>{check.label}</b> <Note text={check.text} />
+        </span>
+      ) : (
+        check.text
+      )}
     </li>
   );
 }
 
-interface Props {
-  live: Live;
-  atTable: boolean;
-  microphone: MicrophoneState;
-  meter: RefObject<HTMLElement | null>;
-  onOpenMicrophone: () => void;
+/** Only what's wrong, or one line when nothing is. */
+export function inShort(checks: Check[], asked: boolean): Check[] {
+  const wrong = checks.filter((one) => one.state !== "ok");
+  if (wrong.length > 0) return wrong;
+  return [asked ? { state: "ok", text: "Everything is ready" } : { state: "wait", text: "Checking what it needs…" }];
 }
 
-export function Ready({ live, atTable, microphone, meter, onOpenMicrophone }: Props) {
-  const open = microphone === "quiet" || microphone === "heard";
-  const check = microphoneCheck(microphone);
+interface Props {
+  live: Live;
+  place: MeetingMode;
+}
+interface AtTable {
+  state: MicrophoneState;
+  meter: RefObject<HTMLElement | null>;
+  onOpen: () => void;
+}
+
+export function Ready({ live, place, microphone, short = false }: Props & { microphone?: AtTable; short?: boolean }) {
+  const [again, setAgain] = useState(0);
+  // It tries the keys of the services, so it's asked once, and again only when somebody wants it.
+  const { value: asked, failed } = useSaved<ServiceHealth[]>(
+    live.ready && place !== "recording" ? "/api/ready" : null,
+    again,
+  );
+  const services = serviceChecks(place, asked ?? [], live.health);
+  const checks = [connectionCheck(live), serverCheck(live.health), ...services];
   return (
     <ul className="ready" aria-label="Ready to start">
-      {atTable && (
-        <li key="microphone" className={check.state === "ok" || open ? undefined : check.state}>
-          {open || microphone === "unasked" ? (
-            <Icon name="microphone" />
-          ) : (
-            <Icon name={check.state === "fix" ? "warning" : "check"} />
-          )}
-          {microphone === "unasked" || microphone === "missing" ? (
-            <button className="link" type="button" onClick={onOpenMicrophone}>
-              {check.text}
-            </button>
-          ) : (
-            check.text
-          )}
-          {open && (
-            <span className="meter" aria-hidden="true">
-              <i ref={meter} />
-            </span>
-          )}
+      {place === "table" && microphone && (
+        <>
+          <Microphone {...microphone} />
+          <Speaker />
+        </>
+      )}
+      {(short ? inShort(checks, asked !== undefined || failed) : checks).map((one) => (
+        <Line key={one.label ?? one.text} check={one} />
+      ))}
+      {asked?.some((one) => isMissing(one, place)) && (
+        <li className="again">
+          <button className="link" type="button" onClick={() => setAgain(again + 1)}>
+            Check again
+          </button>
         </li>
       )}
-      {atTable && <Speaker />}
-      <Line check={connectionCheck(live)} />
-      <Line check={serverCheck(live.health)} />
-      {serviceChecks(live.health).map((one) => (
-        <Line key={one.text} check={one} />
-      ))}
     </ul>
+  );
+}
+
+function Microphone({ state, meter, onOpen }: AtTable) {
+  const open = state === "quiet" || state === "heard";
+  const check = microphoneCheck(state);
+  return (
+    <li className={check.state === "ok" || open ? undefined : check.state}>
+      {open || state === "unasked" ? (
+        <Icon name="microphone" />
+      ) : (
+        <Icon name={check.state === "fix" ? "warning" : "check"} />
+      )}
+      {state === "unasked" || state === "missing" ? (
+        <button className="link" type="button" onClick={onOpen}>
+          {check.text}
+        </button>
+      ) : (
+        check.text
+      )}
+      {open && (
+        <span className="meter" aria-hidden="true">
+          <i ref={meter} />
+        </span>
+      )}
+    </li>
   );
 }
 

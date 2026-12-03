@@ -1,0 +1,354 @@
+/**
+ * {product} keeps the team's jobs and decisions in this sheet, and reads which jobs are ticked.
+ * It changes only cells that nobody has edited by hand.
+ *
+ * @OnlyCurrentDoc
+ */
+
+const SECRET = '{secret}';
+const VERSION = 1;
+
+const JOBS = {
+  name: 'Jobs',
+  columns: {
+    'Done': 70, 'Product': 130, 'Team': 130, 'Assigned to': 130, 'Priority': 90, 'Task': 380,
+    'Due date': 110, 'Date delivered': 130, 'Remarks': 300, 'ID': 100,
+  },
+  days: ['Due date', 'Date delivered'],
+  lists: ['Product', 'Team', 'Assigned to', 'Priority'],
+  link: 'Remarks',
+};
+const DECISIONS = {
+  name: 'Decisions',
+  columns: { 'Decision': 400, 'Why': 380, 'Who': 130, 'When': 110, 'State': 160, 'Link': 300, 'ID': 100 },
+  days: ['When'],
+  lists: [],
+  link: 'Link',
+};
+const LISTS = 'Lists';
+const MEMORY = 'Memory';
+
+const DARK_GREEN = '#1b4d2e';
+const LIGHT_GREEN = '#edf6ef';
+const COLOURS = [
+  ['#d3e3fd', '#0b3d91'], ['#e6d7f7', '#4a1d7a'], ['#ffe5c2', '#7a4100'],
+  ['#c9ecec', '#0c5257'], ['#fbd5e5', '#8a1346'], ['#e3e8b8', '#4d5600'],
+];
+const URGENT_FIRST = [['#f8cfcb', '#8c1d18'], ['#ffe7a8', '#6b4b00'], ['#d5ecd9', '#1b4d2e']];
+const STATES = {
+  'Final': ['#d5ecd9', '#1b4d2e'],
+  'Replaced': ['#e4e4e4', '#4a4a4a'],
+  'Needs another look': ['#ffe7a8', '#6b4b00'],
+  'Undone': ['#e4e4e4', '#4a4a4a'],
+};
+
+/** Run this once. It makes the tabs. What's there already stays as it is. */
+function setup() {
+  const file = SpreadsheetApp.getActive();
+  const before = file.getSheets();
+  if (!file.getSheetByName(MEMORY)) {
+    const tab = file.insertSheet(MEMORY);
+    tab.getRange(1, 1, 1, 2).setValues([['What was written into each row. Please leave this tab alone.', '']]);
+    tab.hideSheet();
+  }
+  const memory = readMemory(file);
+  if (!findTab(file, memory, LISTS)) remember(memory, 'tab ' + LISTS, { tab: makeLists(file).getSheetId() });
+  for (const table of [JOBS, DECISIONS]) {
+    if (!findTab(file, memory, table.name)) {
+      remember(memory, 'tab ' + table.name, { tab: makeTable(file, table).getSheetId() });
+    }
+  }
+  if (before.length === 1 && before[0].getLastRow() === 0) file.deleteSheet(before[0]);
+  file.setActiveSheet(findTab(file, memory, JOBS.name));
+  console.log('The sheet is ready. Go on with the next step.');
+}
+
+function makeLists(file) {
+  const tab = file.insertSheet(LISTS);
+  tab.getRange(1, 1, 1, JOBS.lists.length).setValues([JOBS.lists])
+    .setBackground(DARK_GREEN).setFontColor('#ffffff').setFontWeight('bold');
+  tab.setFrozenRows(1);
+  JOBS.lists.forEach((name, i) => {
+    tab.setColumnWidth(i + 1, 160);
+    file.setNamedRange(rangeName(name), tab.getRange(2, i + 1, 199, 1));
+  });
+  tab.getRange(2, JOBS.lists.indexOf('Priority') + 1, 3, 1).setValues([['P1'], ['P2'], ['P3']]);
+  return tab;
+}
+
+function makeTable(file, table) {
+  const names = Object.keys(table.columns);
+  const tab = file.insertSheet(table.name, table === JOBS ? 0 : 1);
+  const rows = tab.getMaxRows();
+  const all = tab.getRange(1, 1, rows, names.length);
+  all.setVerticalAlignment('middle').setWrap(true);
+  all.applyRowBanding(SpreadsheetApp.BandingTheme.LIGHT_GREY, true, false)
+    .setHeaderRowColor(DARK_GREEN).setFirstRowColor('#ffffff').setSecondRowColor(LIGHT_GREEN);
+  tab.getRange(1, 1, 1, names.length).setValues([names]).setFontColor('#ffffff').setFontWeight('bold');
+  all.createFilter();
+  tab.setFrozenRows(1);
+
+  const rules = [];
+  const colour = (cells, formula, [back, text]) => rules.push(SpreadsheetApp.newConditionalFormatRule()
+    .whenFormulaSatisfied(formula).setBackground(back).setFontColor(text).setRanges([cells]).build());
+  names.forEach((name, i) => {
+    const cells = tab.getRange(2, i + 1, rows - 1, 1);
+    const first = String.fromCharCode(65 + i) + '2';
+    tab.setColumnWidth(i + 1, table.columns[name]);
+    if (table.days.includes(name)) cells.setNumberFormat('d mmm yyyy');
+    if (table.lists.includes(name)) {
+      const list = rangeName(name);
+      const colours = name === 'Priority' ? URGENT_FIRST : COLOURS;
+      cells.setDataValidation(SpreadsheetApp.newDataValidation()
+        .requireValueInRange(file.getRangeByName(list), true).setAllowInvalid(true).build());
+      cells.setHorizontalAlignment('center');
+      colours.forEach((pair, place) => colour(cells,
+        `=AND(${first}<>"",MOD(MATCH(${first},INDIRECT("${list}"),0)-1,${colours.length})=${place})`, pair));
+    }
+    if (name === 'State') {
+      cells.setHorizontalAlignment('center');
+      Object.keys(STATES).forEach((state) => colour(cells, `=${first}="${state}"`, STATES[state]));
+    }
+  });
+  tab.setConditionalFormatRules(rules);
+  tab.hideColumns(names.length);
+  return tab;
+}
+
+function rangeName(list) {
+  return list.replace(/ /g, '') + 'List';
+}
+
+/** Gives a job that somebody types in a checkbox too. */
+function onEdit(event) {
+  const tab = event.range.getSheet();
+  const head = tab.getRange(1, 1, 1, Math.max(tab.getLastColumn(), 1)).getValues()[0];
+  const done = head.indexOf('Done') + 1;
+  const task = head.indexOf('Task') + 1;
+  if (!done || !task || task < event.range.getColumn() || task > event.range.getLastColumn()) return;
+  for (let row = Math.max(event.range.getRow(), 2); row <= event.range.getLastRow(); row += 1) {
+    const box = tab.getRange(row, done);
+    if (tab.getRange(row, task).getValue() !== '' && box.getValue() === '') box.insertCheckboxes();
+  }
+}
+
+/** Somebody opened the address in a browser. */
+function doGet() {
+  return ContentService.createTextOutput('This is the right address. Give it to {product}.');
+}
+
+/** {product} sends what's new, and gets back what people have ticked. */
+function doPost(event) {
+  let answer;
+  try {
+    answer = take(JSON.parse(event.postData.contents));
+  } catch (error) {
+    answer = { problem: error.problem || 'script', note: String(error.message) };
+  }
+  answer.version = VERSION;
+  return ContentService.createTextOutput(JSON.stringify(answer)).setMimeType(ContentService.MimeType.JSON);
+}
+
+function take(body) {
+  if (body.secret !== SECRET) return { problem: 'secret' };
+  const file = SpreadsheetApp.getActive();
+  const writes = body.jobs.length || body.decisions.length || body.people.length || body.forget_tests;
+  if (!writes) return look(file, body);
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) return { problem: 'busy' };
+  try {
+    write(file, body);
+    SpreadsheetApp.flush();
+    return look(file, body);
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function write(file, body) {
+  const memory = readMemory(file);
+  const jobs = readTable(file, memory, JOBS);
+  const decisions = readTable(file, memory, DECISIONS);
+  body.jobs.forEach((item) => put(memory, jobs, item, body.at));
+  body.decisions.forEach((item) => put(memory, decisions, item, body.at));
+  addPeople(file, memory, body.people);
+  if (body.forget_tests) forgetTests(memory, jobs);
+}
+
+/** What the program wants to know: the ticks it hasn't heard of, and what the dropdowns have. */
+function look(file, body) {
+  const memory = readMemory(file);
+  const jobs = readTable(file, memory, JOBS);
+  const ticks = [];
+  jobs.rows.forEach((row, id) => {
+    const known = memory.entries.get(id);
+    if (known && typeof row.done === 'boolean' && row.done !== known.done) ticks.push({ id: id, done: row.done });
+  });
+  const answer = { sheet: file.getId(), ticks: ticks, lists: readLists(file, memory) };
+  if (body.read) {
+    const row = jobs.rows.get(body.read);
+    answer.row = row ? { done: row.done, cells: row.cells } : null;
+  }
+  return answer;
+}
+
+/** Put one job or decision into its row, wherever that is by now. */
+function put(memory, table, item, at) {
+  let known = memory.entries.get(item.id);
+  let row = table.rows.get(item.id);
+  if (known && (!row || at < known.at)) return; // somebody deleted the row, or newer news came first
+  if (!row) {
+    if (item.withdrawn) return;
+    row = addRow(table, item);
+  }
+  if (!known) known = { written: Object.assign({}, row.cells), done: row.done, struck: false, url: '' };
+  const last = (name) => known.written[name] || '';
+  const names = Object.keys(item.cells).filter((name) => table.columns[name]);
+  const untouched = names.every((name) => row.cells[name] === last(name)) && row.done === known.done;
+
+  for (const name of names) {
+    const link = name === table.link ? item.cells[name] : null;
+    const wanted = link ? link.text : item.cells[name];
+    const moved = link && link.url !== known.url;
+    if (wanted === last(name) && !moved) continue;
+    if (row.cells[name] !== last(name) && row.cells[name] !== wanted) continue; // edited by hand
+    writeCell(table, row, name, wanted, link);
+    known.written[name] = row.cells[name] = wanted;
+    if (link) known.url = link.url;
+  }
+  if (typeof item.done === 'boolean' && typeof row.done === 'boolean') {
+    if (typeof item.heard === 'boolean') known.done = item.heard;
+    if (row.done === known.done && row.done !== item.done) {
+      table.tab.getRange(row.number, table.columns['Done']).setValue(item.done);
+      row.done = item.done;
+    }
+    if (row.done === item.done) known.done = item.done;
+  }
+  if (item.withdrawn !== known.struck && (known.struck || untouched)) {
+    for (const name of names) {
+      if (name === table.link) continue;
+      table.tab.getRange(row.number, table.columns[name]).setFontLine(item.withdrawn ? 'line-through' : 'none');
+    }
+    known.struck = item.withdrawn;
+  }
+  known.at = at;
+  remember(memory, item.id, known);
+}
+
+function addRow(table, item) {
+  const number = Math.max(table.tab.getLastRow(), 1) + 1;
+  if (number > table.tab.getMaxRows()) table.tab.insertRowsAfter(table.tab.getMaxRows(), 100);
+  table.tab.getRange(number, table.columns['ID']).setValue(item.id);
+  const row = { number: number, cells: {}, done: undefined };
+  Object.keys(table.columns).forEach((name) => { row.cells[name] = ''; });
+  if (table.columns['Done']) {
+    table.tab.getRange(number, table.columns['Done']).insertCheckboxes();
+    row.done = false;
+  }
+  table.rows.set(item.id, row);
+  return row;
+}
+
+function writeCell(table, row, name, wanted, link) {
+  const cell = table.tab.getRange(row.number, table.columns[name]);
+  if (wanted === '') {
+    cell.clearContent();
+  } else if (link) {
+    cell.setRichTextValue(SpreadsheetApp.newRichTextValue().setText(wanted).setLinkUrl(link.url).build());
+  } else if (table.days.includes(name)) {
+    cell.setValue(Utilities.parseDate(wanted, table.zone, 'yyyy-MM-dd'));
+  } else {
+    cell.setValue("'" + wanted); // with this mark it's always text, also when it starts like a formula
+  }
+}
+
+function readTable(file, memory, table) {
+  const tab = findTab(file, memory, table.name);
+  if (!tab) throw problem('tab', table.name);
+  const values = tab.getRange(1, 1, Math.max(tab.getLastRow(), 1), Math.max(tab.getLastColumn(), 1)).getValues();
+  const zone = file.getSpreadsheetTimeZone();
+  const columns = {};
+  values[0].forEach((name, i) => { if (table.columns[name] && !columns[name]) columns[name] = i + 1; });
+  for (const name of ['ID', table === JOBS ? 'Done' : 'Decision']) {
+    if (!columns[name]) throw problem('column', `${name} on the tab ${tab.getName()}`);
+  }
+  const rows = new Map();
+  values.forEach((row, i) => {
+    const id = String(row[columns['ID'] - 1]);
+    if (i === 0 || !id || rows.has(id)) return; // the first of two, if somebody copied a row
+    const cells = {};
+    Object.keys(columns).forEach((name) => {
+      const value = row[columns[name] - 1];
+      cells[name] = value instanceof Date ? Utilities.formatDate(value, zone, 'yyyy-MM-dd') : String(value);
+    });
+    rows.set(id, { number: i + 1, cells: cells, done: columns['Done'] ? row[columns['Done'] - 1] : undefined });
+  });
+  return { tab: tab, zone: zone, columns: columns, rows: rows, days: table.days, link: table.link };
+}
+
+function readLists(file, memory) {
+  const tab = findTab(file, memory, LISTS);
+  if (!tab) throw problem('tab', LISTS);
+  const values = tab.getRange(1, 1, Math.max(tab.getLastRow(), 1), Math.max(tab.getLastColumn(), 1)).getDisplayValues();
+  const lists = {};
+  JOBS.lists.forEach((name) => {
+    const column = values[0].indexOf(name);
+    lists[name] = column < 0 ? [] : values.slice(1).map((row) => row[column].trim()).filter(Boolean);
+  });
+  return lists;
+}
+
+/** Names that are new go into the dropdown once. Somebody who takes one out isn't asked again. */
+function addPeople(file, memory, people) {
+  const known = memory.entries.get('people') || { names: [] };
+  const there = readLists(file, memory)['Assigned to'];
+  const added = people.filter((name) => !known.names.includes(name));
+  if (!added.length) return;
+  const tab = findTab(file, memory, LISTS);
+  const column = tab.getRange(1, 1, 1, tab.getLastColumn()).getValues()[0].indexOf('Assigned to') + 1;
+  if (!column) return;
+  const values = tab.getRange(1, column, tab.getMaxRows(), 1).getValues();
+  let last = values.length;
+  while (last > 1 && values[last - 1][0] === '') last -= 1;
+  added.filter((name) => !there.includes(name)).forEach((name, i) => {
+    if (last + i < tab.getMaxRows()) tab.getRange(last + i + 1, column).setValue("'" + name);
+  });
+  remember(memory, 'people', { names: known.names.concat(added) });
+}
+
+function forgetTests(memory, jobs) {
+  const tests = [...jobs.rows].filter(([id]) => id.startsWith('test/')).map(([, row]) => row.number);
+  tests.sort((a, b) => b - a).forEach((number) => jobs.tab.deleteRow(number));
+  const entries = [...memory.entries].filter(([id]) => id.startsWith('test/')).map(([, entry]) => entry.row);
+  entries.sort((a, b) => b - a).forEach((number) => memory.tab.deleteRow(number));
+}
+
+/** What was written into each row is kept on a hidden tab, so a cell that's different was edited by hand. */
+function readMemory(file) {
+  const tab = file.getSheetByName(MEMORY);
+  if (!tab) throw problem('setup', '');
+  const entries = new Map();
+  tab.getRange(1, 1, tab.getLastRow(), 2).getValues().forEach(([id, text], i) => {
+    if (i > 0 && id !== '') entries.set(id, Object.assign(JSON.parse(text), { row: i + 1 }));
+  });
+  return { tab: tab, entries: entries, last: tab.getLastRow() };
+}
+
+function remember(memory, id, entry) {
+  const before = memory.entries.get(id);
+  const row = before ? before.row : (memory.last += 1);
+  if (row > memory.tab.getMaxRows()) memory.tab.insertRowsAfter(memory.tab.getMaxRows(), 500);
+  memory.tab.getRange(row, 1, 1, 2).setValues([[id, JSON.stringify(Object.assign({}, entry, { row: undefined }))]]);
+  memory.entries.set(id, Object.assign(entry, { row: row }));
+}
+
+/** A tab that was renamed is found by its number. */
+function findTab(file, memory, name) {
+  const known = memory.entries.get('tab ' + name);
+  const tabs = file.getSheets();
+  return tabs.find((tab) => known && tab.getSheetId() === known.tab) || file.getSheetByName(name);
+}
+
+function problem(kind, note) {
+  return Object.assign(new Error(note), { problem: kind });
+}

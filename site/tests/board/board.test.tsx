@@ -196,3 +196,30 @@ test("every moment of the meeting can be drawn, one after the other", () => {
   for (let i = 3; i <= EVENTS.length; i++) act(() => go(play(EVENTS.slice(0, i))));
   expect(screen.getByText("Meeting over")).toBeTruthy();
 });
+
+test("a link to a card opens the record at its place and marks it, and a decided card leads to its decision", async () => {
+  const brought = vi.fn();
+  Element.prototype.scrollIntoView = brought;
+  vi.spyOn(Element.prototype, "animate").mockReturnValue({
+    finished: new Promise(() => undefined),
+    finish() {},
+    cancel() {},
+  } as unknown as Animation);
+  // An option has no place of its own. Its question has.
+  render(
+    <Board
+      live={at(Number.POSITIVE_INFINITY)}
+      card="card-websocket"
+      readOnly
+      ask={vi.fn()}
+      onLeave={() => undefined}
+    />,
+  );
+  const row = document.querySelector('[aria-current="true"]');
+  expect(row?.getAttribute("data-place")).toBe("1");
+  expect(brought).toHaveBeenCalled();
+  await userEvent.click(row?.querySelector(".t") as Element);
+  const link = screen.getByRole("link", { name: "Open the decision" });
+  expect(link.getAttribute("href")).toBe("/decision?id=decision-poll-for-orders");
+  vi.restoreAllMocks();
+});

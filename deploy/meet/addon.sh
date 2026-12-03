@@ -25,7 +25,7 @@ mkdir -p /etc/opt/chrome/native-messaging-hosts
 cat > /etc/opt/chrome/native-messaging-hosts/meeting_room.hand.json <<END
 {
   "name": "meeting_room.hand",
-  "description": "Says whether the agent's hand is up",
+  "description": "Says whether the agent's hand is up and which call it's wanted in",
   "path": "/opt/room/hand.py",
   "type": "stdio",
   "allowed_origins": ["chrome-extension://$id/"]

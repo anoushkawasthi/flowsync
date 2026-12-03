@@ -56,8 +56,16 @@ class Price(Rates):
         return super().cost(tokens)
 
 
+class Search(Settings):
+    """What one search of the web costs on top of the tokens."""
+
+    usd: float = Field(gt=0)
+    most_tokens: int = Field(gt=0, description="More than what it finds adds to the prompt.")
+
+
 class Prices(Settings):
     checked: date = Field(description="The day somebody last compared them with Anthropic's page.")
+    search: Search
     models: dict[str, Price]
 
 
@@ -70,7 +78,9 @@ class Job(Settings):
         default=True, description="Think before the reply. Only Haiku can do without, at most at the effort `high`."
     )
     most_tokens: int = Field(gt=0, description="Thinking and reply together. A reply that needs more is cut short.")
-    seconds: float = Field(gt=0, description="How long one try may take.")
+    seconds: float = Field(gt=0, description="How long one try may take. With tools, how long all of it may take.")
+    searches: int = Field(default=0, ge=0, description="How often it may search the web for one reply.")
+    rounds: int = Field(default=0, ge=0, description="How often it may ask for tools of ours before it has to reply.")
 
 
 class ClaudeSettings(Settings):

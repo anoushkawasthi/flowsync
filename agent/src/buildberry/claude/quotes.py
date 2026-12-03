@@ -1,8 +1,12 @@
-"""Checks what a reply points to. An ID has to be one that exists, and a quote has to be in the text it's from."""
+"""Checks what a reply points to.
+
+An ID has to be one that exists, a quote has to be in the text it's from, and a site has to be one that was found.
+"""
 
 import re
 from collections.abc import Container
 from typing import Literal
+from urllib.parse import urlsplit
 
 from ..settings import Settings
 
@@ -46,7 +50,7 @@ def _find(words: str, text: str) -> str | None:
 class Dropped(Settings):
     """Something a reply pointed to that isn't there."""
 
-    kind: Literal["id", "quote"]
+    kind: Literal["id", "quote", "site"]
     value: str
 
 
@@ -55,12 +59,24 @@ class Checker:
 
     def __init__(self) -> None:
         self.dropped: list[Dropped] = []
+        self.pages: tuple[str, ...] = ()
+        """The addresses that were found on the web for this reply."""
 
     def known(self, name: str, among: Container[str]) -> bool:
         """Whether this ID exists."""
         if name in among:
             return True
         self.dropped.append(Dropped(kind="id", value=name))
+        return False
+
+    def site(self, name: str) -> bool:
+        """Whether a page of this site, such as `example.com`, was found."""
+        name = name.lower().removeprefix("www.")
+        for page in self.pages:
+            found = (urlsplit(page).hostname or "").removeprefix("www.")
+            if found == name or found.endswith(f".{name}"):
+                return True
+        self.dropped.append(Dropped(kind="site", value=name))
         return False
 
     def quote(self, words: str, *texts: str) -> str | None:

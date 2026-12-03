@@ -1,25 +1,32 @@
 // The right side of the board: every item of this meeting in its numbered place.
 
-import { type ReactNode, type RefObject, useCallback, useEffect, useRef, useState } from "react";
+import { type ReactNode, type RefObject, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Mark } from "@/components/shared/bar";
 import { Icon } from "@/components/shared/icon";
 import { Words } from "@/components/shared/title";
 import { isOn, type Live } from "@/lib/live";
+import { pointOut } from "@/lib/motion";
 import type { AskProgram } from "@/lib/use-live";
 import { minutes } from "@/lib/words";
 import { ItemEditor } from "./item-editor";
 import { PLACES, type Row, type Scene } from "./scene";
+import { useSure } from "./use-sure";
+import { Voices } from "./voices";
 
 interface Props {
   live: Live;
   scene: Scene;
   readOnly: boolean;
   open: number | null;
+  /** The place that a link named. It's marked until `onMarked`. */
+  marked: number | null;
   ask: AskProgram;
+  onMarked: () => void;
   onOpen: (place: number | null) => void;
   onPage: (page: number) => void;
   onBack: (row: Row) => void;
   onLeave: () => void;
+  onVoicesDeleted: () => void;
 }
 
 /** A panel opens to the side of its place where there's more of the record. */
@@ -29,7 +36,9 @@ function roomFor(number: number): { room: number; up: boolean } {
   return above > below ? { room: above, up: true } : { room: below, up: false };
 }
 
-export function Record({ live, scene, readOnly, open, ask, onOpen, onPage, onBack, onLeave }: Props) {
+export function Record(props: Props) {
+  const { live, scene, readOnly, open, marked, ask } = props;
+  const { onMarked, onOpen, onPage, onBack, onLeave, onVoicesDeleted } = props;
   const { meeting } = live;
   const close = useCallback(() => onOpen(null), [onOpen]);
   const { page, pages, rows } = scene;
@@ -47,9 +56,14 @@ export function Record({ live, scene, readOnly, open, ask, onOpen, onPage, onBac
           {isOn(live) && !readOnly ? (
             <MeetingTools live={live} behind={!live.connected} ask={ask} />
           ) : (
-            <button className="tool" type="button" onClick={onLeave}>
-              All meetings
-            </button>
+            <>
+              {meeting && meeting.length !== null && live.features.includes("clips") && (
+                <Voices key={meeting.id} meeting={meeting.id} onDeleted={onVoicesDeleted} />
+              )}
+              <button className="tool" type="button" onClick={onLeave}>
+                All meetings
+              </button>
+            </>
           )}
         </div>
       </header>
@@ -61,6 +75,8 @@ export function Record({ live, scene, readOnly, open, ask, onOpen, onPage, onBac
               row={row}
               behind={scene.agent.behind || readOnly}
               open={open === row.number}
+              marked={marked === row.number}
+              onMarked={onMarked}
               ask={ask}
               onOpen={() => onOpen(open === row.number ? null : row.number)}
               onBack={() => onBack(row)}
@@ -119,15 +135,20 @@ interface ItemProps {
   row: Row;
   behind: boolean;
   open: boolean;
+  marked: boolean;
   ask: AskProgram;
+  onMarked: () => void;
   onOpen: () => void;
   onBack: () => void;
   children: (place: RefObject<HTMLLIElement | null>) => ReactNode;
 }
 
-function Item({ row, behind, open, ask, onOpen, onBack, children }: ItemProps) {
+function Item({ row, behind, open, marked, ask, onMarked, onOpen, onBack, children }: ItemProps) {
   const place = useRef<HTMLLIElement>(null);
   const { look, undo } = row;
+  useLayoutEffect(() => {
+    if (marked && place.current) return pointOut(place.current, onMarked);
+  }, [marked, onMarked]);
   const classes = [look === "wait" ? "" : look, row.lit && "lit", row.gone && "gone", open && "opened"];
   const tag = (
     <>
@@ -136,8 +157,14 @@ function Item({ row, behind, open, ask, onOpen, onBack, children }: ItemProps) {
     </>
   );
   return (
-    <li className={classes.filter(Boolean).join(" ") || undefined} data-place={row.number} ref={place}>
+    <li
+      className={classes.filter(Boolean).join(" ") || undefined}
+      data-place={row.number}
+      aria-current={marked || undefined}
+      ref={place}
+    >
       {row.lit && <i className="bg" />}
+      {marked && <i className="here" />}
       <span className="n">{row.number}</span>
       <button className="t" type="button" aria-expanded={open} onClick={onOpen}>
         <Words title={row.title} />
@@ -167,17 +194,9 @@ function Item({ row, behind, open, ask, onOpen, onBack, children }: ItemProps) {
   );
 }
 
-/** How long "End the meeting?" waits for the second press. */
-const SURE_MS = 4_000;
-
 function MeetingTools({ live, behind, ask }: { live: Live; behind: boolean; ask: AskProgram }) {
-  const [sure, setSure] = useState(false);
+  const [sure, setSure] = useSure();
   const [ending, setEnding] = useState(false);
-  useEffect(() => {
-    if (!sure) return;
-    const timer = setTimeout(() => setSure(false), SURE_MS);
-    return () => clearTimeout(timer);
-  }, [sure]);
   useEffect(() => {
     if (live.refused) setEnding(false);
   }, [live.refused]);

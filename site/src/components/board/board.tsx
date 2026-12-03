@@ -1,21 +1,24 @@
 "use client";
 
-import type { QuestionId, RequestId } from "@buildberry/contracts";
+import type { CardId, QuestionId, RequestId } from "@buildberry/contracts";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { isOn, type Live } from "@/lib/live";
 import { type AskProgram, useRecords } from "@/lib/use-live";
 import { AgentBar } from "./agent-bar";
 import { useAwake } from "./awake";
 import { useChime } from "./chime";
+import { MicrophoneLine } from "./microphone";
 import { Moves } from "./moves";
 import { Record } from "./record";
-import { type Here, sceneOf } from "./scene";
+import { type Here, numberOfCard, PLACES, sceneOf } from "./scene";
 import { PointView, SlotView } from "./stage";
 import { Talk } from "./talk";
 
 interface Props {
   live: Live;
   readOnly?: boolean;
+  /** Where the board opens, and what it marks for a moment. */
+  card?: CardId | null;
   ask: (asked: Parameters<AskProgram>[0]) => RequestId | undefined;
   onLeave: () => void;
 }
@@ -23,14 +26,19 @@ interface Props {
 /** How long "Ask away" waits for somebody to say the question. */
 const ASKING_MS = 15_000;
 
-export function Board({ live, readOnly = false, ask, onLeave }: Props) {
-  const records = useRecords(live);
+export function Board({ live, readOnly = false, card = null, ask, onLeave }: Props) {
+  const [deleted, setDeleted] = useState(0);
+  const records = useRecords(live, deleted);
   const [asking, setAsking] = useState<Here["asking"]>(null);
   const [typed, setTyped] = useState<string | null>(null);
   const [back, setBack] = useState<QuestionId | null>(null);
   const [page, setPage] = useState<number | null>(null);
   const [open, setOpen] = useState<number | null>(null);
-  const close = useCallback((place: number | null) => setOpen(place), []);
+  const [marked, setMarked] = useState<number | null>(null);
+  const openPlace = useCallback((place: number | null) => {
+    setOpen(place);
+    setMarked(null);
+  }, []);
 
   const scene = useMemo(
     () => sceneOf(live, { records, asking, typed, back, page }),
@@ -56,20 +64,28 @@ export function Board({ live, readOnly = false, ask, onLeave }: Props) {
   const places = scene.rows.length;
   // biome-ignore lint/correctness/useExhaustiveDependencies: a new place is what turns the page.
   useEffect(() => setPage(null), [places]);
+  const wanted = card === null ? 0 : numberOfCard(live, card);
+  useEffect(() => {
+    if (wanted === 0) return;
+    setPage(Math.floor((wanted - 1) / PLACES));
+    setMarked(wanted);
+  }, [wanted]);
+  const unmark = useCallback(() => setMarked(null), []);
 
   const { slot } = scene;
-  const up = slot?.kind === "hand" || slot?.kind === "answer";
+  const up = slot?.kind === "hand" || slot?.kind === "answer" || slot?.kind === "clash";
   return (
     <Moves scene={scene} className={`live${up ? " up" : ""}`}>
       <main className="stage">
         <AgentBar live={live} look={scene.agent} readOnly={readOnly} asking={asking} ask={ask} onAsking={setAsking} />
+        {!readOnly && <MicrophoneLine live={live} />}
         {live.refused && (
           <p className="refused" role="alert" key={live.refused.request}>
             {live.refused.message}
           </p>
         )}
         <PointView point={scene.point} />
-        {slot && (!readOnly || slot.kind !== "question") && (
+        {slot && (!readOnly || (slot.kind !== "question" && slot.kind !== "clash")) && (
           <SlotView
             slot={slot}
             live={live}
@@ -98,11 +114,14 @@ export function Board({ live, readOnly = false, ask, onLeave }: Props) {
         scene={scene}
         readOnly={readOnly}
         open={open}
+        marked={marked}
+        onMarked={unmark}
         ask={ask}
-        onOpen={close}
+        onOpen={openPlace}
         onPage={setPage}
         onBack={(row) => setBack(row.waiting?.id ?? null)}
         onLeave={onLeave}
+        onVoicesDeleted={() => setDeleted(deleted + 1)}
       />
     </Moves>
   );

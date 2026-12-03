@@ -14,7 +14,7 @@ const PAGES = [
 ];
 
 /** The top of every page but the board. */
-export function Bar({ on = "start" }: { on?: "start" | "decisions" }) {
+export function Bar({ on = "start" }: { on?: "start" | "decisions" | "meet" }) {
   const go = () => leave(on);
   return (
     <header className="bar">

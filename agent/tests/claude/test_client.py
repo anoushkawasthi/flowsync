@@ -43,7 +43,7 @@ async def test_what_is_sent(server: Server) -> None:
     assert await ask(server) == "haan"
     (asked,) = server.asked
     assert asked["model"] == "claude-sonnet-5-5"
-    assert asked["system"] == "Answer."
+    assert asked["system"] == [{"type": "text", "text": "Answer.", "cache_control": {"type": "ephemeral"}}]
     assert asked["messages"] == [
         {
             "role": "user",

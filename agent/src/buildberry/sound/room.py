@@ -5,6 +5,7 @@ there, and the program reads them.
 """
 
 from pathlib import Path
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -31,6 +32,20 @@ class HandStatus(BaseModel):
     """False if Meet's hand stayed as it was after the button was pressed."""
 
 
+type WayStep = Literal["opening", "asking", "in_call", "signed_out", "refused", "not_let_in", "wrong_link"]
+
+
+class CallStatus(BaseModel):
+    """What the add-on in the browser says about calls."""
+
+    joined: str | None = None
+    """The link of the call that the browser is in."""
+    request: str | None = None
+    """What the program asked for, if it wants the browser in a call."""
+    state: WayStep | None = None
+    """How far that is. None before the add-on has seen it."""
+
+
 class RoomStatus(BaseModel):
     chrome: bool
     screen: bool
@@ -43,7 +58,9 @@ class RoomStatus(BaseModel):
     quiet_seconds: float
     """How long nothing at all has come out of Chrome."""
     hand: HandStatus | None = None
-    """None if the add-on doesn't run, as when no page of Google Meet is open."""
+    """None if the add-on doesn't run."""
+    call: CallStatus | None = None
+    """None if the add-on doesn't run, or is one that can't join a call."""
 
     @property
     def works(self) -> bool:

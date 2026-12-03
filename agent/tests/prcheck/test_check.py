@@ -150,7 +150,7 @@ async def test_orders_in_the_title_or_the_description_change_nothing() -> None:
     await check(github_hub, claude_server)
     assert github_hub.comments == [] and writes(github_hub) == []
     asked = claude_server.asked[0]
-    assert ORDERS not in asked["system"]
+    assert ORDERS not in str(asked["system"])
     assert json.loads(asked["messages"][0]["content"][1]["text"])["title"] == ORDERS  # only ever data
 
 

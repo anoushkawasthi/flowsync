@@ -15,6 +15,7 @@ from ..settings import Settings
 from .errors import NoSavedReply
 from .options import Tokens
 from .prompts import Prompt
+from .tools import ToolUse
 
 REPLIES = Path(__file__).parent / "replies"
 AGENT = "{agent}"
@@ -27,6 +28,8 @@ class SavedReply(Settings):
     stop: str
     text: str
     tokens: Tokens
+    tools: tuple[ToolUse, ...] = ()
+    """What was used for it. It isn't used again."""
 
 
 def without_name(text: str) -> str:
@@ -74,5 +77,5 @@ class Replies:
     def _write(self, job: str, replies: dict[str, SavedReply]) -> None:
         saved = [reply.model_copy(update={"text": without_name(reply.text)}) for reply in replies.values()]
         self._folder.mkdir(parents=True, exist_ok=True)
-        content = "".join(f"{reply.model_dump_json()}\n" for reply in saved)
+        content = "".join(f"{reply.model_dump_json(exclude=None if reply.tools else {'tools'})}\n" for reply in saved)
         (self._folder / f"{job}.jsonl").write_text(content, encoding="utf-8")

@@ -19,6 +19,7 @@ from ..hearing.dialogue import sound_of, version_of
 from ..places import data_folder
 from ..settings import SettingsError
 from ..voice.own import WithoutOwnWords, own_words
+from .call import caller_of
 from .ready import tell_money, tell_room
 from .recording import NotSound, Recording
 from .saver import Saver
@@ -54,13 +55,18 @@ async def run(
 ) -> None:
     """`hearing` is what turns a live meeting's sound into text, if it isn't what the settings say."""
     live_hearing = hearing or partial(hearing_for, tell=bus.publish)
-    line = line_of(bus)
+    line, caller = line_of(bus), caller_of(bus)
     asked: StartMeeting | None = None
     listening: asyncio.Task[None] | None = None
-    running = [asyncio.create_task(work) for work in (line.run(), tell_money(bus), tell_room(bus))]
+    running = [asyncio.create_task(work) for work in (line.run(), caller.run(), tell_money(bus), tell_room(bus))]
     with bus.subscribe(StartMeeting, EndMeeting, MeetingStarted, MeetingEnded) as messages:
         try:
             async for message in messages:
+                match message:
+                    case MeetingStarted(meeting=meeting):
+                        caller.meeting_started(meeting)
+                    case MeetingEnded():
+                        caller.meeting_ended()
                 match message:
                     case StartMeeting():
                         asked = message

@@ -3,21 +3,28 @@
 import { brand, type Feature, type Meeting, type MeetingMode, type RequestId } from "@buildberry/contracts";
 import { useRouter } from "next/navigation";
 import { type FormEvent, useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { isCall, isGoing, stepName, wayOf } from "@/components/call/call";
+import { CallField } from "@/components/call/field";
+import { Turns } from "@/components/call/turns";
+import { useCall } from "@/components/call/use-call";
+import { ItsBrowser, Way } from "@/components/call/way";
 import { Bar } from "@/components/shared/bar";
 import { Icon, type IconName } from "@/components/shared/icon";
 import { isOn } from "@/lib/live";
 import { arrive, type Before, before, leave, place as movePlace } from "@/lib/motion";
+import type { SoundProblem } from "@/lib/sound/table";
 import { useLive, useSaved } from "@/lib/use-live";
-import { clock, weekday } from "@/lib/words";
+import { useSound } from "@/lib/use-sound";
 import { useMicrophone } from "./microphone";
 import { Past } from "./past";
 import { Ready } from "./ready";
+import { About, OnNow, People, ReadAloud, titleToday } from "./setup";
 
 const AGENT = brand.agent.name;
 
-type Place = Extract<MeetingMode, "table" | "recording">;
-const PLACES: { id: Place; needs: Feature; icon: IconName; name: string; what: string }[] = [
+const PLACES: { id: MeetingMode; needs: Feature; icon: IconName; name: string; what: string }[] = [
   { id: "table", needs: "table", icon: "users-three", name: "At the table", what: "This laptop listens and speaks" },
+  { id: "meet", needs: "meet", icon: "video-camera", name: "Google Meet", what: `${AGENT} joins your call` },
   {
     id: "recording",
     needs: "recordings",
@@ -32,14 +39,8 @@ interface Draft {
   title?: string;
   people?: string[];
   words?: string;
+  call?: string;
 }
-
-/** A meeting that nobody named is named after its day. */
-export const titleToday = (now = new Date()) => {
-  const offset = -now.getTimezoneOffset();
-  const local = new Date(now.getTime() + offset * 60_000).toISOString().slice(0, 19);
-  return `Meeting on ${weekday(`${local}+00:00`)}`;
-};
 
 export const splitWords = (words: string) => [
   ...new Set(
@@ -62,7 +63,7 @@ export function Start() {
     `${live.connected} ${live.meeting?.id} ${on}`,
   );
   const places = PLACES.filter((one) => live.features.includes(one.needs));
-  const [chosen, setChosen] = useState<Place | null>(null);
+  const [chosen, setChosen] = useState<MeetingMode | null>(null);
   const place = places.find((one) => one.id === chosen)?.id ?? places[0]?.id ?? null;
   const { value: recordings } = useSaved<string[]>(
     live.features.includes("recordings") ? "/api/recordings" : null,
@@ -71,6 +72,14 @@ export function Start() {
   const [recording, setRecording] = useState<string | null>(null);
   const [draft, setDraft] = useState<Draft>({});
   const [asked, setAsked] = useState<RequestId | null>(null);
+  const { sound, table } = useSound();
+  const [problem, setProblem] = useState<SoundProblem | null>(null);
+
+  const call = useCall(live, live.features.includes("meet"));
+  // It came, and its meeting is the one that's on.
+  const came = on && call.went !== null && call.state?.on?.meeting === live.meeting?.id;
+  const way = wayOf(call, null) ?? (came ? call.went : null);
+  const [badLink, setBadLink] = useState<"wrong" | "none" | null>(null);
 
   const last = meetings?.[0];
   const title = draft.title ?? "";
@@ -79,9 +88,11 @@ export function Start() {
   const file = recording ?? recordings?.[0] ?? null;
   const past = meetings?.filter((one) => one.length !== null);
 
-  const { state: microphone, open } = useMicrophone(place === "table" && !on, meter);
   const refused = live.refused?.request === asked ? live.refused : null;
-  const starting = asked !== null && !refused;
+  const coming = isGoing(way);
+  const starting = sound.state === "opening" || (asked !== null && !refused) || coming;
+  // The check lets go of the microphone once the meeting has it.
+  const { state: microphone, open } = useMicrophone(place === "table" && !on && sound.state === "closed", meter);
 
   const toBoard = useCallback(() => {
     leave("start");
@@ -96,6 +107,10 @@ export function Start() {
   useEffect(() => {
     if (starting && on) toBoard();
   }, [starting, on, toBoard]);
+  // Nobody is listened to when the meeting doesn't start.
+  useEffect(() => {
+    if (refused) table.close();
+  }, [refused, table]);
   // The line slides to the chosen place, from where it was when the place was pressed.
   // biome-ignore lint/correctness/useExhaustiveDependencies: another place is what moves it.
   useLayoutEffect(() => {
@@ -103,10 +118,25 @@ export function Start() {
     was.current = null;
   }, [place]);
 
-  const start = async (event?: FormEvent, name?: string) => {
+  const link = draft.call?.trim() ?? "";
+  // Somebody may have joined the call by hand, and then its link isn't needed.
+  const joined = live.health?.services.some((one) => one.name === "call" && ["ok", "slow"].includes(one.state));
+  const toCall = (to = link) =>
+    call.bring({ call: to, title: title.trim() || titleToday(), people, words: splitWords(words) });
+
+  const start = async (event?: FormEvent, name?: string, takeOver = false) => {
     event?.preventDefault();
-    const mode: Place = name ? "recording" : (place ?? "table");
-    if (mode === "table" && !(await ready())) return;
+    const mode = name ? "recording" : (place ?? "table");
+    setProblem(null);
+    if (mode === "meet" && (link !== "" || !joined)) {
+      if (isCall(link)) toCall();
+      else setBadLink(link === "" ? "none" : "wrong");
+      return;
+    }
+    if (mode === "table" && !(await table.open({ takeOver }))) {
+      setProblem(table.now().problem);
+      return;
+    }
     const request = ask({
       type: "start_meeting",
       mode,
@@ -114,20 +144,38 @@ export function Start() {
       people,
       words: splitWords(words),
       recording: mode === "recording" ? (name ?? file) : null,
-      everyone_agreed: mode === "table",
+      everyone_agreed: mode !== "recording",
     });
     setAsked(request);
   };
-  const ready = async () => microphone === "quiet" || microphone === "heard" || (await open());
 
   const stuck = ["refused", "missing", "unsafe"].includes(microphone);
-  const off = !live.connected || starting || (place === "table" ? stuck : file === null);
+  const off =
+    !live.connected ||
+    starting ||
+    call.asking ||
+    (place === "table" && stuck) ||
+    (place === "recording" && file === null);
+  const wrong =
+    refused?.message ??
+    problem?.message ??
+    (place === "meet"
+      ? (call.refused ??
+        (badLink === "none"
+          ? "Put in the call’s link first."
+          : call.lost
+            ? `${AGENT} isn’t on its way any more. Start again.`
+            : null))
+      : null);
+  const elsewhere = problem?.because === "in_use" || problem?.because === "taken_over";
 
   return (
     <div className="site" ref={root}>
-      <main className="stage start">
+      <Turns className="stage start" scene={stepName(way, on && !starting ? "on" : "form")}>
         <Bar />
-        {on && !starting ? (
+        {way ? (
+          <Way way={way} live={live} call={call} onAgain={() => toCall(way.call)} />
+        ) : on && !starting ? (
           <OnNow title={live.meeting?.title ?? ""} since={live.meeting?.began_at ?? ""} onOpen={toBoard} />
         ) : place === null ? (
           live.ready && (
@@ -161,6 +209,21 @@ export function Start() {
             </div>
             <div className="form">
               <div>
+                {place === "meet" && (
+                  <CallField
+                    value={draft.call ?? ""}
+                    wrong={badLink === "wrong"}
+                    onChange={(next) => {
+                      setDraft({ ...draft, call: next });
+                      setBadLink(null);
+                    }}
+                  >
+                    <p className="by-hand">
+                      {joined ? "It’s in a call now, so this can stay empty." : "Or join the call there by hand:"}{" "}
+                      <ItsBrowser className="link" />
+                    </p>
+                  </CallField>
+                )}
                 {place === "recording" && (
                   <div className="field">
                     <span>Recording</span>
@@ -183,16 +246,11 @@ export function Start() {
                     )}
                   </div>
                 )}
-                <div className="field">
-                  <label htmlFor="about">It’s about</label>
-                  <input
-                    id="about"
-                    autoComplete="off"
-                    placeholder={place === "recording" ? (file ?? "") : "Order tracking"}
-                    value={title}
-                    onChange={(event) => setDraft({ ...draft, title: event.target.value })}
-                  />
-                </div>
+                <About
+                  value={title}
+                  hint={place === "recording" ? (file ?? "") : "Order tracking"}
+                  onChange={(next) => setDraft({ ...draft, title: next })}
+                />
                 <People people={people} onChange={(next) => setDraft({ ...draft, people: next })} />
                 <div className="field">
                   <label htmlFor="words">Listen for</label>
@@ -205,21 +263,12 @@ export function Start() {
                   />
                 </div>
               </div>
-              <Ready
-                live={live}
-                atTable={place === "table"}
-                microphone={microphone}
-                meter={meter}
-                onOpenMicrophone={() => void open()}
-              />
+              <Ready live={live} place={place} microphone={{ state: microphone, meter, onOpen: () => void open() }} />
             </div>
-            <section className={`slot agree${off && !starting ? " quiet" : ""}`}>
+            <section className={`slot agree${off && !starting && !call.asking ? " quiet" : ""}`}>
               <i className="bg" />
-              {place === "table" ? (
-                <p>
-                  <small>Read this aloud first</small>“{AGENT} is an AI agent. It records this meeting and writes down
-                  our decisions. Is everyone okay with that?”
-                </p>
+              {place !== "recording" ? (
+                <ReadAloud />
               ) : (
                 <p>
                   <small>{file ?? "A recording"}</small>It plays at its own speed, and the board fills as if it were
@@ -227,23 +276,28 @@ export function Start() {
                 </p>
               )}
               <button className={off ? "btn" : "btn y"} type="submit" disabled={off}>
-                {starting ? "Starting…" : place === "table" ? "Everyone agreed, start" : "Play it"}
+                {starting || call.asking ? "Starting…" : place === "recording" ? "Play it" : "Everyone agreed, start"}
               </button>
-              {refused && (
+              {wrong && (
                 <span className="wrong" role="alert">
-                  {refused.message}
+                  {wrong}
                 </span>
+              )}
+              {elsewhere && !starting && (
+                <button className="btn" type="button" onClick={() => start(undefined, undefined, true)}>
+                  Use this one, and start
+                </button>
               )}
             </section>
           </form>
         )}
-      </main>
+      </Turns>
       <aside className="rail side">
         <i className="bg" />
         <Past meetings={past} failed={failed} />
-        {past?.length === 0 && !on && recordings?.[0] && place === "table" && (
+        {past?.length === 0 && !on && recordings?.[0] && place !== "recording" && (
           <button
-            className="btn"
+            className="first-play"
             type="button"
             disabled={starting || !live.connected}
             onClick={() => start(undefined, recordings[0])}
@@ -253,67 +307,6 @@ export function Start() {
           </button>
         )}
       </aside>
-    </div>
-  );
-}
-
-function OnNow({ title, since, onOpen }: { title: string; since: string; onOpen: () => void }) {
-  return (
-    <>
-      <h1>A meeting is on</h1>
-      <section className="slot on-now agree">
-        <i className="bg" />
-        <p>
-          <small>Since {clock(since)}</small>
-          {title}
-        </p>
-        <button className="btn y" type="button" onClick={onOpen}>
-          Open the board
-        </button>
-      </section>
-    </>
-  );
-}
-
-function People({ people, onChange }: { people: string[]; onChange: (people: string[]) => void }) {
-  const [name, setName] = useState("");
-  const add = () => {
-    const there = name.trim();
-    if (there && !people.includes(there)) onChange([...people, there]);
-    setName("");
-  };
-  return (
-    <div className="field">
-      <label htmlFor="who">Who’s here</label>
-      <ul className="names">
-        {people.map((one) => (
-          <li key={one}>
-            {one}
-            <button
-              type="button"
-              aria-label={`Remove ${one}`}
-              onClick={() => onChange(people.filter((who) => who !== one))}
-            >
-              <Icon name="x" />
-            </button>
-          </li>
-        ))}
-        <li>
-          <input
-            id="who"
-            autoComplete="off"
-            placeholder="Add a name"
-            value={name}
-            onChange={(event) => setName(event.target.value)}
-            onBlur={add}
-            onKeyDown={(event) => {
-              if (event.key !== "Enter" && event.key !== ",") return;
-              event.preventDefault();
-              add();
-            }}
-          />
-        </li>
-      </ul>
     </div>
   );
 }
