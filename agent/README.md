@@ -57,7 +57,7 @@ Each of these is off until it's set up.
 
 | For | Do this |
 |---|---|
-| Decisions in the project's repo | Write the repo's address into `settings/project.toml`. Each final decision is then pushed to it as `.buildberry/decisions/<id>.json` |
+| Decisions in the project's repo | Write the repo's address into `settings/project.toml`, and the branch if it isn't `main`. The branch has to exist already, git on this server needs `user.name` and `user.email`, and its git login has to be allowed to push there. Each final decision is then pushed as `.buildberry/decisions/<id>.json`. The file leaves out the sound, and the names said in the team's meetings are taken out of it |
 | The team's Google Sheet | Run `uv run buildberry tracker`. It prints the script to paste into a new sheet, and the steps |
 | Google Meet | Run `uv run buildberry room start`. It needs Docker, and `deploy/meet/README.md` has the rest |
 | Pages on other devices | Put https in front of the program, and write that address into `pages` in `settings/hub.toml` |

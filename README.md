@@ -1,6 +1,6 @@
 # BuildBerry
 
-BuildBerry sits in a team's meeting and keeps what the team decides. Nova, its meeting agent, listens to the talk and puts each decision, idea, job and open question on a live board. A decision is final only when a person says so. Each final decision is saved as a small file in the project's own repo, and a check on pull requests comments when a code change goes against one.
+BuildBerry sits in a team's meeting and keeps what the team decides. Nova, its meeting agent, listens to the talk and puts each decision, idea, job and open question on a live board. A decision is final only when a person says so. Each final decision can also be saved as a small file in the project's own repo, and a check on pull requests comments when a code change goes against one.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/board-dark.png">
@@ -13,7 +13,7 @@ The board in the made-up sample meeting. The team is about to use GraphQL, which
 
 1. **It listens.** A meeting starts on the board's first page: at the table through the page's microphone, in a Google Meet call that Nova joins from its own browser, or from a recording. A speech service turns the sound into text.
 2. **It takes notes.** Claude reads the text and proposes cards for the board. Under a decision the board asks *Final, or just an idea?*, and a person answers.
-3. **It keeps the decision.** A final decision gets a record: what was chosen, why, what was turned down, and the moment it was said, to hear again. The half without names and voices is saved as `.buildberry/decisions/<id>.json` in the project's repo. The jobs and decisions also go into the team's Google Sheet.
+3. **It keeps the decision.** A final decision gets a record: what was chosen, why, what was turned down, and the moment it was said, to hear again. Two things are optional and off at first. One saves part of the record as `.buildberry/decisions/<id>.json` in the project's repo. That part leaves out the sound, and the names said in the team's meetings are taken out of it. It needs a branch that already exists, a Git name and email on the server, and the right to push there. The other puts the jobs and decisions into the team's Google Sheet. [`agent/README.md`](agent/README.md) says how to switch them on.
 4. **It speaks up.** When the talk goes against a final decision and nobody notices, Nova raises its hand and waits to be called on. When a new decision clashes with an older one, the board asks *Replace, keep both, or cancel?* Anybody can ask Nova a question by its name. It answers from the team's records, and it looks up how the project is going on GitHub and who has which job.
 5. **It checks the code.** BuildBerry Review reads a pull request and leaves one comment when the change goes against a decision. It never blocks a merge. BuildBerry for VS Code lists the decisions beside the files they cover, and lets coding agents read them.
 
@@ -38,8 +38,8 @@ flowchart TD
     recording --> nova
     nova <-- "cards and questions,<br/>people's answers" --> board
     board --> chrome
-    nova -- "a file for each<br/>final decision" --> files
-    nova <-- "rows,<br/>and what people tick" --> sheet
+    nova -. "optional: a file for<br/>each final decision" .-> files
+    nova <-. "optional: rows,<br/>and what people tick" .-> sheet
     files --> review
     files --> vscode
 ```
