@@ -253,9 +253,11 @@ class Room:
         ]
 
     async def stop(self) -> None:
+        """Stop it as the program stops, and let go of the data folder."""
         for task in self.running:
             task.cancel()
         await asyncio.gather(*self.running, return_exceptions=True)
+        self.store.close()
 
     async def _collect(self) -> None:
         async for message in self.heard:
@@ -320,17 +322,15 @@ def claude() -> Claude:
 @pytest.fixture
 async def open_room(slack: Slack, claude: Claude) -> AsyncIterator[OpenRoom]:
     """Starts the program, always with the same data folder."""
-    opened: list[tuple[Room, Store]] = []
+    opened: list[Room] = []
 
     def open_one() -> Room:
-        store = Store()
-        opened.append((Room(slack, claude, store), store))
-        return opened[-1][0]
+        opened.append(Room(slack, claude, Store()))
+        return opened[-1]
 
     yield open_one
-    for room, store in opened:
+    for room in opened:
         await room.stop()
-        store.close()
 
 
 @pytest.fixture

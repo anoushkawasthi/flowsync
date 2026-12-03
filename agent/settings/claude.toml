@@ -79,7 +79,7 @@ effort = "medium"
 most_tokens = 6000
 seconds = 90
 
-# Reads a Slack thread that Nova was tagged in: the decision to save, or an answer from the saved ones.
+# Reads a Slack thread that the agent was tagged in: the decision to save, or an answer from the saved ones.
 [jobs.slack]
 model = "claude-sonnet-5-5"
 effort = "low"
