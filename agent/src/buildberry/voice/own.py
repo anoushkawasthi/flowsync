@@ -6,7 +6,8 @@ misheard. Such words are found again in what the agent was saying at that moment
 reads the line. So it can't call itself, answer itself or put its words on the board as somebody else's.
 
 What people say meanwhile stays, also in the same line, because that's how they stop it. Only one or two words over its
-voice are lost, such as "theek hai", unless they're its name, a word that stops it or a question.
+voice are lost, such as "theek hai", unless they're its name, a word that stops it or a question. What was heard of a
+line before it spoke is people's, and only the words after that are looked at.
 """
 
 import math
@@ -31,6 +32,8 @@ SCRAP = 2
 """A line with no more words than this, heard while it speaks, is a scrap of its voice, however it was misheard."""
 SCRAP_AFTER_MS = 2000
 """For this long after it spoke, such a short line is still its own if all the words are."""
+KEPT_LINES = 5
+"""More lines than this aren't open at once."""
 KEPT_MS = 120_000
 """A line can be heard once more this long after it began."""
 ALIKE = 70
@@ -39,6 +42,8 @@ IN_A_ROW = 3
 """So many words of its own after each other are its own, also in a line with other words."""
 MOST = 0.6
 """If this much of a line is its own, the rest is too, only misheard."""
+CUT_OFF = 3
+"""So many letters of a word are enough to know it by, if it's the last one."""
 LEFT_OUT = 2
 """So many of its words may be missing from what was heard."""
 
@@ -73,15 +78,33 @@ class OwnWords:
         self.now = 0
         """How far the microphone's sound has come."""
         self._said: list[Stretch] = []
+        self._peoples: dict[str, int] = {}
+        """How many words of a line were heard before it spoke."""
 
     def begin(self) -> Stretch:
         """From now on the microphone may hear it."""
         self._said = [one for one in self._said if one.ended > self.now - KEPT_MS]
         self._said.append(Stretch(self, self.now))
+        self._peoples = {line: words for line, words in list(self._peoples.items())[-KEPT_LINES:]}
         return self._said[-1]
 
     def without(self, line: Line) -> Line:
         """The line as people said it. It has no text if all of it was the agent."""
+        found = list(_WORD.finditer(line.text))
+        meanwhile = self._around(line, AFTER_MS)
+        if not meanwhile:
+            self._peoples[line.id] = len(found)
+        peoples = self._peoples.get(line.id, 0)
+        if not meanwhile or not peoples or line.start >= meanwhile[0].began:
+            return self._judge(line)
+        if len(found) <= peoples:
+            return line
+        first = found[peoples].start()
+        rest = line.model_copy(update={"text": line.text[first:]})
+        left = self._judge(rest).text
+        return line if left == rest.text else line.model_copy(update={"text": (line.text[:first] + left).strip()})
+
+    def _judge(self, line: Line) -> Line:
         found = list(_WORD.finditer(line.text))
         heard = [word[0].lower() for word in found]
         meanwhile = self._words_around(line, AFTER_MS)
@@ -114,8 +137,10 @@ class OwnWords:
 
     def _words_around(self, line: Line, after: int) -> list[str]:
         """What it was saying during this line, or until so many milliseconds before it."""
-        near = [one for one in self._said if line.start <= one.ended + after and line.end >= one.began]
-        return [word for one in near for word in one.words]
+        return [word for one in self._around(line, after) for word in one.words]
+
+    def _around(self, line: Line, after: int) -> list[Stretch]:
+        return [one for one in self._said if line.start <= one.ended + after and line.end >= one.began]
 
 
 def _nobodys(line: Line) -> Line:
@@ -129,6 +154,8 @@ def _words(text: str) -> list[str]:
 def _find(heard: list[str], own: list[str]) -> list[bool]:
     """Which of the words that were heard are its own: the most that come close together and in the same order."""
     same = [[_alike(one, other) for other in own] for one in heard]
+    if len(heard[-1]) >= CUT_OFF:  # it may have been stopped in the middle of its last word
+        same[-1] = [alike or other.startswith(heard[-1]) for alike, other in zip(same[-1], own, strict=True)]
     size = len(heard) + LEFT_OUT
     return max((_in_order(same, start, start + size) for start in range(max(len(own) - size, 0) + 1)), key=sum)
 

@@ -95,6 +95,8 @@ class _Conversation(Conversation):
 
     def _new_stream(self) -> None:
         self._name = uuid.uuid4().hex[:8]  # a new stream numbers the voices anew, so they need other IDs
+        self._voices: set[str] = set()
+        """The voices that have said more than a word. One alone often seems to be somebody new."""
         self._reconnect: dict[str, str] = {}
         self._last_answer = 0
         self._sent: deque[_Message] = deque()
@@ -212,10 +214,13 @@ class _Conversation(Conversation):
 
     def _part(self, words: list[_Token], *, settled: bool) -> Part:
         start, end = self.backlog.clock.span(words[0].start_ms, words[-1].end_ms)
+        text, voice = "".join(token.text for token in words), words[0].speaker
+        if voice and len(text.split()) > 1:
+            self._voices.add(voice)
         return Part(
-            text="".join(token.text for token in words),
+            text=text,
             start=start,
             end=end,
-            speaker=f"speaker-{self._name}-{words[0].speaker}" if words[0].speaker else None,
+            speaker=f"speaker-{self._name}-{voice}" if voice in self._voices else None,
             settled=settled,
         )

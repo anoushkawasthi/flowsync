@@ -137,7 +137,7 @@ def _kokoro(say: dict[str, dict[str, str]] | None = None) -> Speak:
 class _Pronunciation:
     """Writes Hindi words in Hindi letters, for a voice that would read them as English otherwise."""
 
-    def __init__(self, say: dict[str, dict[str, str]] | None) -> None:
+    def __init__(self, say: dict[str, dict[str, str]] | None = None) -> None:
         say = say or TypeAdapter(dict[str, dict[str, str]]).validate_json((FOLDER / "say.json").read_bytes())
         self._english = say["english"]
         self._hindi = {
