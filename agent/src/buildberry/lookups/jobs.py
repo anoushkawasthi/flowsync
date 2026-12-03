@@ -1,4 +1,5 @@
 import asyncio
+from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -14,12 +15,12 @@ class JobsAsked(BaseModel):
     open_only: bool = Field(default=True, description="Only unfinished jobs. False includes done jobs too.")
 
 
-async def read() -> Saved:
-    return await asyncio.to_thread(read_saved, None, {}, ())
+async def read(folder: Path | None = None) -> Saved:
+    return await asyncio.to_thread(read_saved, None, {}, (), folder)
 
 
-async def run(asked: JobsAsked) -> str:
-    return say(await read(), asked)
+async def run(asked: JobsAsked, *, folder: Path | None = None) -> str:
+    return say(await read(folder), asked)
 
 
 def say(saved: Saved, asked: JobsAsked) -> str:

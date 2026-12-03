@@ -47,7 +47,7 @@ from .limit import Teller, counter
 from .options import ClaudeSettings, Job, Tokens
 from .prompts import Prompt
 from .quotes import Checker
-from .tools import Round, Tool, ToolUse
+from .tools import Round, Tool, ToolCall, ToolUse
 from .trace import Outcome, Trace
 
 log = logging.getLogger(__name__)
@@ -269,20 +269,23 @@ class Claude:
         *,
         stable: str = "",
         tools: Sequence[Tool[Any]] = (),
+        reply: type[BaseModel] | None = None,
         check: Callable[[str, Checker], R],
     ) -> Answer[R]:
-        """Ask for a reply in plain text, for which Claude may search the web or use these tools, as often as the job
+        """Ask for a reply, for which Claude may search the web or use these tools, as often as the job
         allows. It comes in one piece: what Claude writes before it uses something isn't part of it.
 
-        `check` works as in `ask`. The answer says what was used, and whether anything came of it.
+        `reply` asks for JSON in that pattern instead of plain text. Either way, `check` gets the reply as text.
+        The answer says what was used, and whether anything came of it.
         """
         how = self._how(job)
         until = time.monotonic() + how.seconds
+        pattern = anthropic.transform_schema(reply) if reply is not None else None
         mine = {tool.name: tool for tool in tools}
         rounds: tuple[Round, ...] = ()
         while True:
             now = _Tools(mine, rounds, last=len(rounds) >= how.rounds, until=until)
-            stream = self._open(job, prompt, data, stable, None, str, check, now)
+            stream = self._open(job, prompt, data, stable, pattern, str, check, now)
             async with aclosing(stream._texts):
                 async for _ in stream:
                     pass
@@ -312,10 +315,17 @@ class Claude:
                             now.first = now.first or time.monotonic()
                             now.output += text
                             yield text
-                    if with_tools is not None and not with_tools.last and now.stop == "tool_use":
-                        stream._round = now.round = await _use(now, with_tools)
-                        now.outcome = "ok"
-                        return
+                    if with_tools is not None and now.message is not None and now.stop == "tool_use":
+                        asked = tools.calls(now.message)
+                        if not asked:
+                            now.failed("failed", "the reply stopped for tools but had no tool calls")
+                            if number == self.settings.tries or time.monotonic() >= with_tools.until:
+                                raise CallFailed(f"Claude didn't answer: {now.problem}.")
+                            continue
+                        if not with_tools.last:
+                            stream._round = now.round = await _use(now.message, asked, with_tools)
+                            now.outcome = "ok"
+                            return
                     value = self._read(now, parse, check)
                 except _NETWORK as error:
                     now.failed("failed", _describe(error))
@@ -455,6 +465,7 @@ class Claude:
             except CounterBroken as error:
                 log.error("%s: the cost couldn't be written, so $%.4f stays counted (%s)", now.job, now.most_usd, error)
         ended = time.monotonic()
+        keep_text = now.how.keep_trace_text
         written = Trace(
             id=uuid4().hex[:12],
             at=now.at,
@@ -466,13 +477,13 @@ class Claude:
             prompt_fingerprint=now.prompt.fingerprint,
             asked_model=now.how.model,
             model=now.model,
-            stable=now.stable,
-            data=now.data,
-            output=now.output,
+            stable=now.stable if keep_text else "",
+            data=now.data if keep_text else "",
+            output=now.output if keep_text else "",
             outcome=now.outcome,
-            problem=now.problem,
-            dropped=tuple(now.checker.dropped),
-            tools=now.used,
+            problem=now.problem if keep_text else "",
+            dropped=tuple(now.checker.dropped) if keep_text else (),
+            tools=now.used if keep_text else (),
             first_ms=None if now.first is None else round((now.first - now.started) * 1000),
             ms=round((ended - now.started) * 1000),
             tokens=now.tokens,
@@ -488,7 +499,7 @@ class Claude:
             log.warning("%s: %s, trace %s", now.job, now.outcome, written.id)
         if now.checker.dropped:
             log.warning("%s: %d IDs or quotes don't exist, trace %s", now.job, len(now.checker.dropped), written.id)
-        if self._save and not self.settings.offline and now.outcome == "ok" and now.round is None:
+        if keep_text and self._save and not self.settings.offline and now.outcome == "ok" and now.round is None:
             self._replies.save(now.job, _to_save(now))
         if self._on_trace is not None:
             self._on_trace(written)
@@ -541,16 +552,14 @@ def _request(now: _Try, pattern: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
-async def _use(now: _Try, with_tools: _Tools) -> Round:
+async def _use(message: Message, asked: tuple[ToolCall, ...], with_tools: _Tools) -> Round:
     """Use what Claude asks for, all at once. What was asked before is answered as it was then."""
-    assert now.message is not None
-    asked = tools.calls(now.message)
     left = with_tools.until - time.monotonic()
     known = {(use.tool, use.input): use for use in with_tools.used}
     new = {(call.name, call.as_text): call for call in asked if (call.name, call.as_text) not in known}
     uses = await asyncio.gather(*(tools.use(call, with_tools.mine, left) for call in new.values()))
     known |= zip(new, uses, strict=True)
-    return Round(tools.content(now.message), asked, tuple(known[call.name, call.as_text] for call in asked))
+    return Round(tools.content(message), asked, tuple(known[call.name, call.as_text] for call in asked))
 
 
 def _to_save(now: _Try) -> offline.SavedReply:

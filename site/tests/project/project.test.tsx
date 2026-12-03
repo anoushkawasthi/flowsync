@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
-import type { Card, DecisionRecord } from "@buildberry/contracts";
+import { brand, type Card, type DecisionRecord } from "@buildberry/contracts";
 import { act, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 import { ProjectPage } from "@/components/project/project-page";
 import type { Person } from "@/components/project/use-project";
@@ -13,6 +14,7 @@ let people: Person[];
 let records: DecisionRecord[];
 let reachable: boolean;
 const asked = vi.fn();
+const answerAsk = vi.fn<(request: RequestInit) => Promise<Response>>();
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(location.search),
@@ -48,16 +50,18 @@ const PEOPLE: Person[] = [
 
 beforeEach(() => {
   vi.clearAllMocks();
+  answerAsk.mockReset();
   live = play(EVENTS);
   people = PEOPLE;
   records = Object.values(RECORDS);
   reachable = true;
   window.scrollTo = () => undefined;
-  vi.stubGlobal("fetch", async (path: string) => {
+  vi.stubGlobal("fetch", async (path: string, request: RequestInit) => {
     asked(path);
     if (!reachable) throw new TypeError("Failed to fetch");
     if (path === "/api/project/jobs") return Response.json(people);
     if (path === "/api/decisions") return Response.json(records);
+    if (path === "/api/project/ask") return answerAsk(request);
     throw new Error(`nothing at ${path}`);
   });
 });
@@ -190,4 +194,84 @@ test("when the program can't be reached, it says so and tries again", async () =
   await act(() => vi.advanceTimersByTimeAsync(5_100));
   expect(await screen.findByText("Pay the rent")).toBeTruthy();
   expect(screen.queryByRole("status")).toBeNull();
+});
+
+const desk = () => within(screen.getByRole("region", { name: `Ask ${brand.agent.name}` }));
+
+test("one question at a time, with a spoken status, plain text and decision links", async () => {
+  const record = made("login", { title: "College accounts for login" });
+  records = [record];
+  let settle!: (response: Response) => void;
+  answerAsk.mockImplementation(() => new Promise((resolve) => (settle = resolve)));
+  const user = userEvent.setup();
+  const { container } = render(<ProjectPage />);
+  await screen.findByText(record.shared.title);
+  const input = desk().getByRole<HTMLInputElement>("textbox", { name: "Your question" });
+  const button = desk().getByRole<HTMLButtonElement>("button", { name: "Ask" });
+  const status = container.querySelector(".ask-result");
+  expect(button.disabled).toBe(true);
+  expect(input.maxLength).toBe(500);
+  expect(status?.getAttribute("aria-live")).toBe("polite");
+
+  await user.type(input, "  Login ke liye kya decide hua?  {Enter}{Enter}");
+  expect(desk().getByText("Thinking")).toBeTruthy();
+  expect(button.disabled).toBe(true);
+  expect(answerAsk).toHaveBeenCalledTimes(1);
+  const sent = answerAsk.mock.calls[0][0];
+  expect(sent.method).toBe("POST");
+  expect(JSON.parse(String(sent.body))).toEqual({
+    page: expect.stringMatching(/^page-[a-z0-9]+$/),
+    question: "Login ke liye kya decide hua?",
+    history: [],
+  });
+
+  const text = 'Use college accounts. <a href="/decision?id=decision-made-up">Made-up link</a>';
+  await act(async () => settle(Response.json({ text, decision_ids: [record.shared.id] })));
+  expect(status?.textContent).toContain(text);
+  expect(input.value).toBe("");
+  expect(desk().getAllByRole("link")).toHaveLength(1);
+  expect(desk().getByRole("link", { name: record.shared.title }).getAttribute("href")).toBe(
+    "/decision?id=decision-login",
+  );
+});
+
+test("a follow-up sends only the last three question and answer pairs from this page", async () => {
+  const turns = [
+    { question: "What did we pick?", answer: "College accounts." },
+    { question: "Why?", answer: "No extra passwords." },
+    { question: "Who tests it?", answer: "Kabir." },
+    { question: "On what?", answer: "A phone." },
+    { question: "By when?", answer: "4 December." },
+  ];
+  const user = userEvent.setup();
+  render(<ProjectPage />);
+  const input = desk().getByRole("textbox");
+  for (const turn of turns) {
+    answerAsk.mockResolvedValueOnce(Response.json({ text: turn.answer, decision_ids: [] }));
+    await user.type(input, `${turn.question}{Enter}`);
+    expect(await desk().findByText(turn.answer)).toBeTruthy();
+  }
+  const sent = answerAsk.mock.calls.map(([request]) => JSON.parse(String(request.body)));
+  expect(sent).toEqual(
+    turns.map(({ question }, i) => ({ page: sent[0].page, question, history: turns.slice(Math.max(0, i - 3), i) })),
+  );
+});
+
+test.each([
+  { status: 429, text: "Too many questions right now. Try again in a minute." },
+  { status: 503, text: `${brand.agent.name} can't answer right now. Try again.` },
+  { status: 0, text: `Can’t reach ${brand.product.name}. Try again.` },
+])("when an answer is unavailable ($status), the question can be retried", async ({ status, text }) => {
+  if (status) answerAsk.mockResolvedValueOnce(Response.json({ detail: text }, { status }));
+  else answerAsk.mockRejectedValueOnce(new TypeError("Failed to fetch"));
+  answerAsk.mockResolvedValueOnce(Response.json({ text: "There are no saved jobs.", decision_ids: [] }));
+  const user = userEvent.setup();
+  render(<ProjectPage />);
+  const input = desk().getByRole<HTMLInputElement>("textbox");
+  await user.type(input, "Any jobs?{Enter}");
+  expect(await desk().findByText(text)).toBeTruthy();
+  expect(input.value).toBe("Any jobs?");
+  await user.click(desk().getByRole("button", { name: "Ask" }));
+  expect(await desk().findByText("There are no saved jobs.")).toBeTruthy();
+  expect(JSON.parse(String(answerAsk.mock.calls[1][0].body)).history).toEqual([]);
 });

@@ -65,6 +65,7 @@ async def test_a_tool_is_used_and_claude_gets_what_it_gave(server: Server) -> No
     )
 
     first, second = server.asked
+    assert all("format" not in request["output_config"] for request in (first, second))
     (offered,) = first["tools"]
     assert offered["name"] == "count_cards"
     assert offered["input_schema"]["properties"]["kind"]["enum"] == ["job", "idea"]
@@ -123,6 +124,24 @@ async def test_after_the_last_round_it_has_to_reply(server: Server) -> None:
     assert len(server.asked) == 3
     assert ["tool_choice" in asked for asked in server.asked] == [False, False, True]
     assert server.asked[-1]["tool_choice"] == {"type": "none"}
+
+
+@pytest.mark.parametrize("rounds", [1, 2])
+async def test_a_tool_reply_without_calls_retries_the_same_request(server: Server, rounds: int) -> None:
+    server.replies = [wants(kind="job"), Reply(("Let me count again.",), stop="tool_use"), Reply(("Teen.",))]
+    answer = await ask(server, COUNT, rounds=rounds)
+    assert answer.value == "Teen."
+    assert [use.output for use in answer.tools] == ["3 of the kind job"]
+    _, before, retried = server.asked
+    assert retried == before
+    assert [(one.attempt, one.outcome) for one in server.traces] == [(1, "ok"), (1, "failed"), (2, "ok")]
+
+
+async def test_empty_tool_replies_stop_at_the_attempt_limit(server: Server) -> None:
+    server.replies = [Reply((), stop="tool_use")]
+    with pytest.raises(CallFailed, match="no tool calls"):
+        await ask(server, COUNT, rounds=10)
+    assert server.asked == [server.asked[0]] * 3
 
 
 async def test_the_same_question_to_a_tool_is_only_asked_once(server: Server) -> None:

@@ -39,6 +39,14 @@ effort = "low"
 most_tokens = 2000
 seconds = 12
 
+[jobs.desk]
+model = "claude-sonnet-5-5"
+effort = "low"
+most_tokens = 2000
+seconds = 12
+rounds = 3
+keep_trace_text = false
+
 # Looks one public fact up. It may search the web, and `seconds` is for all of it.
 [jobs.look_up]
 model = "claude-haiku-5-5"

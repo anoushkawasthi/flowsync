@@ -90,6 +90,28 @@ def test_jobs_are_grouped_by_person_open_first_and_nobody_last(client: TestClien
     }
 
 
+def test_a_repeated_job_uses_the_newest_card_for_its_owner(client: TestClient) -> None:
+    save_meeting(
+        "meeting-old",
+        BEGAN - timedelta(days=2),
+        AddCard(card="card-a", kind="job", text="review the\nmenu", owner="kabir  mehta", due=date(2026, 11, 29)),
+        AddCard(card="card-b", kind="job", text="Review the menu", owner="Asha"),
+    )
+    save_meeting(
+        "meeting-new",
+        BEGAN,
+        AddCard(card="card-c", kind="job", text="Review the menu", owner="Kabir Mehta", due=date(2026, 12, 3)),
+        ChangeCard(card="card-c", changes=CardChanges(status="done")),
+    )
+
+    assert people(client) == [
+        ("Asha", [("Review the menu", None, False)]),
+        ("Kabir Mehta", [("Review the menu", "2026-12-03", True)]),
+    ]
+    (job,) = client.get("/api/project/jobs").json()[1]["jobs"]
+    assert (job["meeting"], job["card"]) == ("meeting-new", "card-c")
+
+
 def test_withdrawn_jobs_and_other_cards_are_left_out(client: TestClient) -> None:
     save_meeting(
         "meeting-new",

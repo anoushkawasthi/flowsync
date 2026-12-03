@@ -81,6 +81,7 @@ class Job(Settings):
     seconds: float = Field(gt=0, description="How long one try may take. With tools, how long all of it may take.")
     searches: int = Field(default=0, ge=0, description="How often it may search the web for one reply.")
     rounds: int = Field(default=0, ge=0, description="How often it may ask for tools of ours before it has to reply.")
+    keep_trace_text: bool = True
 
 
 class ClaudeSettings(Settings):
