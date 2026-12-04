@@ -456,7 +456,8 @@ const server = createServer((request, response) => {
         if (trouble === 'hangs once') trouble = null;
         return undefined;
       }
-      if (trouble === 'lost') return request.socket.destroy();
+      const claims = JSON.parse(body).claims?.length;
+      if (trouble === 'lost' || (trouble === 'lost claims' && claims)) return request.socket.destroy();
       const key = `one-time-${posts}`;
       outputs.set(key, JSON.stringify(answer));
       response.writeHead(302, { location: `/macros/echo?user_content_key=${key}` }).end();

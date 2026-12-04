@@ -65,22 +65,36 @@ class Google:
         numbers = [number for number, row in enumerate(self.jobs) if row["ID"].endswith(f"/card-{card}")]
         self.do("edit", "Jobs", numbers[0], head, value)
 
+    def type_decision(self, number: int = 0, **cells: str) -> None:
+        """Somebody types into a row of Decisions, State last."""
+        for head in sorted(cells, key=lambda head: head == "State"):
+            self.do("edit", "Decisions", number, head, cells[head])
+
     def add_to_list(self, head: str, *values: str) -> None:
         for number, value in enumerate(values):
             self.do("edit", "Lists", number, head, value)
 
 
 class Picker(Server):
-    """Claude, for what a job's lines say. A test writes the reply by the job's words."""
+    """Claude, for what a job's lines say, and for what a typed decision goes against."""
 
     def __init__(self) -> None:
         super().__init__()
         self.said: dict[str, dict[str, Any]] = {}
         self.jobs: list[dict[str, Any]] = []
         """What was asked about each job."""
+        self.clash: dict[str, Any] | int = {"against": []}
+        self.compared = 0
+        self.goes_on = asyncio.Event()
+        self.goes_on.set()
 
     async def _handle(self, request: httpx2.Request) -> httpx2.Response:
         asked = json.loads(json.loads(request.content)["messages"][0]["content"][-1]["text"])
+        if "job" not in asked:
+            self.compared += 1
+            await self.goes_on.wait()
+            self.replies = [self.clash if isinstance(self.clash, int) else Reply((json.dumps(self.clash),))]
+            return await super()._handle(request)
         self.jobs.append(asked)
         self.replies = [Reply((json.dumps(NOTHING_SAID | self.said.get(asked["job"], {})),))]
         return await super()._handle(request)
