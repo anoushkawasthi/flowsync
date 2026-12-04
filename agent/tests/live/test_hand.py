@@ -5,6 +5,7 @@ The add-on's own tests are in `meet-helper/`. `test_meet_hand.py` has all of it 
 
 import asyncio
 import base64
+import importlib.util
 import json
 import os
 import struct
@@ -12,6 +13,7 @@ import sys
 from collections.abc import AsyncIterator
 from http import HTTPStatus
 from pathlib import Path
+from types import ModuleType
 from typing import Any
 
 import pytest
@@ -20,7 +22,7 @@ from websockets.asyncio.server import Server, ServerConnection, serve
 from websockets.datastructures import Headers
 from websockets.http11 import Request, Response
 
-from buildberry.contracts.call import CallState, OnTheWay, WayState
+from buildberry.contracts.call import CallMeeting, CallState, OnTheWay, WayState
 from buildberry.places import AGENT, REPO
 from buildberry.sound.room import CallStatus, HandStatus
 
@@ -35,6 +37,10 @@ def on_the_way(state: WayState, request: str = "one") -> CallState:
     problem = {"problem": "refused", "said": "The host said no.", "do": "Ask them."} if state == "problem" else {}
     way = {"request": request, "call": CALL, "state": state, "problem": None, "said": "", "do": ""} | problem
     return CallState(way=OnTheWay.model_validate(way), on=None)
+
+
+IN_THE_MEETING = CallState(way=None, on=CallMeeting(meeting="meeting-one", call=CALL))
+NOTHING = CallState(way=None, on=None)
 
 
 class Program:
@@ -196,7 +202,7 @@ async def test_it_passes_on_the_call_that_is_wanted_and_no_other(program: Progra
     program.call = on_the_way("opening", request="two")
     assert await add_on.hears_all() == {"up": False, "call": wish | {"request": "two"}}
     # The agent is in, and the meeting has started.
-    program.call = CallState(way=None, on=None)
+    program.call = IN_THE_MEETING
     assert await add_on.hears_all() == {"up": False, "call": None}
 
 
@@ -323,3 +329,69 @@ async def test_a_program_that_isnt_there_disturbs_nothing(room_add_on: AddOn, po
     room_add_on.say(CallStatus(), button=True, works=False)
     await room_add_on.until_written(HandStatus(button=True, works=False))
     assert await room_add_on.close() == 0
+
+
+async def test_it_says_to_leave_the_call_when_its_meeting_has_ended(program: Program, add_on: AddOn) -> None:
+    program.call = IN_THE_MEETING
+    assert await add_on.hears_all() == {"up": False, "call": None}
+    program.call = NOTHING
+    # The agent can finish what it's saying first.
+    with pytest.raises(TimeoutError):
+        await add_on.hears_all(4)
+    assert await add_on.hears_all() == {"up": False, "call": None, "leave": CALL}
+    # It's said with the rest from now on, and a new wish takes it back.
+    await program.say(type="hand_up", hand={"id": "hand-1"})
+    assert await add_on.hears_all() == {"up": True, "call": None, "leave": CALL}
+    program.call = on_the_way("opening")
+    # Taken back first, so the add-on never has the wish and the leaving together.
+    assert await add_on.hears_all() == {"up": True, "call": None}
+    assert await add_on.hears_all() == {"up": True, "call": {"request": "one", "call": CALL}}
+
+
+@pytest.fixture
+def hand() -> ModuleType:
+    spec = importlib.util.spec_from_file_location("room_hand", HAND)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def heard(hand: ModuleType, *answers: tuple[float, CallState | None]) -> list[str | None]:
+    """What `Ended` says after each answer, at the second it came."""
+    ended = hand.Ended()
+    return [ended.heard(state, at) for at, state in answers]
+
+
+def test_it_leaves_five_seconds_after_the_meeting_has_ended(hand: ModuleType) -> None:
+    said = heard(hand, (0, IN_THE_MEETING), (10, NOTHING), (14.9, NOTHING), (15, NOTHING), (16, NOTHING))
+    assert said == [None, None, None, CALL, CALL]
+
+
+def test_an_answer_that_didnt_come_starts_the_seconds_again(hand: ModuleType) -> None:
+    said = heard(hand, (0, IN_THE_MEETING), (1, NOTHING), (4, None), (5, NOTHING), (9.9, NOTHING), (10, NOTHING))
+    assert said == [None, None, None, None, None, CALL]
+
+
+def test_it_stays_while_the_meeting_is_on_after_a_restart(hand: ModuleType) -> None:
+    # The program is started again, says for a moment that nothing is on, and then the meeting again.
+    said = heard(hand, (0, IN_THE_MEETING), (1, None), (2, NOTHING), (4, IN_THE_MEETING), (8, NOTHING), (10, NOTHING))
+    assert said == [None] * 6
+
+
+def test_it_stays_when_its_called_into_the_same_call_again(hand: ModuleType) -> None:
+    again = on_the_way("opening", request="two")
+    said = heard(hand, (0, IN_THE_MEETING), (1, NOTHING), (4, again), (7, again), (8, IN_THE_MEETING), (12, NOTHING))
+    assert said == [None] * 6
+
+
+def test_a_call_joined_by_hand_before_any_meeting_is_left_alone(hand: ModuleType) -> None:
+    # A meeting that was started without a link has no call that the program knows.
+    assert heard(hand, (0, NOTHING), (60, NOTHING), (600, NOTHING)) == [None, None, None]
+
+
+def test_it_leaves_only_once_and_a_new_wish_takes_it_back(hand: ModuleType) -> None:
+    said = heard(
+        hand, (0, IN_THE_MEETING), (1, NOTHING), (6, NOTHING), (7, on_the_way("opening")), (8, NOTHING), (20, NOTHING)
+    )
+    assert said == [None, None, CALL, None, None, None]

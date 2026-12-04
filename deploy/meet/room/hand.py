@@ -9,6 +9,9 @@ add-on.
 About a shared screen, the add-on says `{"screen": <base64>, "type": "image/webp"}` when the screen has changed,
 `{"sharing": true}` when it's still the same, and `{"sharing": false}` when nobody shares one any more. Those go to
 `/api/screens`, with the room's password, so the program knows they're from the room.
+
+When a meeting in a call has ended, it tells the add-on to leave that call. Only the agent's own tab leaves it: the call
+goes on for everybody else.
 """
 
 import asyncio
@@ -42,6 +45,8 @@ MOST_WAITING = 3
 """Pictures that wait for the program beyond these are dropped. A newer one comes soon anyway."""
 SCREEN_TYPES = ("image/jpeg", "image/webp")
 CALL_SECONDS = 0.5
+LEAVE_SECONDS = 5.0
+"""The agent leaves a call this long after its meeting has ended, so it can finish what it's saying."""
 
 type Wish = dict[str, str]
 
@@ -96,10 +101,40 @@ async def follow(program: str, say: Callable[[bool], None]) -> None:
         await asyncio.sleep(RETRY_SECONDS)
 
 
-def wanted(state: bytes) -> Wish | None:
+def wanted(state: CallState) -> Wish | None:
     """The call that the agent is on its way into, from what the program says at `/api/call`."""
-    way = CallState.model_validate_json(state).way
+    way = state.way
     return {"request": way.request, "call": way.call} if way and way.state != "problem" else None
+
+
+class Ended:
+    """Notices that the meeting in a call has ended, from what the program says at `/api/call` again and again.
+
+    Only a call that a meeting was on in is ever left, so a call that somebody joined by hand before any meeting began
+    stays as it is. The program has to say that nothing is on and nothing is wanted for `LEAVE_SECONDS` without a break.
+    An answer that didn't come starts them again, because the program may only be away for a moment. A new wish or a
+    new meeting takes the leaving back.
+    """
+
+    def __init__(self, seconds: float = LEAVE_SECONDS) -> None:
+        self._seconds = seconds
+        self._call: str | None = None
+        self._quiet: float | None = None
+        self.leave: str | None = None
+
+    def heard(self, state: CallState | None, now: float) -> str | None:
+        """The call to leave after this answer, if there's one. None stands for an answer that didn't come."""
+        if state is None:
+            self._quiet = None
+        elif state.on or state.way:
+            self._quiet = self.leave = None
+            if state.on:
+                self._call = state.on.call
+        else:
+            self._quiet = now if self._quiet is None else self._quiet
+            if self._call and now - self._quiet >= self._seconds:
+                self.leave, self._call = self._call, None
+        return self.leave
 
 
 def log(text: str) -> None:
@@ -157,8 +192,8 @@ class Screens:
                     log(f"{path} didn't reach the program: {error!r}")
 
 
-async def ask(program: str, say: Callable[[Wish | None], None]) -> None:
-    """Say which call the program wants, again and again, until it's cancelled."""
+async def ask(program: str, say: Callable[[Wish | None], None], leave: Callable[[str | None], None]) -> None:
+    """Say which call the program wants, and which one to leave, again and again, until it's cancelled."""
     address = program.rstrip("/") + "/api/call"
     http = build_opener(ProxyHandler({}))
 
@@ -167,14 +202,19 @@ async def ask(program: str, say: Callable[[Wish | None], None]) -> None:
             body: bytes = answer.read()
             return body
 
-    there = time.monotonic()
+    there, ended = time.monotonic(), Ended()
     while True:
         try:
-            say(wanted(await asyncio.to_thread(read)))
-            there = time.monotonic()
+            state: CallState | None = CallState.model_validate_json(await asyncio.to_thread(read))
         except (OSError, ValidationError):
-            if time.monotonic() - there > AWAY_SECONDS:
-                say(None)
+            state = None
+        # First, so that a new wish never reaches the add-on with the leaving that it takes back.
+        leave(ended.heard(state, time.monotonic()))
+        if state:
+            there = time.monotonic()
+            say(wanted(state))
+        elif time.monotonic() - there > AWAY_SECONDS:
+            say(None)
         await asyncio.sleep(CALL_SECONDS)
 
 
@@ -184,6 +224,7 @@ class AddOn:
     def __init__(self) -> None:
         self._up: bool | None = None
         self._call: Wish | None = None
+        self._leave: str | None = None
 
     def hand(self, up: bool) -> None:
         self._up = up
@@ -194,10 +235,16 @@ class AddOn:
             self._call = wish
             self._send()
 
+    def leave(self, call: str | None) -> None:
+        if call != self._leave:
+            self._leave = call
+            self._send()
+
     def _send(self) -> None:
         if self._up is None:  # nothing has come from the program yet
             return
-        message = json.dumps({"up": self._up, "call": self._call}).encode()
+        leave = {"leave": self._leave} if self._leave else {}
+        message = json.dumps({"up": self._up, "call": self._call} | leave).encode()
         sys.stdout.buffer.write(struct.pack("=I", len(message)) + message)
         sys.stdout.buffer.flush()
 
@@ -245,7 +292,7 @@ async def main() -> None:
     screens = Screens(program, Path(os.environ.get("ROOM_PASSWORD_FILE", "/run/password")))
     listening = asyncio.create_task(listen(run / "hand.json", run / "call.json", screens))
     following = asyncio.create_task(follow(program, add_on.hand))
-    asking = asyncio.create_task(ask(program, add_on.call))
+    asking = asyncio.create_task(ask(program, add_on.call, add_on.leave))
     posting = asyncio.create_task(screens.post())
     done, rest = await asyncio.wait((listening, following, asking, posting), return_when=asyncio.FIRST_COMPLETED)
     for task in rest:
