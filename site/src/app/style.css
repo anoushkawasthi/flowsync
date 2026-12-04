@@ -309,18 +309,25 @@ button.node.gone:not(.picked):hover { background: var(--side); }
 button.node.picked { --fill: var(--strong); background: none; box-shadow: none; color: #fff; font-weight: 600; z-index: -1; padding-right: .1em; }
 button.node.picked.gone { text-decoration-color: #fff; }
 button.node.dim { opacity: .25; }
-.panel { display: grid; gap: 0.875rem; }
 .plan .pill { transform: translate(-50%, -50%); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: .2em .75em .25em; font-weight: 600; font-size: .82em; color: var(--soft); white-space: nowrap; }
 .plan .pill.y { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); }
 .wide .key { color: var(--soft); font-size: 0.875rem; margin-top: 0.625rem; }
+.panel { display: grid; gap: 1rem; }
+.panel .top { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .panel .tag { justify-self: start; }
 .tag.gone { border: 1.5px solid var(--soft); border-radius: 6px; padding: 1px 0.5625rem 2px; }
 .panel h2 { font-size: 1.6875rem; margin: 0; }
-.panel .choice { font-weight: 600; font-size: 1rem; }
+.panel .settled { display: grid; gap: 0.75rem; background: var(--paper); border-radius: 0.75rem; padding: 0.875rem 1rem 1rem; }
+.panel .choice { font-weight: 600; font-size: 1.0625rem; line-height: 1.35; }
+.panel .because { display: grid; gap: 0.125rem; padding-top: 0.75rem; border-top: 1px solid var(--line); line-height: 1.45; }
+.panel .because small { color: var(--soft); font-size: 0.8125rem; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; }
 .clash { background: var(--yellow); color: var(--on-yellow); border-radius: 0.5rem; padding: 0.625rem 0.875rem; font-weight: 600; line-height: 1.35; }
 .panel .player { color: var(--ink); }
 .panel .play, .open .play { width: 2.75rem; height: 2.75rem; }
 .panel .from, .panel dt { color: var(--soft); font-size: 0.90625rem; }
+.panel .open-it { justify-self: stretch; background: var(--paper); box-shadow: inset 0 0 0 1px var(--line); }
+.panel .open-it:hover { background: var(--side-deep); }
+.panel .open-it::after { content: "→"; font-size: 1.15em; line-height: 1; }
 .ties > div { border-top: 1px solid var(--line); padding: 0.5625rem 0; }
 .ties button { display: block; font-weight: 600; line-height: 1.35; padding: 2px 0; }
 .ties button:hover { text-decoration: underline; }
