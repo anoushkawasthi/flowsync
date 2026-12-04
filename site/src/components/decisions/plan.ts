@@ -1,20 +1,23 @@
 // The map as a drawing: a column for each meeting, a band for each area, and lines that never go through a decision.
-// Every number is in the drawing's own units, and the page makes it as wide as there's room for.
+// Every number is in the drawing's own units. A unit is always as large, so its words are as large as the page's, and
+// the drawing is spread out over the room it has instead.
 
 import type { DecisionId, DecisionRecord, Meeting } from "@buildberry/contracts";
 import { day } from "@/lib/words";
 import { areasOf, idOf, isGone, OTHER, oldestFirst, tiesOf } from "./decisions";
 
-const GUTTER = 112; // the names of the areas
+const GUTTER = 128; // the names of the areas
 /** The dates of the meetings, with or without their names. */
 const HEAD = { named: 58, dates: 38 };
 const NARROWEST = 168;
-const WIDEST = 264;
+const WIDEST = 288;
 const GAP = 26;
 const BETWEEN = 30; // rows of one area
 const BETWEEN_BANDS = 46;
-/** A drawing with little in it is spread out to this width. */
-const SMALLEST = 900;
+/** A drawing with little in it is spread out to this width, or to the room it has if that's more. */
+export const SMALLEST = 900;
+/** How large a unit is on the page, in rem. */
+export const UNIT = 0.056;
 
 export const FONT = 17.8;
 const LEADING = 20.4;
@@ -158,7 +161,8 @@ function rowsOf(ids: DecisionId[], column: (id: DecisionId) => number, tied: Tie
   return row;
 }
 
-export function planOf(records: DecisionRecord[], meetings: Meeting[]): Plan {
+export function planOf(records: DecisionRecord[], meetings: Meeting[], room = SMALLEST): Plan {
+  const across = Math.max(SMALLEST, room);
   const ordered = [...records].sort(oldestFirst);
   const { columns, of: columnOf } = columnsOf(ordered, meetings);
   const column = (id: DecisionId) => columnOf.get(id) ?? 0;
@@ -197,7 +201,7 @@ export function planOf(records: DecisionRecord[], meetings: Meeting[]): Plan {
   );
   gaps[gaps.length - 1] = 0;
   const around = GUTTER + gaps.reduce((sum, gap) => sum + gap, 0);
-  const width = Math.min(WIDEST, Math.max(NARROWEST, (SMALLEST - around) / columns.length));
+  const width = Math.min(WIDEST, Math.max(NARROWEST, (across - around) / columns.length));
   const left = columns.map((_, i) => GUTTER + gaps.slice(0, i).reduce((sum, gap) => sum + gap, 0) + i * width);
 
   // ---- how high everything is
@@ -231,7 +235,7 @@ export function planOf(records: DecisionRecord[], meetings: Meeting[]): Plan {
   });
 
   return {
-    width: Math.max(SMALLEST, around + columns.length * width),
+    width: Math.max(across, around + columns.length * width),
     height,
     head: headed,
     meetings: columns.map((one, i) => ({ ...one, x: left[i], width: width + gaps[i] })),

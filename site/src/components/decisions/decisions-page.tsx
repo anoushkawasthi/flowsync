@@ -13,7 +13,7 @@ import { DecisionsList } from "./list";
 import { DecisionsMap } from "./map";
 import { Moves } from "./moves";
 import { Opened, Panel } from "./panel";
-import { MOST_AREAS, planOf } from "./plan";
+import { MOST_AREAS, planOf, SMALLEST } from "./plan";
 import { useDecisions } from "./use-decisions";
 
 const NARROW = "(max-width: 760px)";
@@ -66,7 +66,8 @@ export function DecisionsPage() {
 
   const shown = useMemo(() => shownOf(records ?? []), [records]);
   const found = useMemo(() => shown.filter((one) => matches(one, search)), [shown, search]);
-  const plan = useMemo(() => planOf(shown, meetings), [shown, meetings]);
+  const [room, setRoom] = useState(SMALLEST);
+  const plan = useMemo(() => planOf(shown, meetings, room), [shown, meetings, room]);
   const groups = useMemo(() => listOf(found, areasOf(shown, MOST_AREAS)), [shown, found]);
 
   // The newest one that still holds, until somebody picks another.
@@ -130,6 +131,7 @@ export function DecisionsPage() {
               picked={picked && idOf(picked)}
               found={(one) => found.some((record) => idOf(record) === one)}
               onPick={pick}
+              onRoom={setRoom}
             />
           ) : (
             <DecisionsList groups={groups} all={shown} picked={picked && idOf(picked)} onPick={pick}>
