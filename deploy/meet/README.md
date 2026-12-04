@@ -53,6 +53,7 @@ page ─► program at 127.0.0.1:8790 ◄─ room/hand.py ◄─► add-on ─�
 - It joins only the call that somebody has just asked for on a page, and only in the tab that it opened for that. A request that was stopped or went wrong isn't carried out later.
 - The call gets a new tab, and Meet's other tabs close, because the agent can be in one call only.
 - The room asks the program which call is wanted, at `/api/call`, and says how far it is: opening the call, asking to be let in, or in the call. The pages read the same address.
+- The same address says which call a meeting is on in. About 5 seconds after that meeting has ended, so the agent can finish what it's saying, its tab leaves the call for Meet's first page. Nothing is pressed in Meet, and the call goes on for everybody else. It stays if it's called into the call again in those seconds, or if the program can't be reached for a while, and a call that somebody joined by hand, before any meeting began, is left alone.
 - When somebody presses **Cancel** while it's still asking, it goes back to Meet's first page.
 - If Google changes Meet's page, `meet-helper/addon/meet.js` is the only file to change. It has everything the add-on knows about the page.
 
