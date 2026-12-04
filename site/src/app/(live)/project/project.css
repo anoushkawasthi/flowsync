@@ -1,7 +1,14 @@
+/* The same top as the Decisions page, so moving between them nothing jumps */
+.stage.project .bar {
+  margin-bottom: 0.875rem;
+}
 .project h1 {
+  display: flex;
+  align-items: center;
+  min-height: 2.875rem;
   font-size: 2.34375rem;
   letter-spacing: -0.03em;
-  margin-bottom: 1.5rem;
+  margin-bottom: 1.125rem;
 }
 .project .jobs > h2,
 .project .ask-box > h2,
@@ -10,10 +17,9 @@
   margin-bottom: 0.75rem;
 }
 .ask-box {
-  max-width: 52rem;
-  margin-bottom: 1.75rem;
-  padding: 1.125rem 1.25rem;
-  border-radius: 0.75rem;
+  margin-bottom: 2rem;
+  padding: 1.125rem 1.25rem 1.25rem;
+  border-radius: 0.875rem;
   background: var(--side);
 }
 .project .ask-box > h2 {
