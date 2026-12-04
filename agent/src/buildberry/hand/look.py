@@ -23,7 +23,7 @@ from ..notes.words import as_json, line_for_claude
 log = logging.getLogger(__name__)
 
 JOB = "hand"
-VERSION = 1
+VERSION = 2
 
 type Now = Literal["stands", "noticed", "talking", "no_reason"]
 

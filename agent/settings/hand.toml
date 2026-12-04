@@ -1,17 +1,17 @@
 # When the agent raises its hand. `src/buildberry/hand/watch.py` says how these are used.
 
 # Seconds of the meeting between two batches of talk that are compared with the decisions.
-batch_seconds = 5.0
+batch_seconds = 4.0
 
 # Earlier lines that go along with the new ones, so that "that one" can be understood.
 lines_before = 8
 
 # The second look comes after this many turns of talk, or after this many seconds.
 turns = 2
-wait_seconds = 7.0
+wait_seconds = 4.0
 
 # How long the team gets to notice by itself. The hand never goes up sooner after somebody last said it.
-notice_seconds = 10.0
+notice_seconds = 7.0
 
 # How often it looks whether something still stands, when the team is in the middle of talking about it.
 looks = 3

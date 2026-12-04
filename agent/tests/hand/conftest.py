@@ -32,7 +32,7 @@ from buildberry.contracts.events import (
 )
 from buildberry.contracts.inside import RecordWritten, SoundReached
 from buildberry.hand import watch
-from buildberry.hand.look import JOB
+from buildberry.hand.look import JOB, VERSION
 from buildberry.hand.saved import SavedHand, saved_hands
 from buildberry.hand.watch import HandSettings, Watch
 from buildberry.hearing.dialogue import dialogue
@@ -43,6 +43,10 @@ from buildberry.notes.dialogue import BEGAN_AT
 from buildberry.settings import load
 
 HUB = HubSettings(port=8790, pages="", last_words_seconds=0.05, busy_load=1000, busy_memory_mb=0)
+TIMES = load("hand", HandSettings).model_copy(
+    update={"batch_seconds": 5.0, "turns": 2, "wait_seconds": 7.0, "notice_seconds": 10.0}
+)
+"""The tests count on these. The made-up meetings are played with the real ones."""
 POSTGRES = "decision-sessions-in-postgres"
 PLAN = "Sessions ko Redis mein daal dete hain."
 SENTENCE = "Redis humne mana kiya tha, kyunki ek server kam chalana tha."
@@ -64,7 +68,7 @@ class TwoJobs(Server):
 
     async def _handle(self, request: httpx2.Request) -> httpx2.Response:
         asked = json.loads(request.content)
-        looks = asked["system"][0]["text"] == prompt(JOB, 1).text
+        looks = asked["system"][0]["text"] == prompt(JOB, VERSION).text
         data = json.loads(asked["messages"][0]["content"][-1]["text"])
         if looks or "said" in data:  # the rest is what somebody asked the agent
             (self.looked if looks else self.judged).append(data)
@@ -134,7 +138,7 @@ class Room:
         self._to_agent = self.bus.subscribe(*called.TAKEN)
         self.engine = Engine(self.bus, self.store, HUB)
         claude = self.server.claude()
-        self.watch = Watch(self.bus, claude, self.store, load("hand", HandSettings), data)
+        self.watch = Watch(self.bus, claude, self.store, TIMES, data)
         self.agent = called.Agent(self.bus, claude, self.store, called_settings())
         running = (self.engine.run(), self._watch(), self._listen(), self.agent.run())
         self._running = [asyncio.create_task(one) for one in running]
