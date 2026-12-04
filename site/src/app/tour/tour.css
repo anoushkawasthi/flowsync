@@ -130,6 +130,183 @@
     transform: none;
   }
 }
+/* on a wide screen the board's picture of the decision sits to the right of the heading and its buttons */
+.tour .glimpse {
+  display: none;
+}
+@media (min-width: 1101px) {
+  .tour .lead {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(24rem, 30rem);
+    grid-template-rows: auto auto;
+    column-gap: 4rem;
+    align-items: center;
+  }
+  .tour .intro {
+    grid-column: 1;
+  }
+  .tour .actions {
+    grid-column: 1;
+    align-self: start;
+  }
+  .tour .glimpse {
+    display: block;
+    position: relative;
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin-right: 1.5rem;
+    padding-bottom: 3rem;
+  }
+}
+.tour .kept {
+  position: relative;
+  padding: 1.5rem 1.625rem 1.375rem;
+  border: 1px solid var(--line);
+  border-radius: 1.25rem;
+  background: color-mix(in srgb, var(--side) 88%, transparent);
+  box-shadow: 0 2rem 4rem -2rem color-mix(in srgb, var(--strong) 55%, transparent);
+  transform: rotate(-1.5deg);
+}
+.tour .kept-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.tour .kept-number {
+  display: grid;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--paper);
+  color: var(--soft);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+.tour .kept-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.75rem 0.3125rem 0.625rem;
+  border-radius: 999px;
+  background: var(--strong);
+  color: #fff;
+  font-size: 0.90625rem;
+  font-weight: 700;
+}
+.tour .kept-tag svg {
+  width: 0.875em;
+  height: 0.875em;
+}
+.tour .kept-title {
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.tour .kept-out {
+  margin-top: 0.5rem;
+  color: var(--soft);
+  font-size: 1.0625rem;
+}
+.tour .kept-out s {
+  text-decoration-color: var(--strong-text);
+  text-decoration-thickness: 2px;
+}
+.tour .kept-why {
+  margin-top: 1rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+  font-size: 1.09375rem;
+}
+.tour .kept-why b {
+  margin-right: 0.375rem;
+  color: var(--strong-text);
+}
+.tour .kept-clip {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-top: 1.125rem;
+}
+.tour .kept-play {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.25rem;
+  height: 2.25rem;
+  border-radius: 50%;
+  background: var(--yellow);
+  color: var(--on-yellow);
+}
+.tour .kept-play svg {
+  width: 0.875rem;
+  height: 0.875rem;
+  margin-left: 2px;
+}
+.tour .kept-wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  flex: 1;
+  height: 1.75rem;
+}
+.tour .kept-wave i {
+  flex: 1;
+  border-radius: 2px;
+  background: var(--track);
+}
+.tour .kept-wave i:nth-child(-n + 8) {
+  background: var(--strong-text);
+}
+.tour .kept-when {
+  color: var(--soft);
+  font-size: 0.90625rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+/* the agent's raised hand, laid over the bottom right edge of the card */
+.tour .raised {
+  position: absolute;
+  right: -1.5rem;
+  bottom: 0;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1.125rem 0.75rem 0.75rem;
+  border-radius: 999px;
+  background: var(--yellow);
+  color: var(--on-yellow);
+  box-shadow: 0 1rem 2rem -1rem #000000a0;
+  transform: rotate(2deg);
+}
+.tour .raised-face {
+  display: grid;
+  place-items: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 50%;
+  background: var(--on-yellow);
+  color: var(--yellow);
+}
+.tour .raised-face svg {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+.tour .raised b,
+.tour .raised span span {
+  display: block;
+  line-height: 1.25;
+}
+.tour .raised b {
+  font-size: 1rem;
+}
+.tour .raised span span {
+  font-size: 0.90625rem;
+  opacity: 0.8;
+}
 .tour .story {
   scroll-margin-top: 1rem;
 }
