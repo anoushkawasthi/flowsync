@@ -4,6 +4,7 @@ import { brand } from "@buildberry/contracts";
 import Link from "next/link";
 import { type CSSProperties, useEffect, useLayoutEffect, useRef, useSyncExternalStore } from "react";
 import { Mark } from "@/components/shared/bar";
+import { Glimpse } from "./glimpse";
 import { Moves } from "./moves";
 import { Parts } from "./parts";
 import { Picture } from "./picture";
@@ -95,6 +96,7 @@ export function Tour() {
             Follow one decision
           </a>
         </div>
+        <Glimpse />
       </section>
       <div className="story" id="story">
         <ol ref={story}>
