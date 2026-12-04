@@ -53,8 +53,8 @@ The sample is a short made-up meeting of three people about order tracking. It p
 You need macOS or Linux, [Git](https://git-scm.com), [Node.js](https://nodejs.org) 22 and [uv](https://docs.astral.sh/uv/). uv gets the right Python by itself. On Windows, use [WSL](https://learn.microsoft.com/windows/wsl/install).
 
 ```sh
-git clone https://github.com/anoushkawasthi/flowsync.git
-cd flowsync/site
+git clone https://github.com/anoushkawasthi/buildberry.git
+cd buildberry/site
 npm ci
 npm run build
 cd ../agent

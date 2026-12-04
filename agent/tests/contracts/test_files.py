@@ -107,23 +107,16 @@ def test_renaming_the_agent_is_one_line() -> None:
 
 
 def says_the_old_name(text: str) -> bool:
-    """The repo is still called that, so its address may say it."""
-    old = "flow" + "sync"
-    address = rf"(github\.com/[\w-]+/|(?<![\w-])anoushkawasthi/){old}"
-    return old in re.sub(address, "", text, flags=re.I).lower()
+    """The repo is called buildberry now, so not even its address may say the old name."""
+    return ("flow" + "sync") in text.lower()
 
 
-def test_only_the_address_of_the_repo_may_say_the_old_name() -> None:
+def test_the_old_name_is_caught_anywhere() -> None:
     old = "flow" + "sync"
-    assert not says_the_old_name(f"https://github.com/anoushkawasthi/{old}/pulls")
-    assert not says_the_old_name(f"uses: anoushkawasthi/{old}/pr-check@<commit>")
-    assert not says_the_old_name(f"gh api repos/anoushkawasthi/{old}/commits/main")
     assert says_the_old_name(old)
     assert says_the_old_name(f"cd {old}/agent")
-    assert says_the_old_name(f"uses: someone-else/{old}/pr-check@<commit>")
-    assert says_the_old_name(f"uses: not-anoushkawasthi/{old}/pr-check@<commit>")
-    assert says_the_old_name(f"anoushkawasthi/the-{old}")
-    assert says_the_old_name(f"anoushkawasthi/{old}/{old}.json")
+    assert says_the_old_name(f"https://github.com/anoushkawasthi/{old}/pulls")
+    assert not says_the_old_name("uses: anoushkawasthi/buildberry/pr-check@<commit>")
 
 
 def test_the_old_name_is_nowhere_in_the_new_parts() -> None:

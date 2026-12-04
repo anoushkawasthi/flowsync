@@ -35,14 +35,14 @@ The pull request check. When a pull request goes against a decision the team mad
        runs-on: ubuntu-latest
        timeout-minutes: 10
        steps:
-         - uses: anoushkawasthi/flowsync/pr-check@<commit>
+         - uses: anoushkawasthi/buildberry/pr-check@<commit>
            with:
              claude-key: ${{ secrets.BUILDBERRY_CLAUDE_KEY }}
              site-address: https://your-board.example.com
              limit-usd: "0.50"
    ```
 
-   Put a whole commit ID in place of `<commit>`, such as the newest one on `main`: `gh api repos/anoushkawasthi/flowsync/commits/main --jq .sha`. Don't add `actions/checkout`, because the check doesn't need the code.
+   Put a whole commit ID in place of `<commit>`, such as the newest one on `main`: `gh api repos/anoushkawasthi/buildberry/commits/main --jq .sha`. Don't add `actions/checkout`, because the check doesn't need the code.
 4. Open a pull request. The run shows up under **Checks**, and its log ends with one line that says what it did.
 
 | Input | What it does | Default |
