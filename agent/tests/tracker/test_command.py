@@ -80,13 +80,22 @@ def test_a_sheet_that_works(google: "Google", run: Run) -> None:
 
 
 def test_checking_an_old_script_still_checks_the_sheet(google: "Google", run: Run) -> None:
-    google.do("legacy", True)
+    google.do("legacy", 1)
     result = run("--check")
     assert result.exit_code == 0, result.output
     assert "The sheet works." in result.output
     assert result.output.count("follow the upgrade steps") == 1
     assert "The planning doc works." not in result.output
     assert google.jobs == [] and google.do("docs")[0]["text"] == "\n"
+
+
+def test_checking_the_script_before_this_one_says_there_is_a_newer_one(google: "Google", run: Run) -> None:
+    assert "newer script" not in run("--check").output
+    google.do("legacy", 2)
+    result = run("--check")
+    assert result.exit_code == 0, result.output
+    assert "The planning doc works." in result.output
+    assert "newer script" in result.output and "buildberry tracker --script" in result.output
 
 
 def test_the_address_is_asked_for_and_kept(google: "Google", env: Path, monkeypatch: pytest.MonkeyPatch) -> None:

@@ -1,5 +1,5 @@
 const SECRET = '{secret}';
-const VERSION = 2;
+const VERSION = 3;
 
 const JOBS = {
   name: 'Jobs',
@@ -18,6 +18,8 @@ const DECISIONS = {
   lists: [],
   link: 'Link',
 };
+const MOST_LETTERS = 2000; // that are read in one cell of a typed decision
+const MOST_TYPED = 20; // rows that are handed over at once
 const LISTS = 'Lists';
 const MEMORY = 'Memory';
 const PLANNING = 'planning doc';
@@ -124,17 +126,22 @@ function rangeName(list) {
   return list.replace(/ /g, '') + 'List';
 }
 
-/** Gives a job that somebody types in a checkbox too. */
+/** Gives a job that somebody types in a checkbox too, and a typed decision the choice to make it final. */
 function onEdit(event) {
   const tab = event.range.getSheet();
   const head = tab.getRange(1, 1, 1, Math.max(tab.getLastColumn(), 1)).getValues()[0];
-  const done = head.indexOf('Done') + 1;
-  const task = head.indexOf('Task') + 1;
-  if (!done || !task || task < event.range.getColumn() || task > event.range.getLastColumn()) return;
-  for (let row = Math.max(event.range.getRow(), 2); row <= event.range.getLastRow(); row += 1) {
-    const box = tab.getRange(row, done);
-    if (tab.getRange(row, task).getValue() !== '' && box.getValue() === '') box.insertCheckboxes();
-  }
+  const typed = (name, other, offer) => {
+    const column = head.indexOf(name) + 1;
+    const to = head.indexOf(other) + 1;
+    if (!column || !to || column < event.range.getColumn() || column > event.range.getLastColumn()) return;
+    for (let row = Math.max(event.range.getRow(), 2); row <= event.range.getLastRow(); row += 1) {
+      const cell = tab.getRange(row, to);
+      if (tab.getRange(row, column).getValue() !== '' && cell.getValue() === '') offer(cell);
+    }
+  };
+  typed('Task', 'Done', (cell) => cell.insertCheckboxes());
+  typed('Decision', 'State', (cell) => cell.setDataValidation(SpreadsheetApp.newDataValidation()
+    .requireValueInList(['Final'], true).setAllowInvalid(true).build()));
 }
 
 /** Somebody opened the address in a browser. */
@@ -160,7 +167,8 @@ function doPost(event) {
 function take(body) {
   if (body.secret !== SECRET) return { problem: 'secret' };
   const file = SpreadsheetApp.getActive();
-  const writes = body.idea || body.jobs.length || body.decisions.length || body.people.length || body.forget_tests;
+  const writes = body.idea || body.jobs.length || body.decisions.length || body.people.length || body.forget_tests
+    || body.claims?.length;
   if (!writes) return look(file, body);
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(20000)) return { problem: 'busy' };
@@ -170,9 +178,9 @@ function take(body) {
       SpreadsheetApp.flush();
       return answer;
     }
-    write(file, body);
+    const claimed = write(file, body);
     SpreadsheetApp.flush();
-    return look(file, body);
+    return Object.assign(look(file, body), { claimed: claimed });
   } finally {
     lock.releaseLock();
   }
@@ -283,13 +291,41 @@ function write(file, body) {
   const memory = readMemory(file);
   const jobs = readTable(file, memory, JOBS);
   const decisions = readTable(file, memory, DECISIONS);
+  const claimed = (body.claims || []).filter((item) => claim(memory, decisions, item, body.at)).map(({ id }) => id);
   body.jobs.forEach((item) => put(memory, jobs, item, body.at));
   body.decisions.forEach((item) => put(memory, decisions, item, body.at));
   addPeople(file, memory, body.people);
   if (body.forget_tests) forgetTests(memory, jobs);
+  return claimed;
 }
 
-/** What the program wants to know: the ticks it hasn't heard of, and what the dropdowns have. */
+/**
+ * Give a typed decision its ID, wherever its row is by now. Only a row that still says what the program has read gets it.
+ * An ID that was given before counts as given, also when somebody has deleted the row since.
+ */
+function claim(memory, table, item, at) {
+  if (memory.entries.has(item.id)) return true;
+  let row = table.rows.get(item.id);
+  if (!row) {
+    const place = table.typed.findIndex((one) => Object.keys(item.row).every((name) => one.said[name] === item.row[name]));
+    if (place < 0) return false;
+    [row] = table.typed.splice(place, 1);
+    table.tab.getRange(row.number, table.columns['ID']).setValue(item.id);
+    table.rows.set(item.id, row);
+  }
+  const written = {};
+  Object.keys(row.cells).forEach((name) => { written[name] = beginning(row.cells[name]); });
+  const typed = Object.keys(written).filter((name) => written[name] !== '' && name !== 'State' && name !== 'ID');
+  remember(memory, item.id, { written: written, typed: typed, struck: false, url: '', at: at });
+  return true;
+}
+
+/** The first letters of a text. A letter that takes two places isn't cut in half. */
+function beginning(text) {
+  return text.length > MOST_LETTERS ? Array.from(text).slice(0, MOST_LETTERS).join('') : text;
+}
+
+/** What the program wants to know: the ticks it hasn't heard of, the decisions that were typed, and the dropdowns. */
 function look(file, body) {
   const memory = readMemory(file);
   const jobs = readTable(file, memory, JOBS);
@@ -298,7 +334,11 @@ function look(file, body) {
     const known = memory.entries.get(id);
     if (known && typeof row.done === 'boolean' && row.done !== known.done) ticks.push({ id: id, done: row.done });
   });
-  const answer = { sheet: file.getId(), ticks: ticks, lists: readLists(file, memory) };
+  const decisions = readTable(file, memory, DECISIONS);
+  const answer = {
+    sheet: file.getId(), decisions: decisions.tab.getSheetId(), ticks: ticks, lists: readLists(file, memory),
+    typed: decisions.typed.slice(0, MOST_TYPED).map((row) => row.said),
+  };
   if (body.read) {
     const row = jobs.rows.get(body.read);
     answer.row = row ? { done: row.done, cells: row.cells } : null;
@@ -324,6 +364,7 @@ function put(memory, table, item, at) {
     const link = name === table.link ? item.cells[name] : null;
     const wanted = link ? link.text : item.cells[name];
     const moved = link && link.url !== known.url;
+    if (known.typed?.includes(name)) continue; // a person wrote it
     if (wanted === last(name) && !moved) continue;
     if (row.cells[name] !== last(name) && row.cells[name] !== wanted) continue; // edited by hand
     writeCell(table, row, name, wanted, link);
@@ -387,17 +428,34 @@ function readTable(file, memory, table) {
     if (!columns[name]) throw problem('column', `${name} on the tab ${tab.getName()}`);
   }
   const rows = new Map();
+  const typed = [];
   values.forEach((row, i) => {
     const id = String(row[columns['ID'] - 1]);
-    if (i === 0 || !id || rows.has(id)) return; // the first of two, if somebody copied a row
+    if (i === 0 || rows.has(id) || (!id && table !== DECISIONS)) return; // the first of two, if somebody copied a row
     const cells = {};
     Object.keys(columns).forEach((name) => {
       const value = row[columns[name] - 1];
       cells[name] = value instanceof Date ? Utilities.formatDate(value, zone, 'yyyy-MM-dd') : String(value);
     });
-    rows.set(id, { number: i + 1, cells: cells, done: columns['Done'] ? row[columns['Done'] - 1] : undefined });
+    const found = { number: i + 1, cells: cells, done: columns['Done'] ? row[columns['Done'] - 1] : undefined };
+    if (id) rows.set(id, found);
+    else if (isDecided(cells)) typed.push(Object.assign(found, { said: whatWasTyped(cells) }));
   });
-  return { tab: tab, zone: zone, columns: columns, rows: rows, days: table.days, link: table.link };
+  // A row that says the same as one that counts is a copy of it.
+  const same = new Set([...rows.values()].filter(({ cells }) => cells['State'] === 'Final')
+    .map(({ cells }) => cells['Decision']));
+  const fresh = typed.filter(({ cells }) => !same.has(cells['Decision']) && same.add(cells['Decision']));
+  return { tab: tab, zone: zone, columns: columns, rows: rows, typed: fresh, days: table.days, link: table.link };
+}
+
+/** Whether a typed row is finished: it has a decision in words, and its state is Final. */
+function isDecided(cells) {
+  return (cells['State'] || '').trim().toLowerCase() === 'final' && /[\p{L}\p{N}]/u.test(beginning(cells['Decision']));
+}
+
+function whatWasTyped(cells) {
+  const said = (name) => beginning(cells[name] || '');
+  return { decision: said('Decision'), why: said('Why'), who: said('Who'), when: said('When') };
 }
 
 function readLists(file, memory) {

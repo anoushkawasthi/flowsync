@@ -160,6 +160,9 @@ class PrivateDecision(Pattern):
         default=None,
         description="The address of the Slack thread it was decided in, from `chat.getPermalink`, or null.",
     )
+    sheet: str | None = Field(
+        default=None, description="The address of the team's Google Sheet it was written in, or null."
+    )
 
 
 class DecisionRecord(Pattern):

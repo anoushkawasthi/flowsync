@@ -1,4 +1,4 @@
-"""Keeps the team's sheet the same as the board, and tells the hub what people tick in it.
+"""Keeps the team's sheet the same as the board, and tells the hub what people tick and decide in it.
 
 It works out again and again what each row should say, and sends the rows that aren't so yet. What has arrived is noted
 next to the other private files. So what couldn't be sent is sent later, also after a restart, and sending a row twice
@@ -23,11 +23,13 @@ from ..contracts.base import Pattern
 from ..contracts.events import ServiceHealth, StepMade
 from ..contracts.inside import MeetingEnded, MeetingStarted, RecordSaved
 from ..hub.ticks import JobTicked, JobTickTaken
+from ..notes.saving import SaveFailed, Saver
 from ..places import data_folder
 from ..settings import Settings, SettingsError
 from .choose import Choice, choose
 from .rows import Job, Read, Writer, read_saved
-from .sheet import Lists, Place, Row, Sheet, SheetAnswer, SheetProblem
+from .sheet import Claim, Lists, Place, Row, Sheet, SheetAnswer, SheetProblem
+from .typed import Typed, make_record, save
 
 log = logging.getLogger(__name__)
 
@@ -47,6 +49,9 @@ AT_ONCE = 20
 
 STILL = 60.0
 """Seconds that the dropdowns have to stay the same until jobs are looked at again for them. Somebody may be typing."""
+
+SAVE_SECONDS = 15.0
+"""So long the hub may take to save a typed decision. After that it's tried again."""
 
 MOST_TRIES = 3
 """So often Claude is asked about the same words, if no usable reply comes."""
@@ -82,6 +87,8 @@ class Notes(BaseModel):
     """Ticks that the board has, and that the sheet doesn't know were heard."""
     left: dict[str, bool] = {}
     """Ticks on rows that are no job any more. They stay as they are."""
+    typed: dict[str, Typed] = {}
+    """Decisions from the sheet that aren't done with, by their ID."""
 
 
 def health(state: str, note: str = "") -> ServiceHealth:
@@ -114,6 +121,9 @@ class Keeper:
         self._tries: Counter[str] = Counter()
         self._choosing: asyncio.Task[None] | None = None
         self._told: ServiceHealth | None = None
+        self._people: frozenset[str] = frozenset()
+        self._saver = Saver(bus, SAVE_SECONDS, {})
+        self._saving: asyncio.Task[None] | None = None
 
     def take(self, message: Pattern) -> None:
         """Note what has changed. What has to be done about it is done in `run`."""
@@ -126,6 +136,7 @@ class Keeper:
             case StepMade():  # always in the latest meeting
                 self._note_change(self._latest or EVERY)
             case RecordSaved():
+                self._saver.take(message)
                 self._note_change()
             case JobTickTaken():
                 if message.taken:
@@ -155,10 +166,12 @@ class Keeper:
                         pause = FIRST_PAUSE
                         self._tell(health("ok"))
                         self._start_choosing()
+                        self._start_saving()
                         await self._wait()
         finally:
-            if self._choosing:
-                self._choosing.cancel()
+            for task in (self._choosing, self._saving):
+                if task:
+                    task.cancel()
 
     async def _wait(self) -> None:
         with suppress(TimeoutError):
@@ -185,19 +198,21 @@ class Keeper:
         while True:
             jobs, decisions = self._unsent()
             people = self._new_people()
+            claims = tuple(Claim(id=name, row=one.row) for name, one in self._notes.typed.items() if not one.has_row)
             self._notes.sent |= {row.id: "" for row in (*jobs, *decisions)}
             if jobs or decisions:
                 self._save()
-            answer = await sheet.send(self._now(), jobs, decisions, people)
+            answer = await sheet.send(self._now(), jobs, decisions, people, claims)
             for row in (*jobs, *decisions):
                 self._notes.sent[row.id] = _mark(row)
                 if row.heard is not None and self._notes.heard.get(row.id) == row.heard:
                     del self._notes.heard[row.id]
             self._notes.people |= set(people)
             self._hear(answer)
-            if jobs or decisions or people or answer.ticks:
+            new = self._hear_typed(answer, claims)
+            if jobs or decisions or people or answer.ticks or claims or new:
                 self._save()
-            if not any(self._unsent()):
+            if not new and not any(self._unsent()):
                 return
 
     def _unsent(self) -> tuple[tuple[Row, ...], tuple[Row, ...]]:
@@ -238,6 +253,8 @@ class Keeper:
             self._note_change(*changed)
             raise
         self._take_over(saved.latest, saved.meetings)
+        self._people = saved.people
+        self._saver.records = saved.records | self._saver.records
         self._decisions = {row.id: row for row in self._writer.decisions(saved.records.values(), saved.meetings)}
 
     def _take_over(self, latest: str | None, meetings: dict[str, Read]) -> None:
@@ -264,6 +281,50 @@ class Keeper:
                 self._notes.heard[job.id] = tick.done
             else:
                 self._bus.publish(JobTicked(meeting=job.meeting.id, card=job.card.id, done=tick.done))
+
+    # What people decide in the sheet
+
+    def _hear_typed(self, answer: SheetAnswer, claims: tuple[Claim, ...]) -> bool:
+        """Note which rows have their ID, and make records of new ones. Whether there are any that need an ID now."""
+        typed = self._notes.typed
+        if claims:
+            if answer.version < 3:  # somebody put the old script back
+                return False
+            for claim in claims:
+                if claim.id in answer.claimed:
+                    typed[claim.id].has_row = True
+                else:  # the row was changed meanwhile, so the next look finds it as it is then
+                    del typed[claim.id]
+            return False
+        people = {*self._people, *answer.lists.assigned_to}.union(*(read.people for read in self._read.values()))
+        for row in answer.typed:
+            try:
+                record = make_record(row, answer.url, people, {*self._saver.records, *typed}, self._writer.zone)
+            except ValidationError:
+                log.exception("a decision in the sheet can't be saved")
+                continue
+            typed[record.shared.id] = Typed(row=row, record=record)
+        return any(not one.has_row for one in typed.values())
+
+    def _start_saving(self) -> None:
+        if self._saving is None or self._saving.done():
+            self._saving = asyncio.create_task(self._save_typed())
+
+    async def _save_typed(self) -> None:
+        tried: set[str] = set()
+        while ready := [name for name, one in self._notes.typed.items() if one.has_row and name not in tried]:
+            name = ready[0]
+            tried.add(name)
+            try:
+                await save(self._notes.typed[name], self._saver, self._claude)
+            except SaveFailed as problem:
+                log.warning("a decision from the sheet wasn't saved, and it's tried again: %s", problem)
+                continue
+            except Exception:
+                log.exception("%s from the sheet couldn't be saved", name)
+                continue
+            del self._notes.typed[name]
+            self._save()
 
     # What people said about product, team and priority
 

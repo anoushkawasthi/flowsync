@@ -264,7 +264,7 @@ const services = {
       return Object.assign(rule, { build: () => rule });
     },
     newDataValidation() {
-      const rule = chain({}, ['requireValueInRange', 'setAllowInvalid']);
+      const rule = chain({}, ['requireValueInRange', 'requireValueInList', 'setAllowInvalid']);
       return Object.assign(rule, { build: () => rule });
     },
     newRichTextValue() {
@@ -349,6 +349,7 @@ const people = {
         if (cell.link) row[`${head} link`] = cell.link;
         if (cell.line === 'line-through') (row.struck ??= []).push(head);
         if (cell.checkbox) (row.boxes ??= []).push(head);
+        if (cell.rule?.$requireValueInList) (row.offers ??= {})[head] = cell.rule.$requireValueInList[0];
       });
       rows.push(row);
     }
@@ -403,7 +404,7 @@ const people = {
 
 // Google's side of the network
 let trouble = null;
-let legacy = false;
+let legacy = 0; // the version of an older script, or 0
 let posts = 0;
 const outputs = new Map();
 
@@ -418,7 +419,7 @@ const server = createServer((request, response) => {
     if (pathname === '/test') {
       const { name, given } = JSON.parse(body);
       try {
-        const controls = { trouble: (kind) => { trouble = kind; }, legacy: (on) => { legacy = on; }, posts: () => posts };
+        const controls = { trouble: (kind) => { trouble = kind; }, legacy: (version) => { legacy = version; }, posts: () => posts };
         send(200, JSON.stringify((controls[name] ?? people[name])(...given) ?? null), 'application/json');
       } catch (error) {
         send(500, error.stack, 'text/plain');
@@ -439,17 +440,24 @@ const server = createServer((request, response) => {
       posts += 1;
       if (legacy) {
         const rowRequest = JSON.parse(body);
-        delete rowRequest.idea;
-        delete rowRequest.forget_idea;
+        delete rowRequest.claims;
+        if (legacy === 1) {
+          delete rowRequest.idea;
+          delete rowRequest.forget_idea;
+        }
         body = JSON.stringify(rowRequest);
       }
       const answer = JSON.parse(live.doPost({ postData: { contents: body } }).text);
-      if (legacy) answer.version = 1;
+      if (legacy) {
+        answer.version = legacy;
+        for (const name of ['typed', 'claimed', 'decisions']) delete answer[name];
+      }
       if (trouble === 'hangs' || trouble === 'hangs once') { // the same, and the connection stays open
         if (trouble === 'hangs once') trouble = null;
         return undefined;
       }
-      if (trouble === 'lost') return request.socket.destroy();
+      const claims = JSON.parse(body).claims?.length;
+      if (trouble === 'lost' || (trouble === 'lost claims' && claims)) return request.socket.destroy();
       const key = `one-time-${posts}`;
       outputs.set(key, JSON.stringify(answer));
       response.writeHead(302, { location: `/macros/echo?user_content_key=${key}` }).end();

@@ -220,7 +220,8 @@
             "owner": null,
             "confirmed_by": null,
             "moment": null,
-            "thread": null
+            "thread": null,
+            "sheet": null
           }
         }
       },
@@ -333,13 +334,26 @@
           ],
           "default": null,
           "description": "The address of the Slack thread it was decided in, from `chat.getPermalink`, or null."
+        },
+        "sheet": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "The address of the team's Google Sheet it was written in, or null."
         }
       },
       "required": [
         "owner",
         "confirmed_by",
         "moment",
-        "thread"
+        "thread",
+        "sheet"
       ],
       "title": "PrivateDecision",
       "type": "object"
