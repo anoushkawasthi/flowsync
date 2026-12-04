@@ -64,35 +64,70 @@
 .tour .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 0.75rem;
-  margin-top: 2rem;
+  margin-top: 2.25rem;
 }
+/* the same round buttons as the board's own call to act, so they belong to the heading above them */
 .tour .actions .btn {
-  height: 3.25rem;
-  padding: 0 1.5rem;
-  font-size: 1.0625rem;
-  border-radius: 0.625rem;
+  height: 3.5rem;
+  padding: 0 1.75rem;
+  border-radius: 999px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.tour .actions .btn::after {
+  font-size: 1.25em;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+.tour .actions .btn.y {
+  padding-right: 1.5rem;
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    0 0.75rem 2rem -0.75rem color-mix(in srgb, var(--yellow) 70%, transparent);
+}
+.tour .actions .btn.y::after {
+  content: "→";
+}
+.tour .actions .btn.y:hover {
+  transform: translateY(-1px);
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    0 1rem 2.25rem -0.75rem color-mix(in srgb, var(--yellow) 85%, transparent);
+}
+.tour .actions .btn.y:hover::after {
+  transform: translateX(3px);
 }
 .tour .actions .btn:not(.y) {
-  background: transparent;
+  padding-right: 1.5rem;
+  background: color-mix(in srgb, var(--paper) 70%, transparent);
   box-shadow: inset 0 0 0 1px var(--line);
+}
+.tour .actions .btn:not(.y)::after {
+  content: "↓";
 }
 .tour .actions .btn:not(.y):hover {
   background: var(--side);
 }
-/* on a wide screen the buttons sit to the right of the heading, level with the bottom of its words and with the
-   page's right edge */
-@media (min-width: 1101px) {
-  .tour .lead {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 3rem;
-    align-items: end;
+.tour .actions .btn:not(.y):hover::after {
+  transform: translateY(2px);
+}
+.tour .actions .btn:active {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour .actions .btn,
+  .tour .actions .btn::after {
+    transition: none;
   }
-  .tour .actions {
-    flex-wrap: nowrap;
-    justify-content: flex-end;
-    margin-top: 0;
+  .tour .actions .btn:hover,
+  .tour .actions .btn:hover::after {
+    transform: none;
   }
 }
 .tour .story {
@@ -688,6 +723,8 @@
   }
   .tour .actions .btn {
     flex: 1 1 auto;
+    height: 3.25rem;
+    font-size: 1.0625rem;
   }
   .tour .talk-view::before {
     top: 0.5rem;
