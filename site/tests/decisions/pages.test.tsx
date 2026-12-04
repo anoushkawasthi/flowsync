@@ -309,3 +309,22 @@ test("a thread address that isn't https on slack.com is no link", async () => {
     expect(screen.queryByRole("link", { name: "Open the thread" })).toBeNull();
   }
 });
+
+test("a decision from the team's sheet links to it, if the address is https on docs.google.com", async () => {
+  const sheet = "https://docs.google.com/spreadsheets/d/made-up/edit#gid=7";
+  const odd = [
+    "http://docs.google.com/spreadsheets/d/a/edit",
+    "https://docs.google.com.evil.example/a",
+    "javascript:1",
+  ];
+  for (const [n, address] of [sheet, ...odd].entries()) {
+    cleanup();
+    records = [...Object.values(RECORDS), made(`typed-${n}`, { title: `Typed ${n}` }, { sheet: address })];
+    go(`/decision?id=decision-typed-${n}`);
+    render(<DecisionPage />);
+    await screen.findByRole("heading", { name: `Typed ${n}` });
+    const link = screen.queryByRole("link", { name: "Open the sheet" });
+    expect(link?.getAttribute("href")).toBe(n === 0 ? sheet : undefined);
+    expect(screen.queryByRole("heading", { name: "Written in the team’s sheet" }) !== null).toBe(n === 0);
+  }
+});
