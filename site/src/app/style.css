@@ -280,9 +280,9 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .site .wide .bar { margin-bottom: 0.875rem; }
 .find { display: flex; flex-wrap: wrap; align-items: center; gap: 0.625rem 1.25rem; margin-bottom: 1.125rem; }
 .find h1 { font-size: 2.34375rem; letter-spacing: -.03em; }
-.find label { display: flex; align-items: center; gap: 0.5rem; height: 2.875rem; flex: 0 1 18.75rem; border-bottom: 1px solid var(--soft); color: var(--soft); }
+.find label { display: flex; align-items: center; gap: 0.5rem; height: 2.875rem; flex: 0 1 18.75rem; margin-left: auto; border-bottom: 1px solid var(--soft); color: var(--soft); }
 .find input { border: 0; background: none; flex: 1; min-width: 0; height: 2.75rem; color: var(--ink); }
-.switch { display: flex; gap: 4px; margin-left: auto; }
+.switch { display: flex; gap: 4px; }
 .switch button { display: flex; align-items: center; gap: 0.5rem; height: 2.75rem; padding: 0 0.875rem; border-radius: 0.5rem; font-weight: 600; color: var(--soft); }
 .switch button:hover { background: var(--side); }
 .switch [aria-pressed="true"] { background: var(--side); color: var(--ink); }
@@ -422,7 +422,8 @@ button.node.dim { opacity: .25; }
   .one .slot { margin: 0 -4px; }
   .lines div { grid-template-columns: 3.625rem minmax(0, 1fr); font-size: 1rem; }
   .site .stage.wide { padding-right: 1rem; }
-  .find label { flex: 1 1 100%; order: 3; }
+  .find label { flex: 1 1 100%; order: 3; margin-left: 0; }
+  .find .switch { margin-left: auto; }
   .find { gap: 0.5rem 0.625rem; }
   .find h1 { font-size: 1.8125rem; }
   .switch button { padding: 0 0.6875rem; }
