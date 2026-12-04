@@ -154,3 +154,20 @@ Amazon {agent} model sasta hai kya?
 Supernova.
 {agent} activated.
 Hey, woh {agent} wala slide kahan hai?
+
+# Talk about it after a filler, or in the middle of what somebody says
+{agent} has already added it.
+Uh, {agent} has already added it.
+The board is open, and {agent} has access to updating it.
+and {agent} has access to updating it
+As we can see, {agent} ne dikha diya.
+We asked {agent} and it said Postgres.
+We asked {agent}, uh, and it said Postgres.
+We asked {agent}, um, to note that.
+Um, like {agent}.
+We need a helper, like {agent}, which takes the notes.
+We have the board, and {agent}, which answers questions.
+We'll show the board, and {agent}, and how they work.
+It was late, and {agent} told us what was open.
+Now {agent} is listening.
+Matlab {agent} ne hi likha hai.
