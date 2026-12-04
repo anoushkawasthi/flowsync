@@ -563,70 +563,164 @@
 
 .tour .start-view {
   --start-pad: 2.75rem;
+  position: relative;
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
   gap: 2rem;
   padding: var(--start-pad);
   color: #fff;
+  isolation: isolate;
+}
+/* the agent's own face, large and faint in the top right corner */
+.tour .start-view .start-face {
+  --mark: 19rem;
+  position: absolute;
+  top: -3rem;
+  right: -3rem;
+  z-index: -1;
+  background: rgb(255 255 255 / 0.07);
+  color: rgb(255 255 255 / 0.16);
+  box-shadow:
+    0 0 0 2.5rem rgb(255 255 255 / 0.03),
+    0 0 0 5rem rgb(255 255 255 / 0.02);
 }
 .tour .start-view .kicker {
-  margin-bottom: 0.75rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
   color: var(--yellow);
   font-size: 0.9375rem;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
+.tour .start-view .kicker::before {
+  content: "";
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--yellow);
+  box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--yellow) 25%, transparent);
+}
 .tour .start-view .call {
-  max-width: 14em;
-  font-size: 3.25rem;
+  max-width: 13em;
+  font-size: 3.75rem;
   font-weight: 700;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
   text-wrap: balance;
 }
+.tour .start-view .pitch {
+  max-width: 28em;
+  margin-top: 1.25rem;
+  color: rgb(255 255 255 / 0.82);
+  font-size: 1.3125rem;
+  line-height: 1.35;
+  text-wrap: pretty;
+}
+/* the ways and the button stay together at the bottom, under the invitation */
 .tour .start-view .ways {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.875rem;
+  gap: 1rem;
+  margin-top: auto;
 }
 .tour .start-view .ways li {
   display: grid;
-  gap: 0.25rem;
-  padding: 1.125rem 1.125rem 1.25rem;
-  border: 1px solid rgb(255 255 255 / 0.16);
-  border-radius: 0.875rem;
-  background: rgb(255 255 255 / 0.08);
+  align-content: start;
+  gap: 0.375rem;
+  padding: 1.375rem 1.375rem 1.5rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 1rem;
+  background: linear-gradient(180deg, rgb(255 255 255 / 0.12), rgb(255 255 255 / 0.05));
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12);
 }
 .tour .start-view .way-icon {
   display: grid;
   place-items: center;
-  width: 2.5rem;
-  height: 2.5rem;
-  margin-bottom: 0.625rem;
-  border-radius: 0.625rem;
-  background: rgb(255 255 255 / 0.14);
-  color: var(--yellow);
-  font-size: 1.125rem;
+  width: 3rem;
+  height: 3rem;
+  margin-bottom: 0.875rem;
+  border-radius: 0.875rem;
+  background: var(--yellow);
+  color: var(--on-yellow);
+  font-size: 1.375rem;
 }
 .tour .start-view .ways strong {
-  font-size: 1.15625rem;
-  letter-spacing: -0.01em;
+  font-size: 1.40625rem;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 .tour .start-view .ways li > span:last-child {
-  color: rgb(255 255 255 / 0.75);
-  font-size: 0.96875rem;
+  color: rgb(255 255 255 / 0.78);
+  font-size: 1.09375rem;
   line-height: 1.35;
 }
 .tour .start-view .go-place {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem 2rem;
   min-height: 3.75rem;
 }
+.tour .start-view .promises {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin-left: auto;
+  color: rgb(255 255 255 / 0.85);
+  font-size: 1rem;
+  font-weight: 600;
+}
+.tour .start-view .promises li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.tour .start-view .promises svg {
+  width: 1rem;
+  height: 1rem;
+  fill: var(--yellow);
+}
+/* the same round button as the top of the page */
 .tour .go {
   height: 3.75rem;
-  padding: 0 2.25rem;
+  padding: 0 1.75rem 0 2.25rem;
+  border-radius: 999px;
   font-size: 1.25rem;
-  border-radius: 0.75rem;
+  font-weight: 700;
+  box-shadow:
+    inset 0 1px 0 #ffffff66,
+    0 0.75rem 2rem -0.75rem #000000a0;
+  transition:
+    transform 0.15s ease,
+    background-color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.2s linear;
+}
+.tour .go::after {
+  content: "→";
+  font-size: 1.25em;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+.tour .go:hover {
+  transform: translateY(-1px);
+}
+.tour .go:hover::after {
+  transform: translateX(3px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .tour .go,
+  .tour .go::after {
+    transition: none;
+  }
+  .tour .go:hover,
+  .tour .go:hover::after {
+    transform: none;
+  }
 }
 /* the wide screen's own button, laid over the bottom left of the start card */
 .tour .go-there {
@@ -915,6 +1009,17 @@
   .tour .start-view .call {
     font-size: 2rem;
   }
+  .tour .start-view .start-face {
+    --mark: 9rem;
+  }
+  .tour .start-view .pitch {
+    font-size: 1.0625rem;
+    margin-top: 0.75rem;
+  }
+  .tour .start-view .promises {
+    flex-direction: column;
+    margin-left: 0;
+  }
   .tour .start-view .ways {
     grid-template-columns: minmax(0, 1fr);
     gap: 0.625rem;
@@ -927,6 +1032,15 @@
   .tour .start-view .way-icon {
     grid-row: span 2;
     margin: 0;
+    width: 2.5rem;
+    height: 2.5rem;
+    font-size: 1.125rem;
+  }
+  .tour .start-view .ways strong {
+    font-size: 1.15625rem;
+  }
+  .tour .start-view .ways li > span:last-child {
+    font-size: 0.96875rem;
   }
   .tour .start-view .go {
     width: 100%;
