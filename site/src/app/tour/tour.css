@@ -481,31 +481,26 @@
   height: 3px;
   background: var(--strong-text);
 }
-.tour .parts li:first-child::before {
-  background: var(--yellow);
-}
 .tour .parts li:hover {
   transform: translateY(-2px);
   box-shadow: 0 1rem 2rem -1.25rem color-mix(in srgb, var(--strong) 35%, transparent);
 }
+/* the same sizes as the words beside each picture above */
 .tour .parts h3 {
-  font-size: 1.15625rem;
-  letter-spacing: -0.01em;
+  font-size: 1.40625rem;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 .tour .parts .label {
   color: var(--strong-text);
-  font-size: 0.84375rem;
-  font-weight: 600;
-  margin: 0.25rem 0 0.625rem;
+  font-size: 0.9375rem;
+  font-weight: 700;
+  margin: 0.375rem 0 0.75rem;
 }
 .tour .parts p:not(.label) {
-  color: var(--soft);
-  line-height: 1.45;
-}
-.tour .made-up {
-  margin-top: 2rem;
-  color: var(--soft);
-  font-size: 0.90625rem;
+  font-size: 1.3125rem;
+  line-height: 1.35;
+  text-wrap: pretty;
 }
 @media (prefers-reduced-motion: reduce) {
   .tour .parts li {
