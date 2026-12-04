@@ -1,6 +1,7 @@
 """Finds out from the words of one line whether somebody speaks to the agent, and which of them are for it.
 
-It listens to its name at the start or the end of a sentence. Its name also comes up when people talk about it, so what
+It listens to its name at the start or the end of a sentence. Fillers may stand around it, and in mid-sentence a comma
+and an "and" or "so" before it can begin a new one. Its name also comes up when people talk about it, so what
 stands around it counts too: "<name> ne sahi bola" isn't said to it, and "<name>, yeh final hai" is. When the words
 don't tell, it isn't meant.
 
@@ -36,10 +37,13 @@ class Said:
     """The rest of the line, which isn't for it."""
 
 
+_FILLERS = "u+h+|u+m+|e+rm*|h+m+"
+_EXAMPLES = "like|for example|matlab"
+"""Fillers too. Right before its name they may also mean it: "a helper like <name>"."""
 _HELLOS = "hi|hii|hello|helo|namaste|namaskar|good (?:morning|afternoon|evening)"
 _OPENERS = (
-    f"hey|he|{_HELLOS}|oye|"
-    "ok|okay|arre|are|acha|accha|achha|haan|han|yes|yaar|so|toh|to|aur|and|but|also|suno|sun|hmm|"
+    f"hey|he|{_HELLOS}|oye|{_FILLERS}|{_EXAMPLES}|now|"
+    "ok|okay|arre|are|acha|accha|achha|haan|han|yes|yaar|so|toh|to|aur|and|but|also|suno|sun|"
     "theek hai|thik hai|please|waise|chalo|chal|nahi|bas|ek minute|ek second|ek baat|one second|quick question|"
     "ek (?:sawaal|question)(?: hai)?"
 )
@@ -55,6 +59,19 @@ _BYE = re.compile(
     re.I,
 )
 _ONLY_OPENERS = re.compile(rf"^(?:(?:{_OPENERS})\b[\s,]*)*$", re.I)
+_BEGINS_AGAIN = re.compile(rf"^(.*?,)\s*((?:(?:{_OPENERS})\b[\s,]*)+)$", re.I)
+"""Openers after a comma, as in "the work has started, and <name>, how are you?": a new sentence, if it goes on so."""
+_AN_EXAMPLE = re.compile(rf"\b(?:{_EXAMPLES})\s*$", re.I)
+_GOES_ON_ABOUT_IT = re.compile(r"^\s*,\s*(?:(?:which|who|jo)\b(?!.*\?)|(?:and|or|aur|ya)\b)", re.I)
+"""After its name in mid-sentence: "the board, and <name>, which answers questions"."""
+_FOR_IT_AT_ONCE = re.compile(
+    r"^\s*(?:(?:finali[sz]e|(?:can|could|will|would) you|please|note (?:this|that|it|down|kar))\b"
+    r"|(?:what|why|when|where|who|how)(?:'s|’s| (?:is|are|was|were|do|does|did|can|should|will|would|many|much)\b))",
+    re.I,
+)
+"""Without a comma after its name, only this is surely said to it: "and <name> told us what to do" isn't."""
+_BEFORE_AN_ORDER = re.compile(r"^(?:(?:and|so|aur|toh|please|(?:can|could|will|would) you)\b[\s,]*)+", re.I)
+_FILLER_FIRST = re.compile(rf"^\W*(?:(?:{_FILLERS})\b\W*)+", re.I)
 _CALLS_OUT = re.compile(r"\b(?:hey|he|hi|hello|oye|suno)[\s,]*$", re.I)
 
 _QUESTION = re.compile(
@@ -186,6 +203,8 @@ def _meant(earlier: list[str], before: str, after: str, later: list[str]) -> Sai
         if _BYE.match(said_before):
             return Said("bye", said_before, _join(*earlier, *later))
         if _ONLY_OPENERS.match(before):
+            if _AN_EXAMPLE.search(before):
+                return None
             return _after_the_name(earlier, before, [after, *later])
         if ends_the_meeting(said_before):
             return Said("end", said_before, _join(*earlier, *later))
@@ -199,13 +218,35 @@ def _meant(earlier: list[str], before: str, after: str, later: list[str]) -> Sai
 
     begins = _ONLY_OPENERS.match(before) is not None
     if not begins and not (comma_before and comma_after):
-        return None
+        if again := _begins_again(before, after):
+            earlier, before = [*earlier, again[0]], again[1]
+        elif not _filler_and_order(after):
+            return None
     if not comma_after and (_ABOUT_IT_NEXT.match(after.lstrip()) or _IT_IS_DOING.match(after)):
         return None
     said = _after_the_name(earlier, before, [after, *later])
     if said is None or (said.kind == "unfinished" and not (begins and (comma_after or _CALLS_OUT.search(before)))):
         return None
     return said
+
+
+def _begins_again(before: str, after: str) -> tuple[str, str] | None:
+    """What stands before the sentence that begins with its name in the middle of this one, and that one's openers."""
+    again = _BEGINS_AGAIN.match(before)
+    if again is None or _AN_EXAMPLE.search(before) or _GOES_ON_ABOUT_IT.match(after):
+        return None
+    if not (after.lstrip().startswith(",") or _FOR_IT_AT_ONCE.match(after)):
+        return None
+    return again[1].strip(" ,"), again[2]
+
+
+def _filler_and_order(after: str) -> bool:
+    """Whether a filler and an order follow its name: "we'll go with <name>, uh, and finalize Postgres"."""
+    filler = _FILLER_FIRST.match(after)
+    if filler is None:
+        return False
+    order = _BEFORE_AN_ORDER.sub("", after[filler.end() :])
+    return _ORDER.match(order) is not None
 
 
 def _after_the_name(earlier: list[str], before: str, sentences: list[str]) -> Said | None:
@@ -219,6 +260,7 @@ def _after_the_name(earlier: list[str], before: str, sentences: list[str]) -> Sa
             return Said("hello", before.strip(" ,"), _join(*earlier))
         return Said("bare", "", _join(*rest))
     sentences[0] = sentences[0].lstrip(" ,:;!?.…–—-")
+    sentences[0] = _FILLER_FIRST.sub("", sentences[0]) or sentences[0]
     kind, words, others = split(sentences)
     if kind == "end":
         return Said(kind, words, _join(*rest, *others))
