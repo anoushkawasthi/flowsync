@@ -40,3 +40,8 @@
 {"key":"84baf27726ddf1ce74aa","prompt":"judge/v1","model":"claude-sonnet-5-5","stop":"end_turn","text":"{\"against\":[]}","tokens":{"input":260,"cache_write":0,"cache_read":2510,"output":9}}
 {"key":"0170bd4ea0639a0d85ad","prompt":"judge/v1","model":"claude-sonnet-5-5","stop":"end_turn","text":"{\"against\":[]}","tokens":{"input":236,"cache_write":0,"cache_read":2510,"output":9}}
 {"key":"0901586ad0751a01e52b","prompt":"judge/v1","model":"claude-sonnet-5-5","stop":"end_turn","text":"{\"against\":[]}","tokens":{"input":210,"cache_write":0,"cache_read":2510,"output":9}}
+{"key":"7c5e9f4bec4bfbf8a668","prompt":"judge/v1","model":"claude-sonnet-5-5","stop":"end_turn","text":"{\"against\":[]}","tokens":{"input":288,"cache_write":346,"cache_read":1595,"output":9}}
+{"key":"753aedbca298f20e0293","prompt":"judge/v1","model":"claude-sonnet-5-5","stop":"end_turn","text":"{\"against\":[]}","tokens":{"input":311,"cache_write":774,"cache_read":1595,"output":9}}
+{"key":"753bd51214a6d5b0b3b9","prompt":"judge/v1","model":"claude-sonnet-5-5","stop":"end_turn","text":"{\"against\":[]}","tokens":{"input":301,"cache_write":0,"cache_read":2369,"output":9}}
+{"key":"db6f7b36868c01a23115","prompt":"judge/v1","model":"claude-sonnet-5-5","stop":"end_turn","text":"{\"against\":[]}","tokens":{"input":225,"cache_write":915,"cache_read":1595,"output":87}}
+{"key":"fee41e2c35c208652395","prompt":"judge/v1","model":"claude-sonnet-5-5","stop":"end_turn","text":"{\"against\":[]}","tokens":{"input":228,"cache_write":0,"cache_read":2510,"output":73}}

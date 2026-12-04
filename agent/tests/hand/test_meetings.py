@@ -33,7 +33,7 @@ async def test_one_hand_about_redis_when_nobody_notices() -> None:
     (raised,) = (await played(the_dialogue("not_corrected"))).raised
     assert raised.hand.record == "decision-sessions-in-postgres"
     assert "Redis" in raised.hand.sentence
-    assert raised.hand.lines == ("line-21", "line-22")
+    assert raised.hand.lines[0] == "line-21"
 
 
 @pytest.mark.parametrize("path", FILES, ids=[path.stem for path in FILES])

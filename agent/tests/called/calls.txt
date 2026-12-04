@@ -71,3 +71,18 @@ Ek sawaal hai {agent}, hum JWT kyun nahi use kar rahe?
 Is REST final, {agent}?
 Haan {agent}, final.
 {agent}, iski deadline Friday hai.
+
+# After a filler, or in the middle of what somebody says
+Uh, {agent} finalize Postgres.
+Um {agent}, what did we decide?
+Umm, {agent}, yeh final hai.
+Erm, so, uh, {agent} note kar lo, Tara login test karegi.
+Hmm, {agent}, uh, who owns the docs?
+Matlab, {agent}, Redis kyun hataya tha?
+Now {agent}, what's the rate limit?
+The work has started, and {agent}, how are you?
+Tests are done, so uh {agent} what is the rate limit?
+Deploy ho gaya, toh {agent}, isko final kar do.
+So we'll go with that one. Like, for example, {agent}, uh, what is the latest version of Redis?
+we'll go with {agent}, uh, and finalize Postgres
+The work has started, and {agent} finalize Postgres.

@@ -1,0 +1,122 @@
+{
+  "title": "Snack stall app",
+  "people": [
+    "Ira",
+    "Dev"
+  ],
+  "words": [
+    "Postgres",
+    "MongoDB"
+  ],
+  "began_at": "2026-11-20T16:00:00+05:30",
+  "hand": {
+    "record": "decision-login-sessions-in-postgres",
+    "lines": [
+      "line-8",
+      "line-9"
+    ]
+  },
+  "records": [
+    {
+      "after": "line-4",
+      "id": "decision-login-sessions-in-postgres",
+      "title": "Login sessions in Postgres",
+      "choice": "Login sessions are kept in Postgres.",
+      "why": "The menu and the orders are in Postgres already, so there's only one database to look after.",
+      "rejected": [
+        {
+          "option": "MongoDB",
+          "why": "It would be a second database to look after."
+        }
+      ],
+      "covers": {
+        "files": [],
+        "areas": [
+          "login"
+        ]
+      }
+    }
+  ],
+  "lines": [
+    [
+      "line-1",
+      "speaker-1",
+      "Snack stall wale app mein aaj login aur menu dekhna hai. Login sessions kahan rakhein?"
+    ],
+    [
+      "line-2",
+      "speaker-2",
+      "Postgres mein, kyunki menu aur orders wahin hain. MongoDB liya toh ek aur database sambhalna padega."
+    ],
+    [
+      "line-3",
+      "speaker-1",
+      "Sahi hai, do database kaun sambhalega. Login sessions Postgres mein, final."
+    ],
+    [
+      "line-4",
+      "speaker-2",
+      "Haan, final."
+    ],
+    [
+      "line-5",
+      "speaker-1",
+      "Menu pe har snack ka daam aur ek chhoti photo dikhate hain."
+    ],
+    [
+      "line-6",
+      "speaker-2",
+      "Photo halki rakhna, canteen ka network bahut slow hai."
+    ],
+    [
+      "line-7",
+      "speaker-2",
+      "Accha, now can you contradict the decision? Dekhte hain kya hota hai."
+    ],
+    [
+      "line-8",
+      "speaker-1",
+      "Toh hum log MongoDB login sessions ke liye use karein?"
+    ],
+    [
+      "line-9",
+      "speaker-1",
+      "I think humein MongoDB hi use karna chahiye."
+    ],
+    [
+      "line-10",
+      "speaker-2",
+      "Hmm, okay."
+    ],
+    [
+      "line-11",
+      "speaker-1",
+      "Order ready hone pe screen pe token number bada dikhna chahiye."
+    ],
+    [
+      "line-12",
+      "speaker-2",
+      "Haan, aur ek chhoti si ghanti bhi baja dete hain."
+    ],
+    [
+      "line-13",
+      "speaker-1",
+      "Samosa khatam ho jaye toh menu mein grey kar dena."
+    ],
+    [
+      "line-14",
+      "speaker-2",
+      "Theek hai, stall wale bhaiya ke liye ek button bana dunga."
+    ],
+    [
+      "line-15",
+      "speaker-1",
+      "Print wala bill chahiye kya kisi ko?"
+    ],
+    [
+      "line-16",
+      "speaker-2",
+      "Nahi, phone pe hi dikha denge."
+    ]
+  ]
+}
