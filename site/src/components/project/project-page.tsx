@@ -3,9 +3,10 @@
 import type { DecisionRecord } from "@buildberry/contracts";
 import Link from "next/link";
 import { useMemo } from "react";
-import { idOf, oldestFirst, shownOf, tagOf } from "@/components/decisions/decisions";
+import { idOf, oldestFirst, shownOf } from "@/components/decisions/decisions";
 import { CANT_REACH } from "@/components/decisions/decisions-page";
 import { Moves } from "@/components/decisions/moves";
+import { Tag } from "@/components/decisions/panel";
 import { Bar } from "@/components/shared/bar";
 import { isOn } from "@/lib/live";
 import { leave } from "@/lib/motion";
@@ -60,11 +61,13 @@ export function ProjectPage() {
         <h2 id="newest">Newest decisions</h2>
         {records && newest.length === 0 && <p className="none">Nothing is final yet.</p>}
         {!records && failed && <p className="none">They can’t be read right now.</p>}
-        {newest.map((record) => (
-          <Decision key={idOf(record)} record={record} />
-        ))}
+        <div className="newest">
+          {newest.map((record) => (
+            <Decision key={idOf(record)} record={record} />
+          ))}
+        </div>
         {newest.length > 0 && (
-          <Link className="link all" href="/decisions" onClick={() => leave("project")}>
+          <Link className="btn all" href="/decisions" onClick={() => leave("project")}>
             All decisions
           </Link>
         )}
@@ -123,14 +126,15 @@ function Decision({ record }: { record: DecisionRecord }) {
   const { id, title, decided_at } = record.shared;
   return (
     <Link
-      className="trip"
+      className="newest-one"
       href={`/decision?id=${encodeURIComponent(id)}`}
       onClick={() => leave("project")}
       data-at={id}
     >
       <b>{title}</b>
-      <span>
-        {day(decided_at)} · {tagOf(record).word}
+      <span className="top">
+        <Tag record={record} />
+        <span className="when">{day(decided_at)}</span>
       </span>
     </Link>
   );
