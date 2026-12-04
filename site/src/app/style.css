@@ -188,11 +188,14 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .ready svg { color: var(--strong-text); }
 .ready .fix { align-items: start; font-weight: 600; }
 .ready .fix .i { margin-top: .1em; }
-.agree { margin: 0; padding: 1.75rem 1.75rem 1.75rem 2rem; flex-direction: row; align-items: center; gap: 2.5rem; border-radius: 1.25rem; }
+.agree { margin: 0; padding: 1.375rem 1.5rem 1.375rem 1.75rem; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 0.875rem 2rem; border-radius: 1.125rem; }
 .agree:not(.quiet) .bg { background: linear-gradient(135deg, #a02566, #6f1144); }
-.agree p { text-wrap: balance; font-size: 1.4375rem; font-weight: 600; line-height: 1.3; letter-spacing: -.01em; flex: 1 1 20rem; max-width: 34rem; }
-.agree small { display: block; font-size: 0.78125rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; opacity: .8; margin-bottom: 0.625rem; }
-.agree .btn.y { margin-left: auto; height: 3.75rem; padding: 0 1.5rem 0 1.75rem; border-radius: 999px; font-size: 1.125rem; font-weight: 700; box-shadow: inset 0 1px 0 #ffffff66, 0 8px 24px -8px #00000080; transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
+.agree p { text-wrap: balance; font-size: 1.15625rem; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; flex: 1 1 20rem; max-width: 34rem; }
+.agree small { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .09em; opacity: .8; margin-bottom: 0.625rem; }
+.agree > .btn { margin-left: auto; height: 3.25rem; padding: 0 1.5rem; border-radius: 999px; font-size: 1.03125rem; font-weight: 700; }
+.agree > .btn ~ .btn { margin-left: 0; }
+.agree .btn.y { padding: 0 1.25rem 0 1.5rem; box-shadow: inset 0 1px 0 #ffffff66, 0 8px 24px -8px #00000080; transition: transform .15s ease, background .15s ease, box-shadow .15s ease; }
+.agree .why, .agree .wrong { order: 9; flex: 1 1 100%; padding-top: 0.875rem; border-top: 1px solid color-mix(in srgb, currentColor 18%, transparent); font-size: 0.96875rem; font-weight: 600; }
 .agree .btn.y::after { content: "→"; font-size: 1.25em; line-height: 1; transition: transform .15s ease; }
 .agree .btn.y:hover { transform: translateY(-1px); box-shadow: inset 0 1px 0 #ffffff66, 0 12px 28px -8px #000000a0; }
 .agree .btn.y:hover::after { transform: translateX(3px); }
@@ -201,6 +204,7 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .rail h2 { font-size: 1.3125rem; margin-bottom: 0.75rem; }
 .eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.875rem 0.375rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--paper) 70%, transparent); color: var(--soft); font-size: 0.9375rem; font-weight: 600; }
 .eyebrow .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--strong-text); box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--strong-text) 18%, transparent); }
+.start .agree .why { color: color-mix(in srgb, currentColor 75%, transparent); font-size: 0.875rem; font-weight: 500; }
 .trip { display: block; border-top: 1px solid var(--line); padding: 0.9375rem 0 1rem; text-decoration: none; }
 .trip b { display: block; font-size: 1.15625rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
 .trip:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
@@ -307,7 +311,7 @@ button.node.dim { opacity: .25; }
   .places { margin-bottom: 1.25rem; }
   .field { min-height: 3.5rem; }
   .form { margin-bottom: 1.75rem; }
-  .agree { padding-block: 1.5rem; }
+  .agree { padding-block: 1.125rem; }
   .trip { padding-block: .7rem; }
   .one h1 { font-size: 3.4375rem; }
   .one h1.long { font-size: 2.6875rem; }
@@ -361,7 +365,8 @@ button.node.dim { opacity: .25; }
   .form { grid-template-columns: minmax(0, 1fr); gap: 1rem; }
   .field { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0.625rem; }
   .agree { margin: 0 -4px; padding: 1.125rem; flex-direction: column; align-items: stretch; }
-  .agree p { flex: none; font-size: 1.15625rem; }
+  .agree p { flex: none; font-size: 1.0625rem; }
+  .agree > .btn { margin-left: 0; }
   .one h1 { font-size: 2.34375rem; }
   .one h1.long { font-size: 1.90625rem; }
   .one .why { font-size: 1.0625rem; margin: 0.875rem 0 1.25rem; }
