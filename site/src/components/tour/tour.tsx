@@ -147,7 +147,6 @@ export function Tour() {
         )}
       </div>
       <Parts />
-      <p className="made-up">The people and the meetings on this page are made up.</p>
     </main>
   );
 }
