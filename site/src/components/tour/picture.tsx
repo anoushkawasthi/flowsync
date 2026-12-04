@@ -33,14 +33,23 @@ const WAYS: { icon: IconName; name: string; what: string }[] = [
   { icon: "waveform", name: "A recording", what: "Play a sound file into a board" },
 ];
 
+/** What the earlier scenes showed, said once more beside the button. */
+const PROMISES = ["A person says what’s final", `${AGENT} speaks only when called on`, "No merge is ever blocked"];
+
 export function Picture({ shot, still, said = 1 }: Props) {
   if (shot.view === "start") {
     return (
       <div className="tour-picture live start-view">
         {/* The step's own words already say all this, so a screen reader only hears the button. */}
+        <span className="face start-face" aria-hidden="true">
+          <b />
+          <b />
+          <b />
+        </span>
         <div className="invite" aria-hidden="true">
           <p className="kicker">Your next meeting</p>
           <p className="call">Bring {AGENT} along. Every decision stays.</p>
+          <p className="pitch">Pick how {AGENT} hears the meeting. The board fills in as you talk.</p>
         </div>
         <ul className="ways" aria-hidden="true">
           {WAYS.map((way) => (
@@ -60,6 +69,14 @@ export function Picture({ shot, still, said = 1 }: Props) {
               Start a meeting
             </Link>
           )}
+          <ul className="promises" aria-hidden="true">
+            {PROMISES.map((promise) => (
+              <li key={promise}>
+                <Icon name="check" />
+                {promise}
+              </li>
+            ))}
+          </ul>
         </div>
       </div>
     );
