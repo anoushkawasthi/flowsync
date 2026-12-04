@@ -46,9 +46,13 @@ export function ProjectPage() {
         <section className="jobs" aria-labelledby="jobs">
           <h2 id="jobs">Jobs</h2>
           {people?.length === 0 && <NoJobs on={isOn(live)} />}
-          {people?.map((person) => (
-            <Jobs key={person.name ?? ""} person={person} />
-          ))}
+          {people && people.length > 0 && (
+            <div className="people">
+              {people.map((person) => (
+                <Jobs key={person.name ?? ""} person={person} />
+              ))}
+            </div>
+          )}
         </section>
       </main>
       <aside className="rail side" aria-labelledby="newest">
@@ -77,7 +81,9 @@ function Jobs({ person }: { person: Person }) {
     <section className="person" data-at={`person ${name}`}>
       <h3>
         {name}
-        <span>{open.length ? `${open.length} open` : "Nothing open"}</span>
+        <span className={open.length ? "count" : "count none-open"}>
+          {open.length ? `${open.length} open` : "Nothing open"}
+        </span>
       </h3>
       {open.length > 0 && (
         <ul>
