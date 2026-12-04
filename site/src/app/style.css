@@ -198,6 +198,8 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .agree .btn.y:active { transform: none; }
 @media (prefers-reduced-motion: reduce) { .agree .btn.y, .agree .btn.y::after { transition: none; } .agree .btn.y:hover, .agree .btn.y:hover::after { transform: none; } }
 .rail h2 { font-size: 1.3125rem; margin-bottom: 0.75rem; }
+.eyebrow { display: inline-flex; align-items: center; gap: 0.5rem; padding: 0.375rem 0.875rem 0.375rem 0.75rem; border: 1px solid var(--line); border-radius: 999px; background: color-mix(in srgb, var(--paper) 70%, transparent); color: var(--soft); font-size: 0.9375rem; font-weight: 600; }
+.eyebrow .dot { width: 0.5rem; height: 0.5rem; border-radius: 50%; background: var(--strong-text); box-shadow: 0 0 0 0.25rem color-mix(in srgb, var(--strong-text) 18%, transparent); }
 .trip { display: block; border-top: 1px solid var(--line); padding: 0.9375rem 0 1rem; text-decoration: none; }
 .trip b { display: block; font-size: 1.15625rem; font-weight: 600; line-height: 1.2; letter-spacing: -.01em; }
 .trip:hover b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
