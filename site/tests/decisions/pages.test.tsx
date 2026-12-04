@@ -15,10 +15,11 @@ const ask = vi.fn(() => "request-1");
 let live: Live;
 let records: DecisionRecord[];
 let reachable: boolean;
+const { push } = vi.hoisted(() => ({ push: vi.fn() }));
 
 vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(location.search),
-  useRouter: () => ({ push: () => undefined, prefetch: () => undefined }),
+  useRouter: () => ({ push, prefetch: () => undefined }),
 }));
 vi.mock("@/lib/use-live", async (load) => ({
   ...(await load<typeof import("@/lib/use-live")>()),
@@ -64,7 +65,7 @@ beforeEach(() => {
 const beside = () => within(screen.getByRole("complementary"));
 const onMap = (id: string) => within(screen.getByRole("main")).getByRole("button", { name: title(id) });
 
-test("the map opens with the newest decision beside it, and another one is picked with one press", async () => {
+test("the map opens with the newest decision beside it, and a press on another opens it on its own page", async () => {
   go("/decisions");
   render(<DecisionsPage />);
   await screen.findByRole("button", { name: title("rest-api") });
@@ -72,6 +73,8 @@ test("the map opens with the newest decision beside it, and another one is picke
   expect(beside().getByRole("heading").textContent).toBe(title("photos-in-object-storage"));
 
   await userEvent.click(onMap("rest-api"));
+  expect(push).toHaveBeenCalledWith("/decision?id=decision-rest-api");
+  // Going back comes to the map at the one that was opened.
   expect(onMap("rest-api").getAttribute("aria-pressed")).toBe("true");
   expect(beside().getByText(RECORDS["decision-rest-api"].shared.choice)).toBeTruthy();
   expect(beside().getByRole("link", { name: "Open the decision" }).getAttribute("href")).toBe(

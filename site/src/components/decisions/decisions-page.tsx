@@ -2,7 +2,7 @@
 
 import { brand, type DecisionId } from "@buildberry/contracts";
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { Bar } from "@/components/shared/bar";
 import { Icon, type IconName } from "@/components/shared/icon";
@@ -63,6 +63,16 @@ export function DecisionsPage() {
   const { records, meetings, failed } = useDecisions(live);
   const { id, pick, show, setShow, search, setSearch } = useChosen();
   const view = show ?? (narrow ? "list" : "map");
+  const router = useRouter();
+  // A decision pressed on the map opens on its own page. It's picked first, and the address says so, so going back
+  // comes to the map at that decision.
+  const open = (one: DecisionId) => {
+    pick(one);
+    const said = new URLSearchParams(location.search);
+    said.set("id", one);
+    history.replaceState(null, "", `${location.pathname}?${said}`);
+    router.push(`/decision?id=${encodeURIComponent(one)}`);
+  };
 
   const shown = useMemo(() => shownOf(records ?? []), [records]);
   const found = useMemo(() => shown.filter((one) => matches(one, search)), [shown, search]);
@@ -130,7 +140,7 @@ export function DecisionsPage() {
               plan={plan}
               picked={picked && idOf(picked)}
               found={(one) => found.some((record) => idOf(record) === one)}
-              onPick={pick}
+              onPick={open}
               onRoom={setRoom}
             />
           ) : (
