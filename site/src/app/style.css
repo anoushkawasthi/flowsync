@@ -286,9 +286,9 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .switch button { display: flex; align-items: center; gap: 0.5rem; height: 2.75rem; padding: 0 0.875rem; border-radius: 0.5rem; font-weight: 600; color: var(--soft); }
 .switch button:hover { background: var(--side); }
 .switch [aria-pressed="true"] { background: var(--side); color: var(--ink); }
-.scroll { container-type: inline-size; overflow: auto; }
-/* --u is one unit of the drawing: all --width of them across the page, or larger and scrolled */
-.plan { --u: max(100cqw / var(--width), 0.058rem); position: relative; isolation: isolate; }
+.scroll { overflow: auto; border: 1px solid var(--line); border-radius: 0.875rem; padding-right: 0.75rem; }
+/* --u is one unit of the drawing. map.tsx sets its size, so the words are as large as the page's */
+.plan { --u: 0.056rem; position: relative; isolation: isolate; }
 .plan svg { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke-linejoin: round; }
 .plan .rule { stroke: var(--line); }
 .plan .join { stroke: var(--join); stroke-width: 2.5; }
@@ -297,21 +297,22 @@ del { text-decoration-thickness: .075em; color: var(--soft); text-decoration-col
 .plan.many .join { stroke: color-mix(in srgb, var(--join) 45%, var(--paper)); }
 .plan.many .on .join { stroke: var(--strong-text); }
 .plan p { position: absolute; line-height: 1.2; font-size: .93em; }
-.plan p.m { top: 0; font-weight: 600; white-space: nowrap; }
-.plan p.m small { display: block; font-size: 1em; font-weight: 400; color: var(--soft); overflow: hidden; text-overflow: ellipsis; }
-.plan p.b { font-weight: 700; font-size: .99em; }
-.node { position: absolute; display: flex; align-items: center; border-radius: 0.4375rem; font-weight: 500; line-height: 1.14; }
-button.node { text-align: left; padding: 0 .5em; }
-button.node:not(.picked):hover { background: var(--side); }
-button.node.gone { color: var(--soft); text-decoration: line-through; text-decoration-color: var(--strong-text); text-decoration-thickness: 2px; }
+.plan p.m { top: 0; padding-top: .55em; font-weight: 700; white-space: nowrap; }
+.plan p.m small { display: block; font-size: .88em; font-weight: 400; color: var(--soft); overflow: hidden; text-overflow: ellipsis; }
+.plan p.b { font-weight: 700; font-size: .78em; letter-spacing: .07em; text-transform: uppercase; color: var(--soft); padding-left: 1.1rem; }
+.node { position: absolute; display: flex; align-items: center; border-radius: 0.625rem; font-weight: 600; line-height: 1.14; }
+button.node { text-align: left; padding: 0 .5em; background: var(--side); box-shadow: inset 0 0 0 1px var(--line); }
+button.node:not(.picked):hover { background: var(--side-deep); }
+button.node.gone { background: none; box-shadow: inset 0 0 0 1px var(--line); font-weight: 500; color: var(--soft); text-decoration: line-through; text-decoration-color: var(--strong-text); text-decoration-thickness: 2px; }
+button.node.gone:not(.picked):hover { background: var(--side); }
 /* Its heavier letters have a little more room, so the title breaks where it did before. */
-button.node.picked { --fill: var(--strong); color: #fff; font-weight: 600; z-index: -1; padding-right: .1em; }
+button.node.picked { --fill: var(--strong); background: none; box-shadow: none; color: #fff; font-weight: 600; z-index: -1; padding-right: .1em; }
 button.node.picked.gone { text-decoration-color: #fff; }
 button.node.dim { opacity: .25; }
-.plan .pill { transform: translate(-50%, -50%); background: var(--paper); padding: .15em .6em .2em; font-weight: 700; font-size: .99em; white-space: nowrap; }
-.plan .pill.y { background: var(--yellow); color: var(--on-yellow); border-radius: 6px; }
-.wide .key { color: var(--soft); font-size: 0.90625rem; margin-top: 6px; }
 .panel { display: grid; gap: 0.875rem; }
+.plan .pill { transform: translate(-50%, -50%); background: var(--paper); border: 1px solid var(--line); border-radius: 999px; padding: .2em .75em .25em; font-weight: 600; font-size: .82em; color: var(--soft); white-space: nowrap; }
+.plan .pill.y { background: var(--yellow); border-color: var(--yellow); color: var(--on-yellow); }
+.wide .key { color: var(--soft); font-size: 0.875rem; margin-top: 0.625rem; }
 .panel .tag { justify-self: start; }
 .tag.gone { border: 1.5px solid var(--soft); border-radius: 6px; padding: 1px 0.5625rem 2px; }
 .panel h2 { font-size: 1.6875rem; margin: 0; }

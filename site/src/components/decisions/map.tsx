@@ -1,8 +1,8 @@
 import type { DecisionId } from "@buildberry/contracts";
-import { type CSSProperties, useLayoutEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useLayoutEffect, useRef } from "react";
 import { Words } from "@/components/shared/title";
 import { idOf } from "./decisions";
-import { FONT, type Line, type Plan, WORDS } from "./plan";
+import { FONT, type Line, type Plan, UNIT, WORDS } from "./plan";
 
 /** A size in the drawing's own units. */
 const u = (size: number) => `calc(var(--u) * ${Math.round(size * 10) / 10})`;
@@ -15,10 +15,27 @@ interface Props {
   picked: DecisionId | null;
   found: (id: DecisionId) => boolean;
   onPick: (id: DecisionId) => void;
+  /** Told how many units fit across, when that changes. */
+  onRoom: (units: number) => void;
 }
 
-export function DecisionsMap({ plan, picked, found, onPick }: Props) {
+export function DecisionsMap({ plan, picked, found, onPick, onRoom }: Props) {
   const scroll = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const box = scroll.current;
+    if (!box || typeof ResizeObserver === "undefined") return;
+    const tell = () => {
+      const { paddingLeft, paddingRight } = getComputedStyle(box);
+      const across = box.clientWidth - Number.parseFloat(paddingLeft) - Number.parseFloat(paddingRight);
+      const unit = Number.parseFloat(getComputedStyle(document.documentElement).fontSize) * UNIT;
+      // Whole tens, so a small change in the window doesn't draw it again.
+      if (across > 0 && unit > 0) onRoom(Math.floor(across / unit / 10) * 10);
+    };
+    const watch = new ResizeObserver(tell);
+    watch.observe(box);
+    return () => watch.disconnect();
+  }, [onRoom]);
 
   // A map that's larger than its place opens at the decision that's picked, with what led to it on its left. When
   // another one is picked from the column beside it, the map goes there.
@@ -52,7 +69,7 @@ export function DecisionsMap({ plan, picked, found, onPick }: Props) {
   const lines = [...plan.lines].sort((a, b) => Number(ofPicked(a)) - Number(ofPicked(b)));
   const joins = plan.lines.filter((line) => line.kind === "join").length;
   const size = {
-    "--width": plan.width,
+    "--u": `${UNIT}rem`,
     width: u(plan.width),
     height: u(plan.height),
     fontSize: u(FONT),
