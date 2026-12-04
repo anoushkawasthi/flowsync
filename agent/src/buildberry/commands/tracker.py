@@ -21,12 +21,14 @@ from buildberry.tracker.sheet import (
     ADDRESS,
     PLANNING_UPGRADE,
     SECRET,
+    UPGRADE,
+    VERSION,
     WRONG_ADDRESS,
     Link,
-    Lists,
     Place,
     Row,
     Sheet,
+    SheetAnswer,
     SheetProblem,
     env_file,
     from_env,
@@ -41,6 +43,7 @@ The team's sheet, in about 5 minutes. You need a Google account and a browser on
 Already have the sheet? Upgrade it in place:
   1. Open Extensions > Apps Script from that sheet. Paste the new script over the old one and save it.
      Use the same tracker configuration so the secret stays the same.
+     If ideas already go into the sheet's planning doc, leave out step 2 and go on with step 3.
   2. Paste the manifest as in step 3 below. Run `setup` again and allow the two new Drive permissions in step 4.
   3. Open Deploy > Manage deployments, select your existing web app, click the pencil, and choose New version.
      Keep Execute as: Me and Who has access: Anyone, then click Deploy. The web app's address stays the same.
@@ -91,6 +94,8 @@ Already have the sheet? Upgrade it in place:
 
 Good to know:
   - What you change in the sheet stays as you wrote it. Ticking Done marks the job as done on the board too.
+  - To add a decision by hand, type it into a new row of the tab Decisions, with Why, Who and When if you like. Choose
+    Final under State last. {product} then saves it like any other. What you change in that row later isn't read.
   - You can sort, filter and move rows, move columns, and add your own columns. Keep the names of the columns.
   - For rounder dropdowns: click a cell with one, then Data > Data validation, click the rule, Advanced options, Chip.
 """
@@ -137,7 +142,7 @@ def _check(secret: str) -> None:
     print("Writing and removing a test row and a test idea. That can take a minute.")
     problem: SheetProblem | None = None
     try:
-        lists, has_doc = asyncio.run(_try(Place(address=SecretStr(address), secret=SecretStr(secret))))
+        answer, has_doc = asyncio.run(_try(Place(address=SecretStr(address), secret=SecretStr(secret))))
     except SheetProblem as error:
         problem = error
     if is_new and not (problem and problem.kind == "address"):
@@ -147,11 +152,14 @@ def _check(secret: str) -> None:
         raise SystemExit(f"It doesn't work yet. {problem}")
     print("The sheet works.")
     print("The planning doc works. The test idea was removed." if has_doc else PLANNING_UPGRADE)
+    if answer.version < VERSION:
+        print(UPGRADE)
+    lists = answer.lists
     if empty := [name for name, values in (("Product", lists.product), ("Team", lists.team)) if not values]:
         print(f"The tab Lists has nothing under {' and '.join(empty)} yet, so those cells stay blank.")
 
 
-async def _try(place: Place) -> tuple[Lists, bool]:
+async def _try(place: Place) -> tuple[SheetAnswer, bool]:
     def now() -> int:
         return time.time_ns() // 1_000_000
 
@@ -172,7 +180,7 @@ async def _try(place: Place) -> tuple[Lists, bool]:
                 raise SheetProblem("setup", f'In the column {name}, "{wanted}" became "{found}".')
         if answer.row.done is not True:
             raise SheetProblem("setup", "The column Done has no checkbox that can be ticked.")
-        return answer.lists, await _try_doc(sheet)
+        return answer, await _try_doc(sheet)
 
 
 async def _try_doc(sheet: Sheet) -> bool:

@@ -77,7 +77,7 @@ async def test_two_ideas_at_once_go_in_the_same_doc(google: "Google") -> None:
 
 
 async def test_an_old_script_takes_jobs_but_not_ideas(google: "Google") -> None:
-    google.do("legacy", True)
+    google.do("legacy", 1)
     place = find_place()
     assert place is not None
     planning = planning_of(Bus())

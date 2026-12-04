@@ -80,7 +80,7 @@ def test_a_sheet_that_works(google: "Google", run: Run) -> None:
 
 
 def test_checking_an_old_script_still_checks_the_sheet(google: "Google", run: Run) -> None:
-    google.do("legacy", True)
+    google.do("legacy", 1)
     result = run("--check")
     assert result.exit_code == 0, result.output
     assert "The sheet works." in result.output

@@ -21,8 +21,9 @@ from ..bus import Bus
 from ..claude import Claude, ClaudeError
 from ..conflicts.compare import compare
 from ..contracts.decision import DecisionRecord, PrivateDecision, RejectedOption, SharedDecision
-from ..contracts.inside import RecordSaved, RecordWritten
+from ..contracts.inside import RecordSaved
 from ..notes.names import People, tidy
+from ..notes.saving import SaveFailed, Saver, clean
 from ..notes.words import name_for
 from ..settings import Settings
 from . import messages
@@ -65,10 +66,6 @@ class SlackSettings(Settings):
     save_seconds: float = 15.0
 
 
-class SaveFailed(Exception):
-    """The hub didn't save a record in time, or refused it."""
-
-
 class Work:
     def __init__(
         self,
@@ -82,24 +79,18 @@ class Work:
         me: str,
     ) -> None:
         """`me` is the agent's own user ID in the workspace."""
-        self._bus = bus
         self._web = web
         self._claude = claude
         self._settings = settings
         self._address = address
-        self._records = dict(records)
+        self._saver = Saver(bus, settings.save_seconds, records)
         self._drafts = drafts
         self._me = me
-        self._waiting: dict[str, list[asyncio.Future[None]]] = {}
 
     # What arrives
 
     def take(self, message: RecordSaved) -> None:
-        record = message.record
-        self._records[record.shared.id] = record
-        for waiting in self._waiting.pop(record.shared.id, []):
-            if not waiting.done():
-                waiting.set_result(None)
+        self._saver.take(message)
 
     async def handle(self, kind: str, payload: dict[str, Any]) -> None:
         now = datetime.now(UTC)
@@ -209,7 +200,7 @@ class Work:
 
     async def _compare(self, draft: Draft, by: str) -> None:
         await self._web.update(draft.channel, draft.message, *messages.comparing(draft))
-        older = [one.shared for one in self._records.values() if one.shared.status == "final"]
+        older = [one.shared for one in self._saver.records.values() if one.shared.status == "final"]
         new = f"{draft.title}: {draft.choice}"
         notes: list[str] = []
         try:
@@ -240,19 +231,19 @@ class Work:
         older: Literal["replace", "keep_both"] | None = None,
         notes: Sequence[str] = (),
     ) -> None:
-        against = [one.record for one in draft.against if one.record in self._records] if older else []
+        against = [one.record for one in draft.against if one.record in self._saver.records] if older else []
         people = People(draft.names)
-        title = _clean(draft.title, people, in_doubt=True)
-        name = draft.saved_as or name_for("decision", people.out_of_id(title), self._records)
+        title = clean(draft.title, people, in_doubt=True)
+        name = draft.saved_as or name_for("decision", people.out_of_id(title), self._saver.records)
         draft.saved_as = name
         self._drafts.put(draft)
         shared = SharedDecision(
             id=name,
             title=title,
-            choice=_clean(draft.choice, people),
-            why=_clean(draft.why, people),
+            choice=clean(draft.choice, people),
+            why=clean(draft.why, people),
             rejected=tuple(
-                RejectedOption(option=_clean(one.option, people), why=_clean(one.why, people)) for one in draft.rejected
+                RejectedOption(option=clean(one.option, people), why=clean(one.why, people)) for one in draft.rejected
             ),
             status=status,
             replaces=tuple(against) if older == "replace" else (),
@@ -265,14 +256,14 @@ class Work:
             shared=shared, private=PrivateDecision(owner=None, confirmed_by=by, moment=None, thread=thread)
         )
         try:
-            await self._write(record)
+            await self._saver.write(record)
             for one in against:
-                before = self._records[one].shared
-                if older == "replace":
-                    changes: dict[str, Any] = {"status": "replaced", "replaced_by": name}
-                else:
-                    changes = {"conflicts_with": tuple(dict.fromkeys((*before.conflicts_with, name)))}
-                await self._write(self._records[one].model_copy(update={"shared": before.model_copy(update=changes)}))
+                if older == "keep_both":
+                    await self._saver.goes_against(one, [name])
+                    continue
+                before = self._saver.records[one]
+                replaced = before.shared.model_copy(update={"status": "replaced", "replaced_by": name})
+                await self._saver.write(before.model_copy(update={"shared": replaced}))
         except SaveFailed as problem:
             log.warning("A decision from Slack wasn't saved: %s", problem)
             draft.stage = "asking" if older else "waiting"
@@ -283,34 +274,18 @@ class Work:
         draft.stage = "done"
         self._drafts.put(draft)
         if older == "replace":
-            notes = [*notes, "It replaces " + ", ".join(self._records[one].shared.title for one in against) + "."]
+            notes = [*notes, "It replaces " + ", ".join(self._saver.records[one].shared.title for one in against) + "."]
         elif older == "keep_both":
             notes = [*notes, "Both are kept, and each says it goes against the other."]
         await self._web.update(draft.channel, draft.message, *messages.saved(shared, by, self._address, notes))
 
-    async def _write(self, record: DecisionRecord) -> None:
-        """Hand the record to the hub, and wait until it has saved it."""
-        saved = asyncio.get_running_loop().create_future()
-        self._waiting.setdefault(record.shared.id, []).append(saved)
-        self._bus.publish(RecordWritten(record=record))
-        try:
-            await asyncio.wait_for(saved, self._settings.save_seconds)
-        except TimeoutError:
-            raise SaveFailed(f"{record.shared.id} wasn't saved in {self._settings.save_seconds:.0f} seconds") from None
-
     def _shared(self) -> dict[str, SharedDecision]:
-        return {name: one.shared for name, one in self._records.items()}
+        return {name: one.shared for name, one in self._saver.records.items()}
 
 
 def _first(names: Mapping[str, list[str]], user: object) -> str:
     found = names.get(str(user)) or []
     return found[0] if found else "Somebody"
-
-
-def _clean(text: str, people: People, *, in_doubt: bool = False) -> str:
-    """A text for the shared half: one line, without anybody's name."""
-    text = people.out_of(tidy(text), in_doubt=in_doubt)
-    return text[:1].upper() + text[1:]
 
 
 def _draft(found: Save, channel: str, thread: str, message: str, names: Mapping[str, list[str]]) -> Draft:

@@ -12,6 +12,7 @@ import os
 import re
 from pathlib import Path
 from typing import Any, Literal, Self
+from urllib.parse import quote
 
 import httpx2
 from dotenv import dotenv_values
@@ -23,7 +24,7 @@ from ..brand import brand
 log = logging.getLogger(__name__)
 
 ADDRESS, SECRET = "BUILDBERRY_SHEET_URL", "BUILDBERRY_SHEET_SECRET"
-VERSION = 2
+VERSION = 3
 
 SECONDS = 20.0
 """How long one request may take. Google mostly answers within a few seconds, also when it has to wake the script up."""
@@ -133,13 +134,42 @@ class ReadRow(_Message):
     done: bool | str
 
 
+class TypedRow(_Message):
+    """A decision that somebody typed and made final. Its row has no ID yet."""
+
+    decision: str
+    why: str
+    who: str
+    when: str
+    """A day as 2026-12-31, or whatever else is in the cell."""
+
+
+class Claim(_Message):
+    """The ID for a row that says this."""
+
+    id: str
+    row: TypedRow
+
+
 class SheetAnswer(_Message):
+    version: int
     sheet: str
     """Google's ID for the spreadsheet."""
+    decisions: int | None = None
+    """Google's number for its tab with the decisions. Scripts before version 3 don't say."""
+    typed: tuple[TypedRow, ...] = ()
+    claimed: tuple[str, ...] = ()
+    """The IDs that have their row."""
     ticks: tuple[Tick, ...]
     """Where a checkbox is different from what the program last heard or wrote."""
     lists: Lists
     row: ReadRow | None = None
+
+    @property
+    def url(self) -> str:
+        """The spreadsheet's own address, for people."""
+        tab = "" if self.decisions is None else f"#gid={self.decisions}"
+        return f"https://docs.google.com/spreadsheets/d/{quote(self.sheet, safe='')}/edit{tab}"
 
 
 class _Answer(_Message):
@@ -177,6 +207,7 @@ class Sheet:
         jobs: tuple[Row, ...] = (),
         decisions: tuple[Row, ...] = (),
         people: tuple[str, ...] = (),
+        claims: tuple[Claim, ...] = (),
         *,
         read: str | None = None,
         forget_tests: bool = False,
@@ -190,6 +221,7 @@ class Sheet:
             "jobs": [row.model_dump() for row in jobs],
             "decisions": [row.model_dump() for row in decisions],
             "people": people,
+            "claims": [claim.model_dump() for claim in claims],
             "read": read,
             "forget_tests": forget_tests,
         }
@@ -218,7 +250,7 @@ class Sheet:
             raise _network("No confirmation from Google Docs")
         if answer.version == 1:
             raise SheetProblem("old_script", PLANNING_UPGRADE)
-        if answer.version != VERSION:
+        if answer.version not in range(2, VERSION + 1):
             raise _network("Unexpected version from Google")
         return content
 
@@ -253,6 +285,11 @@ PRIVATE = (
 NEW_VERSION = "open Deploy > Manage deployments, click the pencil, choose New version under Version, and click Deploy."
 PLANNING_UPGRADE = "The sheet's script can't save ideas yet. Run `buildberry tracker` and follow the upgrade steps."
 
+UPGRADE = f"""\
+There's a newer script for the sheet. Without it, decisions that people type into the tab Decisions aren't read.
+To get it, open Extensions > Apps Script from the sheet, paste what `buildberry tracker --script` prints over the old
+script and save it. Then {NEW_VERSION}"""
+
 
 def _read_answer(response: httpx2.Response) -> tuple[dict[str, Any], _Answer]:
     try:
@@ -267,7 +304,7 @@ def _read(response: httpx2.Response) -> SheetAnswer:
     content, answer = _read_answer(response)
     if answer.problem:
         raise _script_problem(answer)
-    if answer.version not in (1, VERSION):
+    if answer.version not in range(1, VERSION + 1):
         raise SheetProblem(
             "script",
             f"The sheet has another version of the script. Paste the new one over it, save it, then {NEW_VERSION}",

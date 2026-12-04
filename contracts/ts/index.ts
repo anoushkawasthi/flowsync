@@ -813,6 +813,10 @@ export interface PrivateDecision {
    * The address of the Slack thread it was decided in, from `chat.getPermalink`, or null.
    */
   thread: string | null;
+  /**
+   * The address of the team's Google Sheet it was written in, or null.
+   */
+  sheet: string | null;
 }
 /**
  * Not now.

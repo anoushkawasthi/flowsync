@@ -74,6 +74,8 @@ class Saved:
     latest: str | None
     meetings: dict[str, Read]
     records: dict[str, DecisionRecord]
+    people: frozenset[str] = frozenset()
+    """Who was named at the start of any meeting."""
 
 
 def read_saved(since: str | None, known: Mapping[str, Read], rows: Container[str], folder: Path | None = None) -> Saved:
@@ -83,7 +85,8 @@ def read_saved(since: str | None, known: Mapping[str, Read], rows: Container[str
     their decisions. `rows` are the jobs that may have a row.
     """
     with closing(Store(folder) if folder else Store()) as store:
-        meetings = [meeting.id for meeting in store.meetings()]
+        all_meetings = store.meetings()
+        meetings = [meeting.id for meeting in all_meetings]
         records = store.records()
         with_jobs = set(meetings[: meetings.index(since) + 1] if since in meetings else meetings)
         named = {record.shared.meeting_id for record in records.values() if record.shared.meeting_id in meetings}
@@ -93,7 +96,8 @@ def read_saved(since: str | None, known: Mapping[str, Read], rows: Container[str
                 read[name] = read_meeting(state, rows)
                 if name not in with_jobs:
                     read[name] = replace(read[name], jobs=())
-        return Saved(latest=meetings[0] if meetings else None, meetings=read, records=records)
+        people = frozenset(person for meeting in all_meetings for person in meeting.people)
+        return Saved(latest=meetings[0] if meetings else None, meetings=read, records=records, people=people)
 
 
 def read_meeting(state: State, rows: Container[str] = ()) -> Read:
