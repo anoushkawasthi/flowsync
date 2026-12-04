@@ -1,5 +1,5 @@
 // Carries messages between Meet's pages and the program beside this Chrome: about the hand, and pictures of a shared
-// screen. It also opens the call that the program wants. Chrome starts that program, and only this add-on may talk to
+// screen. It also opens the call that the program wants, and leaves a call whose meeting has ended. Chrome starts that program, and only this add-on may talk to
 // it. Neither it nor the pages are connected to anything else.
 
 const PROGRAM = "meeting_room.hand";
@@ -21,6 +21,8 @@ let wanting = null;
 let way = null;
 /** @type {number | undefined} The tab that was opened for it. */
 let tab;
+/** @type {string | null} The call that the program said last to leave, because its meeting has ended there. */
+let left = null;
 
 /** The hand is shown if one of the pages has the button. */
 function report() {
@@ -47,6 +49,7 @@ function start() {
     } else {
       want(message.call);
     }
+    leave(message.leave ?? null);
   });
   started.onDisconnect.addListener(() => {
     if (program !== started) return;
@@ -69,6 +72,19 @@ async function want(next) {
   }
   for (const page of pages.keys()) tell(page);
   report();
+}
+
+/**
+ * The meeting in this call has ended, so the agent's own tab leaves it for Meet's first page. Nothing is closed, and the
+ * call goes on for everybody else. It's done once for each time the program says so, and never in a call it wants.
+ * @param {string | null} call
+ */
+async function leave(call) {
+  if (call === left) return;
+  left = call;
+  if (!call || !A_CALL.test(call) || wanting?.call === call) return;
+  const there = [...pages].filter(([, page]) => page.joined === call).map(([page]) => page.sender?.tab?.id);
+  for (const id of new Set(there)) if (id) await chrome.tabs.update(id, { url: FRONT }).catch(() => undefined);
 }
 
 /** @param {Wish} now */

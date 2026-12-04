@@ -42,6 +42,8 @@ class Browser {
   up = false;
   /** The call that the program wants, as `hand.py` passes it on. @type {{ request: string, call: string } | null} */
   call = null;
+  /** The call whose meeting has ended, as `hand.py` passes it on. @type {string | null} */
+  leave = null;
   /** How one gets into the call in the next page. */
   entry = "free";
   /** Google leads whoever isn't signed in to another website. */
@@ -113,7 +115,13 @@ class Browser {
   }
 
   #say() {
-    this.#program?.postMessage({ up: this.up, call: this.call });
+    this.#program?.postMessage({ up: this.up, call: this.call, ...(this.leave ? { leave: this.leave } : {}) });
+  }
+
+  /** The meeting in this call has ended, or the program takes that back. @param {string | null} call */
+  ended(call) {
+    this.leave = call;
+    this.#say();
   }
 
   /** The program wants the browser in this call, or in none. @param {{ request: string, call: string } | null} call */
@@ -527,4 +535,56 @@ test("nothing but a call's link is ever opened", async () => {
     await wait(2);
   }
   assert.deepEqual(browser.opened, []);
+});
+
+/** In the call that the program wanted, and the meeting is on. */
+async function inTheMeeting() {
+  browser.want(ONE);
+  await wait(5);
+  told("in_call", HERE);
+  browser.want(null);
+  await wait(1);
+  return browser.meet;
+}
+
+test("it leaves the call when its meeting has ended, and only its own tab goes", async () => {
+  const meet = await inTheMeeting();
+  browser.ended(HERE);
+  await wait(1);
+  assert.deepEqual(browser.opened, [HERE, FRONT]);
+  assert.equal(browser.tabs.size, 1, "the last tab stays open");
+  assert.equal(browser.meet.joined, false);
+  assert.equal(meet.joined, true, "Meet's own button isn't pressed: the tab goes to Meet's first page");
+  assert.equal(meet.pressedForOthers, false);
+  told(null, null, /** @type {any} */ (null));
+});
+
+test("it leaves once for each time it's told, so somebody can join again by hand", async () => {
+  await inTheMeeting();
+  browser.ended(HERE);
+  await wait(1);
+  browser.meet.join();
+  browser.hand(true);
+  await wait(3);
+  assert.equal(browser.meet.joined, true);
+  assert.deepEqual(browser.opened, [HERE, FRONT]);
+});
+
+test("a call that it's wanted in again isn't left", async () => {
+  await inTheMeeting();
+  browser.want({ request: "two", call: HERE });
+  browser.ended(HERE);
+  await wait(3);
+  assert.equal(browser.meet.joined, true);
+  assert.deepEqual(browser.opened, [HERE]);
+});
+
+test("another call, or a link that isn't a call, is never left", async () => {
+  await inTheMeeting();
+  for (const call of [ELSEWHERE, "https://example.com/abc-defg-hij", `${HERE}?authuser=1`]) {
+    browser.ended(call);
+    await wait(1);
+  }
+  assert.equal(browser.meet.joined, true);
+  assert.deepEqual(browser.opened, [HERE]);
 });
