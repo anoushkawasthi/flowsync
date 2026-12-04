@@ -46,13 +46,22 @@ export function Panel({
   const meeting = meetingOf(record, meetings);
   return (
     <div className="panel" aria-live="polite">
-      <Tag record={record} />
+      <div className="top">
+        <Tag record={record} />
+        <p className="from">{[meeting?.title, day(decided_at)].filter(Boolean).join(", ")}</p>
+      </div>
       <h2>{title}</h2>
-      <p className="choice">{choice}</p>
-      {why && <p>{why}</p>}
+      <div className="settled">
+        <p className="choice">{choice}</p>
+        {why && (
+          <div className="because">
+            <small>Why</small>
+            <p>{why}</p>
+          </div>
+        )}
+      </div>
       <Clash record={record} all={all} />
       <Clip key={idOf(record)} record={record} connected={connected} />
-      <p className="from">{[meeting?.title, day(decided_at)].filter(Boolean).join(", ")}</p>
       <dl className="ties">
         {tiesOf(record, all).map(({ word, to }) => (
           <div key={word} data-at={`tie ${word}`}>
@@ -67,7 +76,7 @@ export function Panel({
           </div>
         ))}
       </dl>
-      <Link className="link" href={hrefOf(record)}>
+      <Link className="btn open-it" href={hrefOf(record)}>
         Open the decision
       </Link>
     </div>
