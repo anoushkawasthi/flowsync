@@ -72,16 +72,33 @@ export function serviceChecks(place: MeetingMode, asked: ServiceHealth[], health
 }
 
 function Line({ check }: { check: Check }) {
+  if (check.state === "ok")
+    return (
+      <li className="good">
+        <Icon name="check" />
+        {check.label ?? check.text}
+      </li>
+    );
+  // What's wrong is one short line, and how to fix it opens under it.
+  if (check.label)
+    return (
+      <li className={check.state}>
+        <details>
+          <summary>
+            <Icon name={check.state === "fix" ? "warning" : "check"} />
+            <b>{check.label}</b>
+            <Icon name="caret-right" />
+          </summary>{" "}
+          <span className="how">
+            <Note text={check.text} />
+          </span>
+        </details>
+      </li>
+    );
   return (
-    <li className={check.state === "ok" ? undefined : check.state}>
+    <li className={check.state}>
       <Icon name={check.state === "fix" ? "warning" : "check"} />
-      {check.label ? (
-        <span>
-          <b>{check.label}</b> <Note text={check.text} />
-        </span>
-      ) : (
-        check.text
-      )}
+      <span>{check.text}</span>
     </li>
   );
 }
@@ -112,24 +129,35 @@ export function Ready({ live, place, microphone, short = false }: Props & { micr
   );
   const services = serviceChecks(place, asked ?? [], live.health);
   const checks = [connectionCheck(live), serverCheck(live.health), ...services];
+  const shown = short ? inShort(checks, asked !== undefined || failed) : checks;
+  const hearing = place === "table" && microphone ? microphoneCheck(microphone.state) : null;
+  const toFix = shown.filter((one) => one.state === "fix").length + (hearing?.state === "fix" ? 1 : 0);
+  const checkAgain = asked?.some((one) => isMissing(one, place)) && (
+    <button className="link" type="button" onClick={() => setAgain(again + 1)}>
+      Check again
+    </button>
+  );
+  // What works comes first and in short, then what doesn't, one line each.
+  const inOrder = [...shown.filter((one) => one.state === "ok"), ...shown.filter((one) => one.state !== "ok")];
   return (
     <ul className="ready" aria-label="Ready to start">
+      {!short && (
+        <li className="head">
+          <b>Ready check</b>
+          {checkAgain}
+          <span className={toFix > 0 ? "count" : "count none"}>{toFix > 0 ? `${toFix} to fix` : "All set"}</span>
+        </li>
+      )}
       {place === "table" && microphone && (
         <>
           <Microphone {...microphone} />
           <Speaker />
         </>
       )}
-      {(short ? inShort(checks, asked !== undefined || failed) : checks).map((one) => (
+      {inOrder.map((one) => (
         <Line key={one.label ?? one.text} check={one} />
       ))}
-      {asked?.some((one) => isMissing(one, place)) && (
-        <li className="again">
-          <button className="link" type="button" onClick={() => setAgain(again + 1)}>
-            Check again
-          </button>
-        </li>
-      )}
+      {short && checkAgain && <li className="again">{checkAgain}</li>}
     </ul>
   );
 }
@@ -138,7 +166,7 @@ function Microphone({ state, meter, onOpen }: AtTable) {
   const open = state === "quiet" || state === "heard";
   const check = microphoneCheck(state);
   return (
-    <li className={check.state === "ok" || open ? undefined : check.state}>
+    <li className={check.state === "ok" || open ? "try" : `try ${check.state}`}>
       {open || state === "unasked" ? (
         <Icon name="microphone" />
       ) : (
@@ -163,7 +191,7 @@ function Microphone({ state, meter, onOpen }: AtTable) {
 function Speaker() {
   const [played, setPlayed] = useState<boolean | null>(null);
   return (
-    <li>
+    <li className="try">
       <Icon name="speaker-high" />
       <button className="link" type="button" onClick={() => void chime().then(setPlayed)}>
         {played === null
